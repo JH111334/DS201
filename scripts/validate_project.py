@@ -6,6 +6,7 @@ import ast
 import hashlib
 import json
 import re
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,6 +49,10 @@ def validate_manifests(root: Path = ROOT) -> list[str]:
     actual = {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for pattern in ("src/**/*.py", "schemas/*.json") for p in root.glob(pattern)}
     if actual != core["files"]:
         errors.append("Core manifest stale hoặc thêm source ngoài manifest")
+    if (root / ".git").exists():
+        tracked = set(subprocess.check_output(["git", "ls-files"], cwd=root, text=True).splitlines())
+        if not set(actual).issubset(tracked):
+            errors.append("Core manifest có source chưa được Git theo dõi")
     config = json.loads((root / "configs/baseline.json").read_text(encoding="utf-8"))
     for key in ("inference_enabled", "training_enabled", "dataset_download_enabled", "model_download_enabled"):
         if config.get(key) is not False:
