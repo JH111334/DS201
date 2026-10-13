@@ -1,9 +1,11 @@
-# DS201 — mKG-RAG
+# DS201 — Truy xuất ảnh văn hóa Việt Nam
 
-**Hỏi đáp thị giác dựa trên đồ thị tri thức đa phương thức bằng mKG-RAG** là đề tài chung CS406–DS201. Đây là repo cộng tác private, mã nhóm MIT; [context và tiến độ](Documents/README.md) được viết riêng cho nhóm. [Nguồn phương pháp](THIRD_PARTY_NOTICES.md) đã pin.
+Nhóm xây dựng hệ thống tìm ảnh văn hóa Việt Nam từ truy vấn tiếng Việt, dùng [Viet Cultural VQA](data/DATA-CARD.md). CS406 và DS201 cùng đề tài: RAG cơ bản làm baseline, sau đó phát triển theo [mKG-RAG](Documents/TOPIC.md).
 
-Cài Python 3.12, `python -m pip install -e .`; chạy `python -m unittest discover -s tests -v`, `python scripts/validate_project.py`, `python scripts/run_fixture.py`. Khi không cài package trên PowerShell: `$env:PYTHONPATH='src'`.
+Repo hiện lưu tài liệu chung và thông tin dữ liệu; chưa có mã nguồn, tests, scripts hoặc kết quả thí nghiệm. [Documents](Documents/README.md) ghi phạm vi, kế hoạch và tiến độ của nhóm.
 
-Hiện chỉ lexical graph fixture CPU; chưa decode ảnh, xây SGG/QM, train hoặc generation. Data/model/compute cần gate riêng. UI optional: `python -m pip install -e .[ui]`, `streamlit run streamlit_app/app.py`; UI chỉ đọc artifact.
+- Thành viên: [JH111334, khanghl, choeee766](CONTRIBUTORS.md).
+- Repo đồng hành: [CS406](https://github.com/JH111334/CS406).
+- [Cách cộng tác](CONTRIBUTING.md) · [MIT](LICENSE) · [Nguồn bên thứ ba](THIRD_PARTY_NOTICES.md).
 
-[Hướng dẫn cộng tác](CONTRIBUTING.md) · [kiến trúc](Documents/ARCHITECTURE.md) · [MIT](LICENSE).
+License MIT áp dụng cho phần nhóm viết; dữ liệu và tài liệu tham khảo giữ license của nguồn.

@@ -1,11 +1,13 @@
-# Protocol thí nghiệm
+# Kế hoạch đánh giá
 
-Tiền đề: [TOPIC](TOPIC.md), [DATA](DATA.md). Chưa có measured benchmark; fixture chỉ kiểm behavior contract.
+Theo [đề tài](TOPIC.md) và [dữ liệu](DATA.md), nhóm chạy baseline RAG trước rồi mới so với mKG-RAG. Hiện chưa có benchmark.
 
-Khóa anchor/parent/hypothesis, manifest, group split, gold/qrels, evaluator/parser/slice và hashes trước comparison. So document-only → graph → multimodal graph → learned QM bằng một biến mỗi lần; giữ candidate/evidence budget và generator. Cấu hình paper Kd=10, Kg=10, l=1 chỉ PAPER_REPORTED, chưa FINAL_USED.
+- Khóa gallery, query, qrels, split và cách chấm trước khi chạy.
+- Đo Recall@K và MRR; dùng nDCG@K nếu qrels có mức độ liên quan. Chọn K trước comparison.
+- Giữ cùng dữ liệu, encoder nền và ngân sách bằng chứng khi thêm đồ thị; thay từng thành phần để biết gain đến từ đâu.
+- Xem riêng truy vấn về chủ thể văn hóa dễ nhầm, thiếu ngữ cảnh và ảnh gần trùng. Chỉ báo slice có đủ mẫu.
+- Ghi cấu hình, data/code version, seed, invalid rate, thời gian và peak RAM/VRAM; báo cả trường hợp được cải thiện và bị giảm.
 
-CS406 ablate visual regions/relations/alignment; DS201 ablate frozen vs learned representation và KL/converter. Báo Recall@K/MRR và evidence coverage; answer chính dùng E-VQA BEM hoặc InfoSeek evaluator theo answer type sau parity gate. Recall/EM fixture không thay official metrics.
+Nếu có trả lời bổ sung, đánh giá tính đúng và nguồn riêng với retrieval. Câu trả lời VQA chỉ được dùng làm gold sau review, không thay qrels ảnh.
 
-Receipt tối thiểu: config/data/split/gold/evaluator/code hashes, seed/CI, denominator/coverage, invalid/abstention, latency/peak RAM/VRAM. Paired case/slice delta, wins/ties/losses, regression/rescued case/counterexample; tách observation khỏi nguyên nhân. Dừng/rollback khi leak, provenance sai, thiếu gold hoặc vượt resource.
-
-Tier đầu là CPU baseline. Local RTX 2050 4 GB cần resource probe trước candidate; model size không chứng minh fit. Chạy cloud/training/generation phải có resource budget/model/license gate riêng; pipeline chốt không cấp phép compute.
+Giả thuyết cần kiểm: đồ thị đa phương thức cải thiện truy xuất trên split chưa thấy so với RAG cơ bản. Gain do trùng ảnh, đổi gallery hoặc tăng ngân sách không đủ để kết luận. Chạy CPU trước; đo tài nguyên trước candidate GPU.

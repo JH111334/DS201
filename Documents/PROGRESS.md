@@ -1,21 +1,17 @@
 # Tiến độ chung
 
-Nguồn scope: [TOPIC](TOPIC.md); kế hoạch: [EXPERIMENTS](EXPERIMENTS.md). Ngày thiết lập 13/10/2026.
+Cập nhật ngày 14/10/2026 theo [quyết định](DECISIONS.md). Đây là tiến độ của nhóm, không dùng kết quả workspace cá nhân làm kết quả repo chung.
 
-| Milestone | Trạng thái | Next gate |
+| Việc | Trạng thái | Bước tiếp theo |
 |---|---|---|
-| Chốt một topic/pipeline cho hai môn | DONE — quyết định nhóm | Giữ parity khi đổi contract |
-| Source pin và license | DONE — source audit | QM/checkpoint và môi trường dependencies |
-| Scaffold CPU/CI | PASS — 8 unit tests, validator và fixture replay CPU | Unit tests + validator + fixture replay trước publish |
-| GitHub private/MIT | VERIFIED | Lưu privacy/license khi thay policy |
-| khanghl/choeee766 — write cả hai repo | INVITED — PENDING_ACCEPTANCE | Partner tự chấp nhận lời mời |
-| GitHub Actions CPU | PASS — [run](https://github.com/JH111334/DS201/actions/runs/38429571705) | Core/evaluator đổi cần replay mới |
-| Git tree sạch | PASS — 51 files; export/clone sạch qua 8 tests + validator + fixture | Giữ core source được Git theo dõi |
-| Data/split/evaluator | HOLD | Dossier và reviewer |
-| SGG/QM/generation | NOT_IMPLEMENTED | Data/model/resource gates |
-| Training/benchmark | NOT_RUN | Frozen evaluation contract |
+| Đề tài ảnh văn hóa Việt Nam | Đã chốt | Giữ cùng phạm vi ở hai repo |
+| RAG baseline → mKG-RAG development | Đã chốt | Chuẩn bị đánh giá baseline |
+| Viet Cultural VQA | Đã pin; 28.505 ảnh, 12,03 GiB; Apache-2.0 khai báo | Review nhãn/quyền từng ảnh |
+| Dung lượng Git LFS | USER_CONFIRMED_AVAILABLE cho cả hai repo | Theo dõi upload và kiểm remote |
+| Chuyển dữ liệu | TRANSFER_IN_PROGRESS; checksum chưa kiểm đủ | Đóng ZIP shard, kiểm payload rồi upload |
+| Nhóm ba người | JH111334, khanghl, choeee766 | Chia việc trong issue |
+| Source, tests, scripts, CI | Không có trong phạm vi hiện tại | Chỉ triển khai khi có quyết định tiếp theo |
+| Qrels và split | HOLD | Review query–gallery và near-duplicate |
+| Baseline / development / benchmark | Chưa chạy; model/compute HOLD | Chốt dữ liệu và cách chấm |
 
-Mỗi PR cập nhật dòng liên quan bằng lệnh/exit code + artifact URI/hash và next gate; không copy raw logs/diary. Artifact fixture ở ngoài Git; CI remote chỉ PASS sau khi workflow thực sự chạy. Kết quả paper không phải metric nhóm.
-
-
-Receipt CI ở source commit `db2a0b2957ae00032247566954debe7df402eafe`; chỉ chứng minh package/tests/fixture CPU. Trước publish phải kiểm từ checkout Git sạch và đối chiếu tracked paths với core manifest.
+Dung lượng trả phí do người dùng xác nhận; chưa có readback billing độc lập. Chỉ xóa payload local sau khi xác minh hai remote. Cập nhật tiến độ bằng nguồn hoặc kết quả kiểm tra; số liệu bài báo không phải kết quả nhóm.

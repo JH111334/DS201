@@ -1,5 +1,11 @@
-# Nguồn phương pháp
+# Nguồn tham khảo
 
-Phương pháp phát triển lấy từ [mKG-RAG v2](https://arxiv.org/abs/2508.05318v2) và [upstream](https://github.com/xandery-geek/mKG-RAG/tree/e9cc3f5728bb8cf1d3904614532a7345db0f0f47), revision `e9cc3f5728bb8cf1d3904614532a7345db0f0f47`, accessed_date 2026-10-13. Upstream là Apache-2.0.
+Các nguồn dưới đây phục vụ [đề tài](Documents/TOPIC.md). MIT của repo không thay license bên thứ ba.
 
-Lần thiết lập này không copy/vendored source, prompts, weights hay dataset upstream. Mã scaffold và fixture trong repo được nhóm viết mới, cấp MIT. Nếu tái sử dụng source upstream về sau: giữ license/NOTICE/provenance, ghi phần sửa; license data/model được kiểm riêng trước dùng. MIT của repo không thay license nguồn bên thứ ba.
+| Nguồn | Mục đích | License / phiên bản |
+|---|---|---|
+| [mKG-RAG v2](https://arxiv.org/abs/2508.05318v2) | Hướng phát triển sau baseline RAG | Bài báo tham khảo; không chép toàn văn |
+| [mKG-RAG upstream](https://github.com/xandery-geek/mKG-RAG/tree/e9cc3f5728bb8cf1d3904614532a7345db0f0f47) | Tham khảo phương pháp và implementation | Apache-2.0; commit `e9cc3f5728bb8cf1d3904614532a7345db0f0f47` |
+| [Viet Cultural VQA](https://huggingface.co/datasets/Dangindev/viet-cultural-vqa) | Dữ liệu ảnh văn hóa Việt Nam | Theo [data card](data/DATA-CARD.md) |
+
+Đối chiếu nguồn ngày 13/10/2026. Hiện không đưa source, prompts hay weights upstream vào repo. Khi tái sử dụng về sau, giữ attribution, license và NOTICE nếu nguồn yêu cầu.
