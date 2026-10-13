@@ -1,7 +1,12 @@
 # Quyết định chung
 
-13/10/2026 — `MKG-RAG-20261013`: Chọn **Hỏi đáp thị giác dựa trên đồ thị tri thức đa phương thức bằng mKG-RAG** và [pipeline](TOPIC.md) cho CS406/DS201. Chốt phương pháp phát triển, giữ data/model/resource và full reproduction ở HOLD. Hai course role trong cùng hệ thống; không mở hai scope nghiên cứu khác nhau.
+File ghi các quyết định ảnh hưởng [đề tài](TOPIC.md), dữ liệu và cách cộng tác.
 
-13/10/2026 — `TEAM-BOUNDARY-001`: Repo private, mã nhóm MIT; upstream Apache-2.0 chỉ tham chiếu ở bootstrap. Documents cộng tác phẳng được viết mới, giữ context/decision/progress; không nhập vault hoặc Git history cá nhân, credentials, providers hay raw artifacts.
+- 13/10/2026 — `MKG-RAG-20261013`: chọn mKG-RAG làm hướng phát triển chung. Mô tả VQA ban đầu được cập nhật bởi quyết định tiếp theo.
+- 13/10/2026 — `TEAM-BOUNDARY-001`: hai repo private, phần nhóm viết dùng MIT; Documents phẳng được viết riêng, không nhập vault hoặc Git history cá nhân.
+- 13/10/2026 — `CULTURE-RETRIEVAL-002` (hiện hành, kế tiếp `MKG-RAG-20261013`): chốt truy xuất ảnh văn hóa Việt Nam với [Viet Cultural VQA](../data/DATA-CARD.md). Làm RAG cơ bản trước, mKG-RAG sau; VQA là nguồn dữ liệu cần điều chỉnh, chưa có qrels truy xuất được xác nhận.
+- 13/10/2026 — `TEAM-DOCS-DATA-002` (hiện hành, cập nhật `TEAM-BOUNDARY-001`): repo chung chỉ chứa tài liệu và dữ liệu được phép chia sẻ, không có mã nguồn, tests, scripts, CI hoặc runtime scaffold. Việc tải, dùng Git LFS và xóa bản local phải có kiểm chứng trước khi hoàn tất.
 
-Mọi đổi topic/model/objective/split/schema/evaluator đi qua PR có lý do, source/receipt và reviewer khác tác giả. Ghi ngày/id/parent/decision/ảnh hưởng/next gate; giữ lịch sử. Core change phải sync qua PR và replay ở hai repo, cập nhật core-manifest; cùng đề tài không có nghĩa sync personal files.
+Đổi dữ liệu, split, phương pháp hoặc phép đánh giá cần ghi lý do và ảnh hưởng, rồi cập nhật các file liên quan. Giữ quyết định cũ để đọc được lịch sử.
+
+Cập nhật 14/10/2026: nguồn đã pin có 28.505 ảnh, 12,03 GiB. Người dùng xác nhận dung lượng Git LFS trả phí đủ cho hai repo (USER_CONFIRMED_AVAILABLE); chuyển payload đang thực hiện (TRANSFER_IN_PROGRESS), checksum chưa kiểm đủ. Chỉ xóa payload local sau khi xác minh hai remote. Qrels/model/compute còn HOLD.

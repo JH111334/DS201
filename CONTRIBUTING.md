@@ -1,5 +1,11 @@
-# Quy trình cộng tác
+# Cách đóng góp
 
-Đọc [Documents chung](Documents/README.md). Tạo branch ngắn, sửa theo issue, mở PR có trigger/thay đổi/validation và reviewer khác tác giả. Mỗi PR cập nhật tiến độ và decision khi đổi contract. Không commit data/model/keys hoặc cấu hình máy. Core thay đổi cần replay cùng contract ở cả hai repo.
+Đọc [đề tài](Documents/TOPIC.md) và [tiến độ](Documents/PROGRESS.md) trước khi sửa.
 
-Kiểm tra trước commit: `PYTHONPATH=src python -m unittest discover -s tests -v`, `python scripts/validate_project.py`, `python scripts/run_fixture.py`. Với PowerShell: `$env:PYTHONPATH='src'`. Evidence fixture không phải benchmark.
+1. Mở issue, nêu việc cần làm và đầu ra.
+2. Tạo branch, sửa trong phạm vi issue, mở PR để một thành viên khác review.
+3. Cập nhật Documents khi đổi phạm vi, dữ liệu hoặc tiến độ; dẫn nguồn và ghi rõ việc đã làm.
+
+Giai đoạn này chỉ lưu tài liệu và dữ liệu được phép chia sẻ. Không thêm mã nguồn, tests, scripts, CI hay cấu hình chạy. Không đưa API keys, file cá nhân hoặc vault của workspace riêng vào repo.
+
+Giữ hai repo cùng quyết định về đề tài, dữ liệu và đánh giá. Kiểm liên kết, nội dung và license trước khi merge; không ghi kiểm tra tài liệu thành kết quả nghiên cứu.
