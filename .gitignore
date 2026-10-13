@@ -15,7 +15,8 @@ __pycache__/
 Personal/
 APIs/
 Keys/
-/data/raw/
+/data/raw/*
+!/data/raw/*.zip
 /models/
 /cache/
 /checkpoints/
