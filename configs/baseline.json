@@ -1,0 +1,10 @@
+{
+  "schema_version": "fixture-config-v1",
+  "document_top_k": 1,
+  "graph_top_k": 2,
+  "hops": 1,
+  "inference_enabled": false,
+  "training_enabled": false,
+  "dataset_download_enabled": false,
+  "model_download_enabled": false
+}

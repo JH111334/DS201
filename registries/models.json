@@ -1,0 +1,12 @@
+{
+  "status": "HOLD",
+  "models": [],
+  "required_gates": [
+    "license",
+    "immutable_revision",
+    "data_role",
+    "resource_probe",
+    "rollback"
+  ],
+  "qm_implementation_status": "UNVERIFIED_IN_PINNED_UPSTREAM"
+}

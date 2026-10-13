@@ -1,0 +1,27 @@
+{
+  "shared_topic_id": "MKG-RAG-20261013",
+  "manifest_sha256": "468f43abc020c6f5d77b8ec3d6b66b17828ade8ed0a52a0d6ae10e741c8c5794",
+  "files": {
+    "src/mkg_rag/contracts.py": "a22564a3fd27474d42230c0e61a2326449385e336f9cfe10e4131ec3f61b8149",
+    "src/mkg_rag/pipeline.py": "b7021cf3ca6945f8acfa96b42e7fee4ed5184fefcf58c47d0e1455bc035ebb33",
+    "src/mkg_rag/__init__.py": "d6868188e89e02a5ca916141f8d4af55a87606ddd12e81279f26d68e84a13d63",
+    "src/mkg_rag/data/manifest.py": "cd0191b92a8a2ac2d883dd0dfe18dfadb0d902ab4fd222846aabc9997bb8cbe3",
+    "src/mkg_rag/data/__init__.py": "5b6f069f8c9cd0fbd90f6fc82da5e1cc0e23012d9f3182f9a8c40c82189651fd",
+    "src/mkg_rag/evaluation/metrics.py": "666641fe90b206768eb7959c22839e5ee2bbc891609d21d035b496183c808025",
+    "src/mkg_rag/evaluation/__init__.py": "5b6f069f8c9cd0fbd90f6fc82da5e1cc0e23012d9f3182f9a8c40c82189651fd",
+    "src/mkg_rag/features/contracts.py": "5dfc5421eed89a84a684a548f0da0109a49263949a081d98725ae053723529d7",
+    "src/mkg_rag/features/__init__.py": "5b6f069f8c9cd0fbd90f6fc82da5e1cc0e23012d9f3182f9a8c40c82189651fd",
+    "src/mkg_rag/generation/policy.py": "f1a12c403773394341202bf42d67efff8a77e9f773515d758fc641f557da85bb",
+    "src/mkg_rag/generation/__init__.py": "5b6f069f8c9cd0fbd90f6fc82da5e1cc0e23012d9f3182f9a8c40c82189651fd",
+    "src/mkg_rag/graph/validation.py": "f6bf67c7cb77314bcfd6efbdef6705da40f81ce95bceb92ce9187090f3f6139e",
+    "src/mkg_rag/graph/__init__.py": "5b6f069f8c9cd0fbd90f6fc82da5e1cc0e23012d9f3182f9a8c40c82189651fd",
+    "src/mkg_rag/preprocessing/text.py": "e1ea7694e7bdf5218f8682dc1d62acb2c017c645c607f9cbda27831d3a663d29",
+    "src/mkg_rag/preprocessing/__init__.py": "5b6f069f8c9cd0fbd90f6fc82da5e1cc0e23012d9f3182f9a8c40c82189651fd",
+    "src/mkg_rag/retrieval/lexical.py": "21c9b5870a83c9dca07cfc5cfbea9a0a40e05428391d926bdd4303789579b5f0",
+    "src/mkg_rag/retrieval/__init__.py": "5b6f069f8c9cd0fbd90f6fc82da5e1cc0e23012d9f3182f9a8c40c82189651fd",
+    "src/mkg_rag/ui/artifacts.py": "68ba6d49250b38a1127bf521187b49e068957d154b49d2f58997d6db331d4e2a",
+    "src/mkg_rag/ui/__init__.py": "5b6f069f8c9cd0fbd90f6fc82da5e1cc0e23012d9f3182f9a8c40c82189651fd",
+    "schemas/input.schema.json": "9459adfb227cbde4fa31e2cc8764d4cb353ac00bbb6b1044b2af03faa7648e1d",
+    "schemas/output.schema.json": "2742fc12bbc2c50012cefd1e1f8c1a6d96f5dc7419ad1cad11ab4d41aeba85f4"
+  }
+}

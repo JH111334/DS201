@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ds201-mkg-rag"
+version = "0.1.0"
+description = "Scaffold CPU của đề tài mKG-RAG chung CS406–DS201"
+requires-python = ">=3.12"
+license = {file = "LICENSE"}
+dependencies = []
+
+[project.optional-dependencies]
+ui = ["streamlit==1.57.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
