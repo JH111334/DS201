@@ -1,9 +1,9 @@
 # Dữ liệu
 
-Nguồn đã chọn: [Viet Cultural VQA](DATA-CARD.md), dùng cho gallery ảnh văn hóa và ngữ cảnh của Basic RAG, sau đó mKG-RAG. [Manifest](SOURCE-MANIFEST.json) pin revision; [kiểm kê file](SOURCE-FILES.json.gz) giữ size và checksum do Hub cung cấp.
+[Viet Cultural VQA](DATA-CARD.md) cung cấp gallery ảnh văn hóa và ngữ cảnh cho Basic RAG, sau đó mKG-RAG. [Manifest nguồn](SOURCE-MANIFEST.json) pin revision; [kiểm kê Hub](SOURCE-FILES.json.gz) và [checksum đã kiểm](VERIFIED-FILES.json.gz) giữ provenance.
 
-Người dùng đã xác nhận dung lượng Git LFS trả phí đủ cho cả hai repo. Payload đang chuyển tại revision đã pin; chưa kiểm đủ byte local hay xác minh hai remote.
+Payload local đã kiểm đủ checksum: 28.520 file, gồm 28.505 ảnh; 0 mismatch. Có [25 ZIP shard](BUNDLES.json), mỗi gói dưới 512 MiB, giữ đường dẫn và byte nguồn. Tải đủ các gói rồi giải nén vào cùng thư mục gốc để khôi phục cấu trúc ảnh, annotations, cultural_kb và splits. Không có Python loader nguồn.
 
-Dữ liệu sẽ đóng thành ZIP shard tối đa 512 MiB, giữ đường dẫn và byte ảnh/JSON nguồn. Không mirror Python loader, README hay .gitattributes của nguồn. BUNDLES.json và VERIFIED-FILES.json.gz sẽ ghi archive và kết quả kiểm checksum; SOURCE-NOTICE.md và license dữ liệu giữ attribution. Chỉ xóa payload local sau khi kiểm đủ hai remote.
+Trạng thái: LOCAL_BYTES_VERIFIED_UPLOAD_PENDING. Dung lượng Git LFS do người dùng xác nhận đủ cho hai repo; upload và readback remote còn PENDING. Chỉ xóa payload local sau khi kiểm đủ hai remote.
 
-Nhãn VQA hỗ trợ tạo query; qrels và split retrieval còn HOLD. Preprocessing fit trên train; validation/test dành cho đánh giá. Xem [vai trò dữ liệu](../Documents/DATA.md).
+[License Apache-2.0](LICENSE-APACHE-2.0.txt) và [nguồn dữ liệu](SOURCE-NOTICE.md) áp dụng cho payload. Có 1.044 file ảnh trùng SHA-256; giữ cùng nhóm checksum khi chia tập. Near-duplicate thị giác, qrels và split retrieval còn cần review. Xem [vai trò dữ liệu](../Documents/DATA.md).

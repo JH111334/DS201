@@ -1,0 +1,202 @@
+{
+  "source_revision": "cc8be7959e9667e9802053bc7f50677f70ea5730",
+  "accessed_date": "2026-10-13",
+  "verified_on": "2026-10-14",
+  "status": "LOCAL_BYTES_VERIFIED_UPLOAD_PENDING",
+  "file_count": 28520,
+  "image_file_count": 28505,
+  "unique_image_checksums": 27461,
+  "duplicate_image_file_count": 1044,
+  "exact_duplicate_check": "SHA256 only; visual near-duplicate audit still HOLD",
+  "payload_bytes": 12920147074,
+  "archive_bytes": 12924980008,
+  "shard_count": 25,
+  "checksum_mismatches": 0,
+  "source_excluded": [
+    ".gitattributes",
+    "README.md",
+    "viet-cultural-vqa.py"
+  ],
+  "exclusion_reason": "Loader excluded by documentation/data-only scope; original README and attributes replaced by attribution/license",
+  "shards": [
+    {
+      "path": "raw/viet-cultural-vqa-001.zip",
+      "size": 536838047,
+      "sha256": "672c9d12944360181e52c4e8b31b91ea78b36e75f8a0816eacb30aba4963a3be",
+      "file_count": 794,
+      "unpacked_bytes": 536719611
+    },
+    {
+      "path": "raw/viet-cultural-vqa-002.zip",
+      "size": 536675678,
+      "sha256": "abe9ab0892715c60d72df435a57cc529623bca1f54752d1da62fa0a37493938f",
+      "file_count": 1539,
+      "unpacked_bytes": 536438342
+    },
+    {
+      "path": "raw/viet-cultural-vqa-003.zip",
+      "size": 534944284,
+      "sha256": "193e99cb1099c381489005f8f4772dd6d77e7631141f01fa6058c64d6c13ace1",
+      "file_count": 1230,
+      "unpacked_bytes": 534737258
+    },
+    {
+      "path": "raw/viet-cultural-vqa-004.zip",
+      "size": 536550639,
+      "sha256": "d8a33247d071788833d3dde1c4c7b212d7a6e83a9f4af4a9f8c30dd59c86761e",
+      "file_count": 1204,
+      "unpacked_bytes": 536329841
+    },
+    {
+      "path": "raw/viet-cultural-vqa-005.zip",
+      "size": 536299290,
+      "sha256": "bfe5df57f8141a8b78cd6e9dfeb606523a44004329ee3d38c794298a1ed0cd62",
+      "file_count": 1227,
+      "unpacked_bytes": 536075900
+    },
+    {
+      "path": "raw/viet-cultural-vqa-006.zip",
+      "size": 536747261,
+      "sha256": "780db4abb7c05f509a164e7dc74d7442b13d6790c07636a03ed0993e09f20afb",
+      "file_count": 1381,
+      "unpacked_bytes": 536525025
+    },
+    {
+      "path": "raw/viet-cultural-vqa-007.zip",
+      "size": 533132696,
+      "sha256": "04e55953dda1c9d887ea9fa5a17eff65b87b3417f72a11e8a4acfde54c7a24d0",
+      "file_count": 1164,
+      "unpacked_bytes": 532940206
+    },
+    {
+      "path": "raw/viet-cultural-vqa-008.zip",
+      "size": 536670209,
+      "sha256": "ab018c9d65b17ad6af367926cd3d19513904882eb9c50d22e4410b0f60343111",
+      "file_count": 1108,
+      "unpacked_bytes": 536486675
+    },
+    {
+      "path": "raw/viet-cultural-vqa-009.zip",
+      "size": 536458347,
+      "sha256": "bb261e0251c2f2155e89250d65f85b07555e428669156d160f13a4629240d0f6",
+      "file_count": 1260,
+      "unpacked_bytes": 536254361
+    },
+    {
+      "path": "raw/viet-cultural-vqa-010.zip",
+      "size": 536588579,
+      "sha256": "0fbf139b0a6ef3130b826f5a32ef13aca6e8e7dc61c270e9608ce12f400cb30b",
+      "file_count": 939,
+      "unpacked_bytes": 536438385
+    },
+    {
+      "path": "raw/viet-cultural-vqa-011.zip",
+      "size": 535014890,
+      "sha256": "f9f3a0289e47b8fb9e076d54cb7550a61a092e5eb189ecad44fc2985440dade8",
+      "file_count": 1096,
+      "unpacked_bytes": 534841972
+    },
+    {
+      "path": "raw/viet-cultural-vqa-012.zip",
+      "size": 536810735,
+      "sha256": "78311669dd1c46eaa7bdfdf67ab77e1dd6d2833a32f3baef951984c28a133b75",
+      "file_count": 1637,
+      "unpacked_bytes": 536555285
+    },
+    {
+      "path": "raw/viet-cultural-vqa-013.zip",
+      "size": 536516900,
+      "sha256": "9b2804fc30208a601780e706600f3de2caac976d6e594af425dc7302061594af",
+      "file_count": 1205,
+      "unpacked_bytes": 536315864
+    },
+    {
+      "path": "raw/viet-cultural-vqa-014.zip",
+      "size": 534794999,
+      "sha256": "f49a9c1ea6cfc1d3eacdd9faa8792907e879e2802d599a7938f3b0cbc1b2d6aa",
+      "file_count": 1132,
+      "unpacked_bytes": 534605259
+    },
+    {
+      "path": "raw/viet-cultural-vqa-015.zip",
+      "size": 536048719,
+      "sha256": "8971175cb596f86955463b962b465705a5affea431cccc135093b159c08326c6",
+      "file_count": 1291,
+      "unpacked_bytes": 535802639
+    },
+    {
+      "path": "raw/viet-cultural-vqa-016.zip",
+      "size": 536662979,
+      "sha256": "7e825cd77c4eb24b9531792dbcd2afadb05754e6c7b3065c725f289f6ee1079b",
+      "file_count": 1255,
+      "unpacked_bytes": 536415639
+    },
+    {
+      "path": "raw/viet-cultural-vqa-017.zip",
+      "size": 536492244,
+      "sha256": "a553cb2fe52543d39c747f36872574fd506a2c449153ec05e4b28111b8dd638d",
+      "file_count": 1310,
+      "unpacked_bytes": 536262636
+    },
+    {
+      "path": "raw/viet-cultural-vqa-018.zip",
+      "size": 536037928,
+      "sha256": "457d9ff5c0000dc9a7b4d9c35cafae75450518c25d5391698bcb713f31618d4c",
+      "file_count": 1268,
+      "unpacked_bytes": 535824392
+    },
+    {
+      "path": "raw/viet-cultural-vqa-019.zip",
+      "size": 536523473,
+      "sha256": "e68950d307ad59987048976f5eabd9a16d95b70c85a68a7a8e096b086e28ceb2",
+      "file_count": 1183,
+      "unpacked_bytes": 536327877
+    },
+    {
+      "path": "raw/viet-cultural-vqa-020.zip",
+      "size": 534253003,
+      "sha256": "6220dc36c4f672856a8ae3db189edcc8c180dc2e743107a9bb7799c3892c0f17",
+      "file_count": 1322,
+      "unpacked_bytes": 534029899
+    },
+    {
+      "path": "raw/viet-cultural-vqa-021.zip",
+      "size": 536744413,
+      "sha256": "82cb09e27627c401ae8dceb65fac3cfde58109619bfb561a53ac9d5154d1dd89",
+      "file_count": 1366,
+      "unpacked_bytes": 536500361
+    },
+    {
+      "path": "raw/viet-cultural-vqa-022.zip",
+      "size": 528390074,
+      "sha256": "996599bfd66a2e6628d9498dba9107c5f574725d41b045c940c413bbbf8d4052",
+      "file_count": 1296,
+      "unpacked_bytes": 528163940
+    },
+    {
+      "path": "raw/viet-cultural-vqa-023.zip",
+      "size": 536376047,
+      "sha256": "14840fea44c168799397da713787c1d721a70ce69f531697bda6b3a793069104",
+      "file_count": 1163,
+      "unpacked_bytes": 536173275
+    },
+    {
+      "path": "raw/viet-cultural-vqa-024.zip",
+      "size": 324493334,
+      "sha256": "dfac42c517fe0c3d808f9abc459e31feffa03c6dc202b6d75283bdd113b6c921",
+      "file_count": 149,
+      "unpacked_bytes": 324467344
+    },
+    {
+      "path": "raw/viet-cultural-vqa-025.zip",
+      "size": 278915240,
+      "sha256": "fc376533f4ac2fd2e6cbdd966a86dffc2549951066dba9fbb22f633a6c3eb96f",
+      "file_count": 1,
+      "unpacked_bytes": 278915088
+    }
+  ],
+  "verified_file_inventory_sha256": "1fb93c082d3d0b08efbb70eb50be44dbd90b179cd98e26746aab5d68a7869928",
+  "capacity": "USER_CONFIRMED_AVAILABLE",
+  "raw_downloaded": true,
+  "raw_uploaded": false
+}

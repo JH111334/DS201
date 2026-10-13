@@ -1,15 +1,14 @@
 # Dữ liệu cho truy xuất ảnh
 
-Nguồn được chọn cho [đề tài](TOPIC.md): [Dangindev/viet-cultural-vqa](https://huggingface.co/datasets/Dangindev/viet-cultural-vqa/tree/main). [Data card](../data/DATA-CARD.md) giữ phiên bản, quyền và trạng thái kiểm tra.
+[Đề tài](TOPIC.md) dùng [Viet Cultural VQA](../data/DATA-CARD.md) tại revision đã pin. Payload local có 28.520 file, gồm 28.505 ảnh; kiểm đủ checksum khớp nguồn, 0 mismatch. [25 ZIP shard](../data/BUNDLES.json) giữ nguyên byte và đường dẫn; upload/readback remote còn PENDING.
 
-| Thành phần | Vai trò dự kiến | Cần xác minh |
+| Thành phần | Vai trò | Cần review |
 |---|---|---|
-| Ảnh | Gallery truy xuất | ID ổn định, nguồn, quyền và ảnh trùng |
-| Câu hỏi–trả lời VQA | Gợi ý truy vấn và ngữ cảnh văn hóa | Liên kết ảnh, chất lượng và mức phù hợp |
-| Qrels truy xuất | Đánh giá độ liên quan của ảnh | Nhóm xây dựng và review; chưa có |
+| Ảnh | Gallery truy xuất | Nguồn, quyền và near-duplicate thị giác |
+| Annotations VQA | Gợi ý truy vấn và ngữ cảnh văn hóa | Liên kết ảnh và độ phù hợp |
+| Cultural KB | Ngữ cảnh cho RAG | Nội dung, provenance và liên kết thực thể |
+| Qrels truy xuất | Chấm độ liên quan của ảnh | Chưa có gold được review |
 
-Nhãn VQA không tự trở thành nhãn truy xuất ảnh. Cần định nghĩa tập ảnh liên quan cho từng truy vấn, không suy mọi ảnh khác là negative.
+Có 27.461 SHA-256 ảnh khác nhau và 1.044 file ảnh trùng byte. Giữ ảnh cùng checksum trong cùng nhóm khi chia train/validation/test; bổ sung kiểm near-duplicate thị giác và nhóm thực thể/nguồn trước khi chốt split. Kiểm byte không chứng minh nhãn đúng hoặc không có leakage.
 
-Chia train/validation/test theo ảnh, thực thể hoặc nguồn phù hợp, kiểm near-duplicate trước khi chốt. Baseline dùng gallery và truy vấn đánh giá; development chỉ học từ train. Không dùng test để chọn cấu hình. Số mẫu và split hiện UNKNOWN.
-
-Tải hoặc phân phối lại chỉ sau khi chốt license/terms, revision, checksum và người review; [trạng thái](PROGRESS.md) ghi việc đã xác minh.
+Nhãn VQA không tự là qrels ảnh; không suy mọi ảnh khác là negative. Baseline dùng gallery và truy vấn đánh giá; development chỉ học từ train. Không dùng test để chọn cấu hình. Qrels và split retrieval còn HOLD; xem [tiến độ](PROGRESS.md).
