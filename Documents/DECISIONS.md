@@ -4,9 +4,11 @@ File ghi các quyết định ảnh hưởng [đề tài](TOPIC.md), dữ liệu
 
 - 13/10/2026 — `MKG-RAG-20261013`: chọn mKG-RAG làm hướng phát triển chung. Mô tả VQA ban đầu được cập nhật bởi quyết định tiếp theo.
 - 13/10/2026 — `TEAM-BOUNDARY-001`: hai repo private, phần nhóm viết dùng MIT; Documents phẳng được viết riêng, không nhập vault hoặc Git history cá nhân.
-- 13/10/2026 — `CULTURE-RETRIEVAL-002` (hiện hành, kế tiếp `MKG-RAG-20261013`): chốt truy xuất ảnh văn hóa Việt Nam với [Viet Cultural VQA](../data/DATA-CARD.md). Làm RAG cơ bản trước, mKG-RAG sau; VQA là nguồn dữ liệu cần điều chỉnh, chưa có qrels truy xuất được xác nhận.
+- 13/10/2026 — `CULTURE-RETRIEVAL-002` (phân vai thay bởi COURSE-OUTPUT-003, kế tiếp `MKG-RAG-20261013`): chốt truy xuất ảnh văn hóa Việt Nam với [Viet Cultural VQA](../data/DATA-CARD.md). Làm RAG cơ bản trước, mKG-RAG sau; VQA là nguồn dữ liệu cần điều chỉnh, chưa có qrels truy xuất được xác nhận.
 - 13/10/2026 — `TEAM-DOCS-DATA-002` (hiện hành, cập nhật `TEAM-BOUNDARY-001`): repo chung chỉ chứa tài liệu và dữ liệu được phép chia sẻ, không có mã nguồn, tests, scripts, CI hoặc runtime scaffold. Việc tải, dùng Git LFS và xóa bản local phải có kiểm chứng trước khi hoàn tất.
 
 Đổi dữ liệu, split, phương pháp hoặc phép đánh giá cần ghi lý do và ảnh hưởng, rồi cập nhật các file liên quan. Giữ quyết định cũ để đọc được lịch sử.
 
 Cập nhật 14/10/2026: payload 28.520 file, gồm 28.505 ảnh, đóng 25 ZIP shard. Hai repo đã upload và kiểm toàn bộ byte remote bằng SHA-256/size, 0 mismatch (UPLOAD_VERIFIED); xem [receipt](../data/MIRROR-RECEIPT.json). Dọn bản dữ liệu tạm còn BLOCKED, chưa xóa. Qrels/model/compute còn HOLD.
+
+14/10/2026 - COURSE-OUTPUT-003 (hiện hành): CS406 chỉ truy xuất ảnh; DS201 truy xuất ảnh kết hợp VQA. Dataset/retrieval chung, VQA gold/metrics riêng DS201; Basic RAG trước mKG-RAG. Hai PDF root là thiết kế. LOCAL-CLEANUP-RETRY: quyền xóa xác nhận lại nhưng automatic approval review vẫn chặn trước thực thi, local_payload_removed=false; receipt lịch sử giữ nguyên.

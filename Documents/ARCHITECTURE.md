@@ -1,13 +1,14 @@
-# Luồng xử lý dự kiến
+# Tiền xử lý - Modeling - Metrics
 
-Theo [đề tài](TOPIC.md) và [vai trò dữ liệu](DATA.md), hai repo dùng cùng luồng:
+Theo [TOPIC](TOPIC.md), dùng chung retrieval; DS201 thêm VQA. [CS406 PDF](../CS406-PIPELINE.pdf) · [DS201 PDF](../DS201-PIPELINE.pdf) ở root.
 
-| Bước | Baseline RAG | Development mKG-RAG |
-|---|---|---|
-| Chuẩn bị | Kiểm quyền, ghép ảnh–ngữ cảnh, chia tập | Dùng cùng dữ liệu và split |
-| Lập chỉ mục | Biểu diễn ảnh và ngữ cảnh | Thêm thực thể, quan hệ và đồ thị đa phương thức |
-| Truy xuất | Xếp hạng ảnh theo truy vấn | Tìm và mở rộng bằng chứng trên đồ thị |
-| Đầu ra | Ảnh, thứ hạng, nguồn; trả lời bổ sung nếu có | Giữ cùng đầu ra để so sánh |
-| Đánh giá | Qrels truy xuất được review | Dùng cùng qrels và ngân sách bằng chứng |
+| Giai đoạn | Input | Xử lý | Output |
+|---|---|---|---|
+| Tiền xử lý chung | Images, annotations, Cultural KB, manifest pin | Review links/quyền; group duplicates/source/entity; qrels; split trước fitting | Gallery IDs, context có nguồn, queries/qrels/group split |
+| Tiền xử lý DS201 | Question-image-answer candidates | Review aliases/QA paraphrase; không index answer val/test | QA split và VQA gold/normalization riêng |
+| Basic RAG | Query; DS201 thêm ảnh câu hỏi | Index/retrieve context gắn image ID, retrieval CPU trước | Ranked images/evidence; CS406 dừng tại đây |
+| VQA DS201 | Question + ảnh câu hỏi + evidence | Model cố định sau license/revision/resource gate | Answer/support hoặc từ chối |
+| mKG-RAG | Cùng gallery/query và train | Graph theo document, alignment; document recall → graph search/expansion | Ranked images/evidence; DS201 đưa vào cùng VQA model |
+| Metrics | Predictions + held-out qrels/gold/config | Retrieval chung, VQA DS201 riêng; paired cases/resources | Metric table, errors, CI và resource report |
 
-Chọn encoder, graph extraction và generator sau khi kiểm license, dữ liệu và tài nguyên. Các bước này mới là thiết kế; repo hiện chỉ có Documents và data. Xem [thí nghiệm](EXPERIMENTS.md) trước khi triển khai.
+Giữ gallery/split/encoder/K/evidence budget; DS201 giữ model/prompt/decode. Kd=10/Kg=10/l=1 PAPER_REPORTED, chưa FINAL_USED. QM/SGG/model/resource HOLD; không cam kết VLM vừa 4 GB. Chưa có code.

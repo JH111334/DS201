@@ -1,13 +1,19 @@
 # Kế hoạch đánh giá
 
-Theo [đề tài](TOPIC.md) và [dữ liệu](DATA.md), nhóm chạy baseline RAG trước rồi mới so với mKG-RAG. Hiện chưa có benchmark.
+Theo [TOPIC](TOPIC.md) và [DATA](DATA.md), baseline Basic RAG trước mKG-RAG. Metrics chưa chạy.
 
-- Khóa gallery, query, qrels, split và cách chấm trước khi chạy.
-- Đo Recall@K và MRR; dùng nDCG@K nếu qrels có mức độ liên quan. Chọn K trước comparison.
-- Giữ cùng dữ liệu, encoder nền và ngân sách bằng chứng khi thêm đồ thị; thay từng thành phần để biết gain đến từ đâu.
-- Xem riêng truy vấn về chủ thể văn hóa dễ nhầm, thiếu ngữ cảnh và ảnh gần trùng. Chỉ báo slice có đủ mẫu.
-- Ghi cấu hình, data/code version, seed, invalid rate, thời gian và peak RAM/VRAM; báo cả trường hợp được cải thiện và bị giảm.
+## Retrieval chung
 
-Nếu có trả lời bổ sung, đánh giá tính đúng và nguồn riêng với retrieval. Câu trả lời VQA chỉ được dùng làm gold sau review, không thay qrels ảnh.
+Khóa gallery/query/qrels/group split/K/evaluator hash. K=1/5/10 là đề xuất. Recall@K dùng judged relevant images; MRR dùng rank relevant đầu tiên; nDCG@K khi qrels graded. Báo judged coverage/unjudged policy; nhãn VQA không tự là qrels.
 
-Giả thuyết cần kiểm: đồ thị đa phương thức cải thiện truy xuất trên split chưa thấy so với RAG cơ bản. Gain do trùng ảnh, đổi gallery hoặc tăng ngân sách không đủ để kết luận. Chạy CPU trước; đo tài nguyên trước candidate GPU.
+Cùng encoder/gallery/evidence budget; ablate từng thành phần graph. Chấm alias/chủ thể dễ nhầm/thiếu context trên slice đủ mẫu; paired wins/ties/losses, counterexamples và seed/CI.
+
+## VQA chỉ DS201
+
+Review question-image-answer gold/aliases. Khóa Unicode NFC/whitespace/alias/tokenization trước Normalized EM/Token F1; không tự bỏ dấu tiếng Việt. Review correctness/support bởi ảnh/evidence, báo hallucination/abstention riêng. Official scorer UNKNOWN.
+
+Chấm end-to-end và oracle image/evidence để tách lỗi retrieval/answer. Cùng VQA model/prompt/decode/evidence budget cho baseline/development. CS406 không có nhánh này.
+
+## Split và resources
+
+Group exact/near-duplicates, source/entity và QA paraphrase trước split; preprocessing học chỉ fit train. Answer val/test không vào index/graph/tuning. Test không chọn cấu hình. Ghi config/data/code/evaluator hash, latency, invalid và RAM/VRAM peak. Retrieval CPU trước; VQA/graph sau resource gate. Qrels/gold/split/model/compute HOLD.

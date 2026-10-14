@@ -31,7 +31,7 @@
     "remote_verification": "PASS_BOTH_REMOTE_BYTES",
     "receipt": "MIRROR-RECEIPT.json",
     "local_payload_removed": false,
-    "local_cleanup_status": "BLOCKED",
+    "local_cleanup_status": "BLOCKED_AFTER_RENEWED_AUTHORIZATION",
     "working_tree_storage": "LFS_POINTERS_ONLY"
   },
   "file_inventory": "SOURCE-FILES.json.gz",
@@ -57,5 +57,25 @@
   "remote_verification": "PASS_BOTH_REMOTE_BYTES",
   "raw_uploaded": true,
   "local_payload_removed": false,
-  "mirror_receipt": "MIRROR-RECEIPT.json"
+  "mirror_receipt": "MIRROR-RECEIPT.json",
+  "course_roles": {
+    "CS406": "image_retrieval_only",
+    "DS201": "image_retrieval_and_vqa"
+  },
+  "evaluation_roles": {
+    "retrieval_qrels": "HOLD_NOT_REVIEWED",
+    "vqa_gold": "DS201_ONLY_HOLD"
+  },
+  "pipeline_pdfs": [
+    {
+      "file": "../CS406-PIPELINE.pdf",
+      "sha256": "7b267d07f9cc3ef0657c1e8b024494c1fc4fd85f5a9a71a938cf6b8d2d327c30",
+      "status": "PROPOSED_DESIGN"
+    },
+    {
+      "file": "../DS201-PIPELINE.pdf",
+      "sha256": "ddcdaa9a71acdf57b6f42310ca21e7a0089d349394e37165bb6cc3adfa83f4f5",
+      "status": "PROPOSED_DESIGN"
+    }
+  ]
 }

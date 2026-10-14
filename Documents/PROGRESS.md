@@ -4,7 +4,7 @@ Cập nhật ngày 14/10/2026 theo [quyết định](DECISIONS.md). Tiến độ
 
 | Việc | Trạng thái | Bước tiếp theo |
 |---|---|---|
-| Đề tài; Basic RAG → mKG-RAG | Đã chốt | Chuẩn bị đánh giá baseline |
+| Đề tài; Basic RAG → mKG-RAG | CS406 retrieval; DS201 thêm VQA | Khóa qrels và VQA gold riêng |
 | Payload | 28.520 file, 28.505 ảnh; local checksum khớp nguồn | Giữ provenance và license |
 | Mirror Git LFS | UPLOAD_VERIFIED; [25 ZIP shard](../data/BUNDLES.json), 12.924.980.008 byte/repo; full remote SHA-256/size khớp cả hai repo | Dùng [receipt](../data/MIRROR-RECEIPT.json) khi đối chiếu |
 | Dọn dữ liệu tạm | BLOCKED — chưa xóa; checkout chỉ giữ LFS pointers | Hoàn tất cleanup |
@@ -15,3 +15,5 @@ Cập nhật ngày 14/10/2026 theo [quyết định](DECISIONS.md). Tiến độ
 | Baseline / development / benchmark | Chưa chạy; model/compute HOLD | Chốt dữ liệu và cách chấm |
 
 [Data card](../data/DATA-CARD.md) giữ chi tiết. Kiểm checksum chứng minh byte khớp nguồn và hai remote; chưa chứng minh retrieval quality.
+
+14/10: CS406 chỉ truy xuất ảnh; DS201 truy xuất ảnh kết hợp VQA. Hai PDF root có Tiền xử lý/Modeling/Metrics, input/output. Cleanup retry vẫn bị automatic review chặn, 0 file xóa. VQA gold/scorer/model/compute HOLD.

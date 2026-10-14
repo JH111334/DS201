@@ -175,5 +175,11 @@
   "working_tree_storage": "LFS_POINTERS_ONLY",
   "temporary_payload": "PRESENT_OUTSIDE_WORKSPACES",
   "retrieval_qrels": "HOLD",
-  "near_duplicate_visual_audit": "NOT_RUN"
+  "near_duplicate_visual_audit": "NOT_RUN",
+  "local_cleanup_retry": {
+    "date": "2026-10-14",
+    "authorization_renewed": true,
+    "status": "BLOCKED_BEFORE_EXECUTION",
+    "local_payload_removed": false
+  }
 }
