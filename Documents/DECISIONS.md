@@ -9,4 +9,4 @@ File ghi các quyết định ảnh hưởng [đề tài](TOPIC.md), dữ liệu
 
 Đổi dữ liệu, split, phương pháp hoặc phép đánh giá cần ghi lý do và ảnh hưởng, rồi cập nhật các file liên quan. Giữ quyết định cũ để đọc được lịch sử.
 
-Cập nhật 14/10/2026: nguồn đã pin có 28.505 ảnh, 12,03 GiB. Người dùng xác nhận dung lượng Git LFS trả phí đủ cho hai repo (USER_CONFIRMED_AVAILABLE); payload local đã kiểm checksum và đóng 25 ZIP shard (LOCAL_BYTES_VERIFIED_UPLOAD_PENDING), upload/readback remote còn PENDING. Chỉ xóa payload local sau khi xác minh hai remote. Qrels/model/compute còn HOLD.
+Cập nhật 14/10/2026: payload 28.520 file, gồm 28.505 ảnh, đóng 25 ZIP shard. Hai repo đã upload và kiểm toàn bộ byte remote bằng SHA-256/size, 0 mismatch (UPLOAD_VERIFIED); xem [receipt](../data/MIRROR-RECEIPT.json). Dọn bản dữ liệu tạm còn BLOCKED, chưa xóa. Qrels/model/compute còn HOLD.
