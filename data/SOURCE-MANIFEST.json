@@ -22,21 +22,21 @@
   "card_count_consistency": "card claims 28505 images but split table totals 25074; use immutable-tree inventory, not copied headline",
   "raw_downloaded": true,
   "metadata_reviewer": "Codex source card and immutable Hub metadata audit",
-  "payload_integrity": "LOCAL_BYTES_VERIFIED",
+  "payload_integrity": "LOCAL_AND_BOTH_REMOTE_BYTES_VERIFIED",
   "rights": "PUBLISHER_DECLARED_APACHE_2_0; per-image provenance not independently verified",
   "retrieval_qrels": "HOLD_NOT_REVIEWED",
   "mirror": {
-    "status": "LOCAL_BYTES_VERIFIED_UPLOAD_PENDING",
-    "account_capacity": "USER_CONFIRMED_AVAILABLE",
-    "included_free_pro_storage_gib": 10,
-    "billing_readback": "Paid capacity confirmed by user for both repositories; no independent billing readback",
-    "uploaded": false,
-    "local_payload": true,
-    "billing_source": "https://docs.github.com/en/billing/concepts/product-billing/git-lfs"
+    "status": "UPLOAD_VERIFIED",
+    "uploaded": true,
+    "remote_verification": "PASS_BOTH_REMOTE_BYTES",
+    "receipt": "MIRROR-RECEIPT.json",
+    "local_payload_removed": false,
+    "local_cleanup_status": "BLOCKED",
+    "working_tree_storage": "LFS_POINTERS_ONLY"
   },
   "file_inventory": "SOURCE-FILES.json.gz",
   "file_inventory_sha256": "acc77d5c610897b39233841a000a789b50c7e6f9b4c2b27d06fc6edaa8d37199",
-  "checksum_scope": "All mirrored local files matched source LFS SHA256 or Git blob IDs; zero mismatches; image byte identity counted by SHA256; no visual near-duplicate or retrieval-label verification",
+  "checksum_scope": "All mirrored local files matched source; full SHA256/size of all 25 remote ZIP shards matched in both repositories; no retrieval-label or visual near-duplicate verification",
   "transfer_updated_date": "2026-10-14",
   "raw_download_status": "LOCAL_BYTES_VERIFIED",
   "raw_download_complete": true,
@@ -54,5 +54,8 @@
   "verified_file_inventory": "VERIFIED-FILES.json.gz",
   "verified_file_inventory_sha256": "1fb93c082d3d0b08efbb70eb50be44dbd90b179cd98e26746aab5d68a7869928",
   "bundle_manifest": "BUNDLES.json",
-  "remote_verification": "PENDING"
+  "remote_verification": "PASS_BOTH_REMOTE_BYTES",
+  "raw_uploaded": true,
+  "local_payload_removed": false,
+  "mirror_receipt": "MIRROR-RECEIPT.json"
 }

@@ -2,7 +2,7 @@
   "source_revision": "cc8be7959e9667e9802053bc7f50677f70ea5730",
   "accessed_date": "2026-10-13",
   "verified_on": "2026-10-14",
-  "status": "LOCAL_BYTES_VERIFIED_UPLOAD_PENDING",
+  "status": "UPLOAD_VERIFIED",
   "file_count": 28520,
   "image_file_count": 28505,
   "unique_image_checksums": 27461,
@@ -196,7 +196,10 @@
     }
   ],
   "verified_file_inventory_sha256": "1fb93c082d3d0b08efbb70eb50be44dbd90b179cd98e26746aab5d68a7869928",
-  "capacity": "USER_CONFIRMED_AVAILABLE",
   "raw_downloaded": true,
-  "raw_uploaded": false
+  "raw_uploaded": true,
+  "remote_verification": "PASS_BOTH_REMOTE_BYTES",
+  "local_payload_removed": false,
+  "local_cleanup_status": "BLOCKED",
+  "mirror_receipt": "MIRROR-RECEIPT.json"
 }
