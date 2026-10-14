@@ -23,3 +23,5 @@ Dữ liệu cho [truy xuất ảnh văn hóa Việt Nam](../Documents/TOPIC.md).
 Dataset card và bảng split có số ảnh không khớp; dùng [manifest](SOURCE-MANIFEST.json) và [kiểm kê Hub](SOURCE-FILES.json.gz) tại revision đã pin. Số đếm và kiểm checksum không phải kết quả truy xuất.
 
 ZIP giữ nguyên đường dẫn và byte ảnh/JSON; [checksum từng file](VERIFIED-FILES.json.gz) hỗ trợ đối chiếu khi giải nén. Giữ ảnh cùng SHA-256 trong cùng split; chưa kết luận corpus sạch near-duplicate. MIT của repo không áp dụng cho dữ liệu. Qrels/model/compute còn HOLD.
+
+Scope 14/10: CS406 chỉ truy xuất ảnh; DS201 truy xuất ảnh kết hợp VQA. Gallery/context/query chung; question-image-answer gold và Normalized EM/Token F1 chỉ DS201. QA val/test answers không vào index/graph; gold/normalization/evaluator HOLD. Cleanup retry BLOCKED, chưa xóa payload.

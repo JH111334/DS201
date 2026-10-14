@@ -1,11 +1,9 @@
-# DS201 — Truy xuất ảnh văn hóa Việt Nam
+# DS201 - Truy xuất ảnh và VQA văn hóa Việt Nam
 
-Nhóm xây dựng hệ thống tìm ảnh văn hóa Việt Nam từ truy vấn tiếng Việt, dùng [Viet Cultural VQA](data/DATA-CARD.md). CS406 và DS201 cùng đề tài: RAG cơ bản làm baseline, sau đó phát triển theo [mKG-RAG](Documents/TOPIC.md).
+CS406 chỉ truy xuất ảnh; DS201 truy xuất ảnh kết hợp VQA. Dùng [Viet Cultural VQA](data/DATA-CARD.md); **Basic RAG baseline trước, mKG-RAG development sau**. [Đề tài](Documents/TOPIC.md).
 
-Repo lưu tài liệu chung và [25 gói dữ liệu](data/BUNDLES.json) đã upload, [kiểm toàn bộ byte remote](data/MIRROR-RECEIPT.json) ở cả hai repo. Chưa có mã nguồn, tests, scripts hoặc kết quả thí nghiệm. [Documents](Documents/README.md) ghi phạm vi, kế hoạch và tiến độ của nhóm.
+[Pipeline CS406](CS406-PIPELINE.pdf) · [Pipeline DS201](DS201-PIPELINE.pdf): Tiền xử lý - Modeling - Metrics, input/output.
 
-- Thành viên: [JH111334, khanghl, choeee766](CONTRIBUTORS.md).
-- Repo đồng hành: [CS406](https://github.com/JH111334/CS406).
-- [Cách cộng tác](CONTRIBUTING.md) · [MIT](LICENSE) · [Nguồn bên thứ ba](THIRD_PARTY_NOTICES.md).
+Repo chỉ tài liệu/dữ liệu/PDF, chưa code hoặc kết quả. [25 ZIP LFS](data/BUNDLES.json) đã [kiểm byte remote](data/MIRROR-RECEIPT.json) ở cả hai repo; cleanup local BLOCKED.
 
-License MIT áp dụng cho phần nhóm viết; dữ liệu và tài liệu tham khảo giữ license của nguồn.
+[Documents](Documents/README.md) · [Ba thành viên](CONTRIBUTORS.md) · [Cộng tác](CONTRIBUTING.md) · [Repo đồng hành](https://github.com/JH111334/CS406). MIT cho phần nhóm viết; dữ liệu/nguồn giữ license riêng.
