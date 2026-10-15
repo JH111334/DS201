@@ -1,6 +1,6 @@
 # Quyết định chung
 
-File ghi các quyết định ảnh hưởng [đề tài](TOPIC.md), dữ liệu và cách cộng tác.
+File ghi các quyết định ảnh hưởng [đề tài](../README.md#topic), dữ liệu và cách cộng tác.
 
 - 13/10/2026 — `MKG-RAG-20261013`: chọn mKG-RAG làm hướng phát triển chung. Mô tả VQA ban đầu được cập nhật bởi quyết định tiếp theo.
 - 13/10/2026 — `TEAM-BOUNDARY-001`: hai repo private, phần nhóm viết dùng MIT; Documents phẳng được viết riêng, không nhập vault hoặc Git history cá nhân.
@@ -15,4 +15,7 @@ Cập nhật 14/10/2026: payload 28.520 file, gồm 28.505 ảnh, đóng 25 ZIP 
 
 15/10/2026 — PUBLISH-LAYOUT-004: PDF chuyển sang Documents/Pipelines, thành viên vào Documents và CONTRIBUTING vào .github. Thay thế ngoại lệ PDF root của COURSE-OUTPUT-003; giữ lịch sử. Guidance agent chuẩn ở COLLABORATION; global host đọc theo nhu cầu. AGENTS root chỉ áp dụng migration cho repo chung, không workspace cá nhân. Native verification ghi trong audit local; chưa tuyên bố Antigravity GUI parity.
 
-15/10/2026 — PUBLISH-ISOLATION-005 (hiện hành, bổ sung PUBLISH-LAYOUT-004): repo DS201 chỉ giữ [PDF DS201](Pipelines/DS201-PIPELINE.pdf), byte và trình bày gốc đã chốt không thay đổi; bỏ bản pipeline môn còn lại khỏi snapshot hiện hành, giữ lịch sử Git. Tài liệu hiện hành theo scope riêng, liên kết sang [CS406](https://github.com/JH111334/CS406) thay bản sao. LFS/license/mirror receipts và các gate HOLD giữ nguyên. Người dùng yêu cầu hoàn tất overhaul và đồng bộ riêng từng origin/main; không nhập history/vault cá nhân.
+15/10/2026 — PUBLISH-ISOLATION-005 (hiện hành, bổ sung PUBLISH-LAYOUT-004): repo DS201 chỉ giữ [PDF DS201](../DS201-PIPELINE.pdf), byte và trình bày gốc đã chốt không thay đổi; bỏ bản pipeline môn còn lại khỏi snapshot hiện hành, giữ lịch sử Git. Tài liệu hiện hành theo scope riêng, liên kết sang [CS406](https://github.com/JH111334/CS406) thay bản sao. LFS/license/mirror receipts và các gate HOLD giữ nguyên. Người dùng yêu cầu hoàn tất overhaul và đồng bộ riêng từng origin/main; không nhập history/vault cá nhân.
+
+
+15/10/2026 — SHARED-LAYOUT-006 (hiện hành, thay bố trí của PUBLISH-LAYOUT-004/005): theo chỉ thị người dùng, giữ [PDF DS201](../DS201-PIPELINE.pdf) ở root, nguyên byte và trình bày; chuyển notices vào Documents. Gộp Documents/README, TOPIC và Thành viên vào [README chung](../README.md), cập nhật mọi reader/link rồi bỏ ba bản riêng. Documents giữ kỹ thuật/định hướng/quyết định/trạng thái; Reference tách riêng cho nguồn bên ngoài. Cho phép khung SourceCode/configs/data/Reference/Reports/Receipts/scripts/tests chỉ có `.gitkeep`; đây là ngoại lệ scaffold cho TEAM-DOCS-DATA-002, chưa mở implementation/model/compute. VQA chỉ có khung ở DS201. Root AGENTS vẫn không có; LFS/license/attribution/mirror receipts giữ nguyên. Người dùng yêu cầu push từng origin/main với message đúng tên môn.

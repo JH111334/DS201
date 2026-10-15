@@ -1,6 +1,6 @@
 # Viet Cultural VQA — Data card
 
-Dữ liệu cho [truy xuất ảnh văn hóa Việt Nam](../Documents/TOPIC.md). Card ghi nguồn và việc đã kiểm; nhãn VQA chưa phải qrels truy xuất.
+Dữ liệu cho [truy xuất ảnh văn hóa Việt Nam](../README.md#topic). Card ghi nguồn và việc đã kiểm; nhãn VQA chưa phải qrels truy xuất.
 
 | Trường | Nội dung |
 |---|---|

@@ -10,7 +10,7 @@ Cập nhật ngày 15/10/2026 theo [quyết định](DECISIONS.md). Tiến độ
 | Dọn dữ liệu tạm | BLOCKED — chưa xóa; checkout chỉ giữ LFS pointers | Hoàn tất cleanup |
 | Trùng ảnh | 1.044 file trùng SHA-256; 27.461 checksum ảnh khác nhau | Group split theo SHA; near-duplicate thị giác NOT_RUN |
 | Nhóm ba người | JH111334, khanghl, choeee766 | Chia việc trong issue |
-| Source, tests, scripts, CI | Không có trong repo chung | Chỉ bổ sung theo quyết định tiếp theo |
+| Khung triển khai | Thư mục dự kiến chỉ có `.gitkeep`, chưa có code/test/config chạy | Chốt dữ liệu, evaluator và compute trước implementation |
 | Qrels / split retrieval | HOLD | Review query–gallery và leakage |
 | Baseline / development / benchmark | Chưa chạy; model/compute HOLD | Chốt dữ liệu và cách chấm |
 
@@ -19,4 +19,7 @@ Cập nhật ngày 15/10/2026 theo [quyết định](DECISIONS.md). Tiến độ
 14/10: CS406 chỉ truy xuất ảnh; DS201 truy xuất ảnh kết hợp VQA. Hai PDF root có Tiền xử lý/Modeling/Metrics, input/output. Cleanup retry vẫn bị automatic review chặn, 0 file xóa. VQA gold/scorer/model/compute HOLD.
 
 
-15/10 — PUBLISH-ISOLATION-005: overhaul tài liệu hoàn tất theo scope DS201; [PDF DS201](Pipelines/DS201-PIPELINE.pdf) giữ nguyên byte và trình bày gốc. Repo chỉ giữ pipeline môn này; [CS406](https://github.com/JH111334/CS406) tách riêng. Thành viên và CONTRIBUTING đã chuyển đúng nơi, guidance ở COLLABORATION, root không chứa AGENTS. Không đổi LFS/license/mirror receipt hoặc trạng thái benchmark/HOLD. Đồng bộ origin/main theo chỉ thị người dùng; không có model/compute mới.
+15/10 — PUBLISH-ISOLATION-005: overhaul tài liệu hoàn tất theo scope DS201; [PDF DS201](../DS201-PIPELINE.pdf) giữ nguyên byte và trình bày gốc. Repo chỉ giữ pipeline môn này; [CS406](https://github.com/JH111334/CS406) tách riêng. Thành viên và CONTRIBUTING đã chuyển đúng nơi, guidance ở COLLABORATION, root không chứa AGENTS. Không đổi LFS/license/mirror receipt hoặc trạng thái benchmark/HOLD. Đồng bộ origin/main theo chỉ thị người dùng; không có model/compute mới.
+
+
+15/10 — SHARED-LAYOUT-006: [README](../README.md) là điểm vào chung cho đề tài, tài liệu và thành viên; PDF DS201 trở lại root, nguyên byte. Notices chuyển vào Documents; Reference và khung triển khai tách đúng vai trò, chỉ dùng `.gitkeep`. Cấu trúc chưa là hệ thống chạy hoặc benchmark; toàn bộ gate dữ liệu/model/compute giữ nguyên.

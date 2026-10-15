@@ -1,6 +1,6 @@
 # Kế hoạch đánh giá DS201
 
-Theo [TOPIC](TOPIC.md) và [DATA](DATA.md), baseline Basic RAG trước mKG-RAG. Metrics chưa chạy.
+Theo [TOPIC](../README.md#topic) và [DATA](DATA.md), baseline Basic RAG trước mKG-RAG. Metrics chưa chạy.
 
 ## Retrieval trong DS201
 

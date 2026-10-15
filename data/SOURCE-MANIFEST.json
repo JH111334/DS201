@@ -68,7 +68,7 @@
   },
   "pipeline_pdfs": [
     {
-      "file": "../Documents/Pipelines/DS201-PIPELINE.pdf",
+      "file": "../DS201-PIPELINE.pdf",
       "sha256": "73e18e05c9d14409edc7917183f589457c9565e86a09a6d5e799a69510e15e26",
       "status": "PROPOSED_DESIGN"
     }
