@@ -14,4 +14,5 @@ Tài liệu của nhóm cho đề tài [truy xuất ảnh văn hóa Việt Nam](
 
 Documents chỉ giữ context và tiến độ chung. Mọi nội dung ở đây được viết riêng cho nhóm, không lấy cấu trúc vault hoặc nhật ký cá nhân.
 
-CS406 chỉ truy xuất ảnh; DS201 truy xuất ảnh kết hợp VQA. [CS406 PDF](../CS406-PIPELINE.pdf) · [DS201 PDF](../DS201-PIPELINE.pdf); [metrics](EXPERIMENTS.md) tách theo môn.
+
+[Pipeline DS201](Pipelines/DS201-PIPELINE.pdf) là pipeline duy nhất của repo này, giữ nguyên PDF gốc. Phép đánh giá ở [EXPERIMENTS](EXPERIMENTS.md); dự án đồng hành ở [CS406](https://github.com/JH111334/CS406).
