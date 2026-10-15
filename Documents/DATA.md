@@ -1,6 +1,6 @@
 # Dữ liệu cho truy xuất ảnh
 
-[Đề tài](TOPIC.md) dùng [Viet Cultural VQA](../data/DATA-CARD.md) tại revision đã pin. Payload có 28.520 file, gồm 28.505 ảnh; local checksum khớp nguồn. [25 ZIP shard](../data/BUNDLES.json) đã upload và [kiểm toàn bộ byte remote](../data/MIRROR-RECEIPT.json) ở cả hai repo, 0 mismatch.
+[Đề tài](../README.md#topic) dùng [Viet Cultural VQA](../data/DATA-CARD.md) tại revision đã pin. Payload có 28.520 file, gồm 28.505 ảnh; local checksum khớp nguồn. [25 ZIP shard](../data/BUNDLES.json) đã upload và [kiểm toàn bộ byte remote](../data/MIRROR-RECEIPT.json) ở cả hai repo, 0 mismatch.
 
 | Thành phần | Vai trò | Cần review |
 |---|---|---|

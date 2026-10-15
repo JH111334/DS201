@@ -1,21 +1,19 @@
-# Làm việc chung
+# Làm việc chung — DS201
 
-Nhóm có đúng ba [thành viên](Thành%20viên.md): JH111334, khanghl và Minh Phạm (choeee766), cùng thực hiện [đề tài](TOPIC.md) cho hai môn.
+Hướng dẫn project chuẩn; đọc [đề tài và hợp đồng](../README.md#topic), [quyết định](DECISIONS.md), [data card](../data/DATA-CARD.md) và [tiến độ](PROGRESS.md) trước thay đổi. [Thành viên](../README.md#team) có đúng ba người.
 
-Chia việc theo issue: kiểm dữ liệu, xây qrels, thiết kế baseline, rồi development. Mỗi việc có người phụ trách, đầu ra và người review; chưa tự gán nhiệm vụ cho thành viên.
+## Phạm vi hiện hành
 
-Dùng branch và PR cho thay đổi chung. Khi đổi quyết định, cập nhật [DECISIONS](DECISIONS.md), [PROGRESS](PROGRESS.md) và repo đồng hành [CS406](https://github.com/JH111334/CS406). Không sao chép file cá nhân giữa hai repo.
+- DS201: truy xuất ảnh và trả lời VQA với gold/evaluator riêng. Basic RAG baseline trước mKG-RAG; thiết kế chưa là implementation hoặc metric thực nghiệm. Repo [CS406](https://github.com/JH111334/CS406) tách riêng.
+- README root gộp giới thiệu, đề tài, mục lục và thành viên. PDF DS201 ở root, giữ nguyên byte; không copy PDF môn kia. `Documents` chứa kỹ thuật, định hướng, decisions/states và notices; `Reference` chứa nguồn tham khảo bên ngoài.
+- Theo chỉ thị mới, cho phép khung thư mục dự kiến với `.gitkeep` như [README](../README.md#documents). Chưa thêm source thực thi, tests/scripts/config chạy, CI, packages, services, API keys hoặc model; implementation/compute vẫn HOLD. Không nhập personal vault, Documenting hoặc history máy.
+- Metadata/dữ liệu cần quyền, revision/checksum và Git LFS. Giữ nguyên license, attribution, mirror receipts và trạng thái HOLD/UNKNOWN; không sửa dữ liệu để làm đẹp cấu trúc.
+- Root không chứa AGENTS; dùng global host pointer đến file này và README. Quy tắc bỏ AGENTS chỉ áp dụng repo chung, không workspace cá nhân.
 
-Giai đoạn này chỉ cập nhật tài liệu và dữ liệu được phép chia sẻ. Các phần code, tests và scripts ở workspace riêng không được đưa vào repo chung. Khóa nguồn dữ liệu và cách đánh giá trước khi nhóm bắt đầu baseline.
+## Cộng tác và xuất bản
 
-## Quy tắc agent và xuất bản hiện hành
+Mỗi issue có người phụ trách, đầu ra và người review; không tự gán nhiệm vụ. Dùng branch/PR cho thay đổi chung. Đồng bộ quyết định dữ liệu/protocol khi phù hợp, không gộp metric hoặc pipeline hai môn. Đọc [cách đóng góp](../.github/CONTRIBUTING.md).
 
-Nguồn hướng dẫn chung của repo; đọc [đề tài](TOPIC.md), [quyết định](DECISIONS.md), [data card](../data/DATA-CARD.md) và [tiến độ](PROGRESS.md) theo nhiệm vụ.
+Viết tiếng Việt có dấu, gọn, có nguồn; không nâng evidence class từ scaffold. Writing style không hạn chế format, màu, font, layout hoặc graphics. PDF gốc được bảo toàn, không render lại trong đợt sắp xếp này.
 
-- CS406 chỉ truy xuất ảnh; DS201 thêm VQA, gold/evaluator riêng. Basic RAG baseline trước mKG-RAG development; thiết kế đề xuất chưa là implementation hoặc metric thực nghiệm.
-- Chỉ docs/metadata/dữ liệu được phép; không source, tests, scripts, CI, package, deploy config, folder code rỗng hay dịch vụ. Không đưa personal vault, Documenting, history máy, API hoặc keys vào đây.
-- Viết tiếng Việt có dấu, gọn, có nguồn; giữ lịch sử và status chưa chạy/HOLD/UNKNOWN. Mirror dữ liệu cần quyền, revision/checksum và LFS; không sửa data hoặc license để làm sạch root.
-- README là landing duy nhất; pipeline DS201 và thành viên ở Documents, CONTRIBUTING ở .github; LICENSE, notices và .gitattributes giữ contract. Native context dùng global host JIT pointer đến file này, không root AGENTS.
-- Đúng ba thành viên; review và chia việc qua issue/PR, không tự gửi thông báo hay push khi chưa có chỉ thị rõ ràng. Quyết định chung áp dụng cả hai repo; không tự chạy model/compute đang HOLD.
-
-Phân tách repo ngày 15/10/2026: chỉ giữ PDF DS201 tại Documents/Pipelines, không copy pipeline CS406. Liên kết sang repo đồng hành khi cần đối chiếu; giữ nguyên PDF gốc và hợp đồng dữ liệu. Chỉ thị người dùng cho đợt overhaul này cho phép commit và push riêng từng origin/main.
+Commit/push chỉ theo chỉ thị rõ ràng. Đợt layout hiện tại được người dùng yêu cầu push `origin/main`, commit message đúng `DS201`. Giữ pre-push/LFS/link gates; ngoại lệ root chỉ dành đúng PDF đã được chỉ định.
