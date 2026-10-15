@@ -1,14 +1,12 @@
-# Tiền xử lý - Modeling - Metrics
+# Tiền xử lý — Modeling — Metrics của DS201
 
-Theo [TOPIC](TOPIC.md), dùng chung retrieval; DS201 thêm VQA. [CS406 PDF](../CS406-PIPELINE.pdf) · [DS201 PDF](../DS201-PIPELINE.pdf) ở root.
+Tiền đề: [TOPIC](TOPIC.md), [dữ liệu](DATA.md) và [đánh giá](EXPERIMENTS.md). [Pipeline DS201](Pipelines/DS201-PIPELINE.pdf) là PDF gốc, giữ nguyên nội dung và trình bày; chưa có code hoặc benchmark.
 
 | Giai đoạn | Input | Xử lý | Output |
 |---|---|---|---|
-| Tiền xử lý chung | Images, annotations, Cultural KB, manifest pin | Review links/quyền; group duplicates/source/entity; qrels; split trước fitting | Gallery IDs, context có nguồn, queries/qrels/group split |
-| Tiền xử lý DS201 | Question-image-answer candidates | Review aliases/QA paraphrase; không index answer val/test | QA split và VQA gold/normalization riêng |
-| Basic RAG | Query; DS201 thêm ảnh câu hỏi | Index/retrieve context gắn image ID, retrieval CPU trước | Ranked images/evidence; CS406 dừng tại đây |
-| VQA DS201 | Question + ảnh câu hỏi + evidence | Model cố định sau license/revision/resource gate | Answer/support hoặc từ chối |
-| mKG-RAG | Cùng gallery/query và train | Graph theo document, alignment; document recall → graph search/expansion | Ranked images/evidence; DS201 đưa vào cùng VQA model |
-| Metrics | Predictions + held-out qrels/gold/config | Retrieval chung, VQA DS201 riêng; paired cases/resources | Metric table, errors, CI và resource report |
+| Tiền xử lý | Question-image-answer, images, annotations, Cultural KB, manifest pin | Review links/quyền/gold/aliases; group duplicate/source/entity/QA paraphrase; split trước fitting | Gallery/context, query/qrels, QA split/gold/normalization riêng |
+| Basic RAG + VQA | Question, ảnh câu hỏi, gallery/context và evidence budget | Retrieve evidence gắn image ID → đưa vào VQA model cố định sau gate | Answer/support hoặc từ chối; image/context IDs và nguồn |
+| mKG-RAG + VQA | Cùng question/image/gallery/train | Graph theo document và alignment → document recall → graph search/expansion → cùng VQA model | Answer/support, ranked evidence và nguồn |
+| Metrics | Retrieval hits + answers + held-out qrels/VQA gold/config | Retrieval và VQA metrics tách riêng; oracle image/evidence; paired cases/resources | Metric table, lỗi retrieval/answer, CI và resources |
 
-Giữ gallery/split/encoder/K/evidence budget; DS201 giữ model/prompt/decode. Kd=10/Kg=10/l=1 PAPER_REPORTED, chưa FINAL_USED. QM/SGG/model/resource HOLD; không cam kết VLM vừa 4 GB. Chưa có code.
+Giữ gallery/split/encoder/K/evidence budget và VQA model/prompt/decode giữa baseline/development. Kd=10/Kg=10/l=1 là PAPER_REPORTED, chưa FINAL_USED. QM/SGG/model/resource HOLD; không cam kết VLM vừa 4 GB. Repo [CS406](https://github.com/JH111334/CS406) giữ pipeline retrieval-only riêng.
