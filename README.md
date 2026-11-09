@@ -54,7 +54,7 @@ DS201/
 └── tests/
 ```
 
-Các nhánh triển khai mới chỉ có `.gitkeep` để Git lưu cấu trúc; **chưa có mã nguồn, config chạy, test, model hoặc dịch vụ**. `SourceCode/preprocessing` chuẩn bị dữ liệu; `baseline` và `development` giữ hai phương án; `evaluation` dùng cùng contract. `vqa` dành riêng cho DS201, dùng chung giữa hai phương án khi được triển khai. Không chạy model/compute trước khi các gate dữ liệu và đánh giá được mở.
+Nhánh `Khang` bàn giao phần nền tảng trong `SourceCode/preprocessing` và bộ kiểm thử tương ứng. Xem [hướng dẫn và báo cáo](Documents/Foundation/README.md). Các phần downstream tiếp tục theo phân công nhóm.
 
 `Documents` chứa nội dung nội bộ của project. `Reference` dành cho nguồn bên ngoài, thẻ nguồn và ghi chú theo người đóng góp; không thay quyết định/trạng thái project. `Reports` lưu báo cáo/hình/bảng; `Receipts` dành cho evidence run khi thực nghiệm được phép.
 

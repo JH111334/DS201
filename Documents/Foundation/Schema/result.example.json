@@ -1,0 +1,15 @@
+{
+  "profile": "semeval",
+  "query_id": "example-ds201",
+  "build_id": "81afa7b7cec83e91034c058f71a37b6640b7a7ba3a98646c928286b20954a727",
+  "status": "answered",
+  "answer": "Hà Nội",
+  "answer_evidence": [
+    {
+      "doc_id": "d_652522cb406a95a278e6df277d8e7188",
+      "unit_id": "u_434c63f617493aab063e5e7f9a03089a",
+      "section_key": "sec_000",
+      "source_block_id": "blk_p_sec_000_001"
+    }
+  ]
+}

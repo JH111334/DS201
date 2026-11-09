@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DS201 — payload minh họa của profile semeval",
+  "description": "Hợp đồng API đề xuất dùng tên ID chuẩn. Ví dụ ghép tay từ hàng ingest, điểm minh họa.",
+  "$defs": {
+    "request": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "const": "semeval"
+        },
+        "query_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query_text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query_asset_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "top_k": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "build_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "profile",
+        "query_id",
+        "query_text",
+        "query_asset_id",
+        "top_k",
+        "build_id"
+      ],
+      "additionalProperties": false
+    },
+    "result": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "const": "semeval"
+        },
+        "query_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "build_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "status": {
+          "enum": [
+            "answered",
+            "abstained"
+          ]
+        },
+        "answer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "answer_evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "doc_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "unit_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "occurrence_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "asset_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "section_key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source_block_id": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "doc_id",
+              "section_key"
+            ],
+            "additionalProperties": false,
+            "anyOf": [
+              {
+                "required": [
+                  "unit_id"
+                ]
+              },
+              {
+                "required": [
+                  "occurrence_id",
+                  "asset_id"
+                ]
+              }
+            ],
+            "dependentRequired": {
+              "occurrence_id": [
+                "asset_id"
+              ],
+              "asset_id": [
+                "occurrence_id"
+              ]
+            }
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "profile",
+        "query_id",
+        "build_id",
+        "status",
+        "answer",
+        "answer_evidence"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "answered"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "answer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "answer_evidence": {
+                "minItems": 1
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "answer": {
+                "type": "null"
+              },
+              "answer_evidence": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/result"
+    }
+  ]
+}
