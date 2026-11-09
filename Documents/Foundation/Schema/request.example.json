@@ -1,0 +1,8 @@
+{
+  "profile": "semeval",
+  "query_id": "example-ds201",
+  "build_id": "81afa7b7cec83e91034c058f71a37b6640b7a7ba3a98646c928286b20954a727",
+  "query_text": "Văn Miếu – Quốc Tử Giám nằm ở thành phố nào?",
+  "query_asset_id": "a_81105e0125dea285adf37286b18dfa1a3cdb1c73a1d8ea8e733f5b4454d4505b",
+  "top_k": 3
+}

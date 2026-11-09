@@ -19,3 +19,5 @@ Cập nhật 14/10/2026: payload 28.520 file, gồm 28.505 ảnh, đóng 25 ZIP 
 
 
 15/10/2026 — SHARED-LAYOUT-006 (hiện hành, thay bố trí của PUBLISH-LAYOUT-004/005): theo chỉ thị người dùng, giữ [PDF DS201](../DS201-PIPELINE.pdf) ở root, nguyên byte và trình bày; chuyển notices vào Documents. Gộp Documents/README, TOPIC và Thành viên vào [README chung](../README.md), cập nhật mọi reader/link rồi bỏ ba bản riêng. Documents giữ kỹ thuật/định hướng/quyết định/trạng thái; Reference tách riêng cho nguồn bên ngoài. Cho phép khung SourceCode/configs/data/Reference/Reports/Receipts/scripts/tests chỉ có `.gitkeep`; đây là ngoại lệ scaffold cho TEAM-DOCS-DATA-002, chưa mở implementation/model/compute. VQA chỉ có khung ở DS201. Root AGENTS vẫn không có; LFS/license/attribution/mirror receipts giữ nguyên. Người dùng yêu cầu push từng origin/main với message đúng tên môn.
+
+09/11/2026 — FOUNDATION-KHANG-007: mở phạm vi bàn giao [module nền tảng và bộ kiểm thử](Foundation/README.md) trên nhánh `Khang`. Quyết định giới hạn ở phần tiền xử lý được giao. Các gate cho dữ liệu, model và compute tiếp tục áp dụng.

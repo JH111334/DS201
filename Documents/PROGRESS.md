@@ -10,7 +10,7 @@ Cập nhật ngày 15/10/2026 theo [quyết định](DECISIONS.md). Tiến độ
 | Dọn dữ liệu tạm | BLOCKED — chưa xóa; checkout chỉ giữ LFS pointers | Hoàn tất cleanup |
 | Trùng ảnh | 1.044 file trùng SHA-256; 27.461 checksum ảnh khác nhau | Group split theo SHA; near-duplicate thị giác NOT_RUN |
 | Nhóm ba người | JH111334, khanghl, choeee766 | Chia việc trong issue |
-| Khung triển khai | Thư mục dự kiến chỉ có `.gitkeep`, chưa có code/test/config chạy | Chốt dữ liệu, evaluator và compute trước implementation |
+| Nền tảng tiền xử lý | [Kiểm thử offline trên nhánh Khang](Foundation/README.md) | Review đầu ra trước tích hợp downstream |
 | Qrels / split retrieval | HOLD | Review query–gallery và leakage |
 | Baseline / development / benchmark | Chưa chạy; model/compute HOLD | Chốt dữ liệu và cách chấm |
 
@@ -23,3 +23,5 @@ Cập nhật ngày 15/10/2026 theo [quyết định](DECISIONS.md). Tiến độ
 
 
 15/10 — SHARED-LAYOUT-006: [README](../README.md) là điểm vào chung cho đề tài, tài liệu và thành viên; PDF DS201 trở lại root, nguyên byte. Notices chuyển vào Documents; Reference và khung triển khai tách đúng vai trò, chỉ dùng `.gitkeep`. Cấu trúc chưa là hệ thống chạy hoặc benchmark; toàn bộ gate dữ liệu/model/compute giữ nguyên.
+
+09/11/2026 — [Nền tảng DS201](Foundation/README.md) có code, kiểm thử offline, hợp đồng dữ liệu và báo cáo. Phần downstream tiếp tục theo phân công nhóm.
