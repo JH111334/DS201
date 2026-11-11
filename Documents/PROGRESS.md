@@ -25,3 +25,5 @@ Cập nhật ngày 15/10/2026 theo [quyết định](DECISIONS.md). Tiến độ
 15/10 — SHARED-LAYOUT-006: [README](../README.md) là điểm vào chung cho đề tài, tài liệu và thành viên; PDF DS201 trở lại root, nguyên byte. Notices chuyển vào Documents; Reference và khung triển khai tách đúng vai trò, chỉ dùng `.gitkeep`. Cấu trúc chưa là hệ thống chạy hoặc benchmark; toàn bộ gate dữ liệu/model/compute giữ nguyên.
 
 09/11/2026 — [Nền tảng DS201](Foundation/README.md) có code, kiểm thử offline, hợp đồng dữ liệu và báo cáo. Phần downstream tiếp tục theo phân công nhóm.
+
+12/11/2026 — Chốt kiến trúc hai phần (Baseline Flat-Hybrid RRF và Full Development Top-K Graph Search mKG-RAG) kế thừa DS335 SemEval v2.2. Xuất bản báo cáo [DS201-Pipeline-Module-Architecture.pdf](Reports/DS201-Pipeline-Module-Architecture.pdf) và [PIPELINE-SPECIFICATION.md](Reports/PIPELINE-SPECIFICATION.md) tại Documents/Reports. Đồng bộ main.
