@@ -38,10 +38,17 @@ try:
     from errors import ProjectContractError
 except (ImportError, ValueError):
     from SourceCode.errors import ProjectContractError
-try:
-    from pipeline_orchestrator import CulturalRetrievalPipeline
-except (ImportError, ValueError):
-    from SourceCode.pipeline_orchestrator import CulturalRetrievalPipeline
+@dataclass(frozen=True, slots=True)
+class CulturalCorpus:
+    """Consolidated cultural corpus containing documents, text units, image assets, and multimodal KG."""
+
+    documents: tuple[SemEvalDocument, ...]
+    text_units: tuple[SemEvalTextUnit, ...]
+    image_assets: tuple[SemEvalImageAsset, ...]
+    entities: tuple[KGEntity, ...]
+    relations: tuple[KGRelation, ...]
+    visual_objects: tuple[VisualObject, ...]
+    alignments: tuple[EvidenceAlignment, ...]
 try:
     from .wiki_ingest_contracts import normalize_vietnamese_text
 except (ImportError, ValueError):
@@ -265,7 +272,7 @@ class DataProcessor:
 
         return tuple(entities.values()), tuple(relations)
 
-    def load_bundle_into_pipeline(self, bundle_dir: Path | str) -> CulturalRetrievalPipeline:
+    def load_bundle_into_pipeline(self, bundle_dir: Path | str) -> CulturalCorpus:
         """Load an approved SemEval v2.2 bundle directly into CulturalRetrievalPipeline."""
         root = Path(bundle_dir)
         if not (root / "READY").is_file():
@@ -332,7 +339,7 @@ class DataProcessor:
             relations=relations,
         )
 
-    def load_ds201_full_corpus(self, ds201_dir: Path | str) -> CulturalRetrievalPipeline:
+    def load_ds201_full_corpus(self, ds201_dir: Path | str) -> CulturalCorpus:
         """Load all 147 documents, 1006 units, 182 images, and multimodal KG from official received DS201 package."""
         try:
             from contracts import EvidenceAlignment, VisualObject

@@ -11,13 +11,31 @@ except (ImportError, ValueError):
         from errors import ProjectContractError
     except (ImportError, ValueError):
         from SourceCode.errors import ProjectContractError
-try:
-    from .normalization.historical_time import HistoricalYear
-except (ImportError, ValueError):
-    try:
-        from normalization.historical_time import HistoricalYear
-    except (ImportError, ValueError):
-        from SourceCode.normalization.historical_time import HistoricalYear
+from enum import Enum
+
+
+class Era(str, Enum):
+    """Supported historical eras."""
+
+    BCE = "BCE"
+    CE = "CE"
+
+
+@dataclass(frozen=True, slots=True)
+class HistoricalYear:
+    """Represent a historical year with no civil year zero."""
+
+    era: Era
+    year: int
+
+    def __post_init__(self) -> None:
+        if self.year < 1:
+            raise ProjectContractError("HistoricalYear.year must be positive")
+
+    @property
+    def astronomical(self) -> int:
+        """Map 1 BCE to 0 and 1 CE to 1 for arithmetic only."""
+        return self.year if self.era is Era.CE else 1 - self.year
 
 
 def _require(value: str, name: str) -> None:
