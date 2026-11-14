@@ -35,6 +35,14 @@ except (ImportError, ValueError):
         SemEvalTextUnit,
     )
 try:
+    from pipeline_orchestrator import CulturalRetrievalPipeline
+except (ImportError, ValueError):
+    try:
+        from SourceCode.pipeline_orchestrator import CulturalRetrievalPipeline
+    except (ImportError, ValueError):
+        CulturalRetrievalPipeline = None
+
+try:
     from errors import ProjectContractError
 except (ImportError, ValueError):
     from SourceCode.errors import ProjectContractError
