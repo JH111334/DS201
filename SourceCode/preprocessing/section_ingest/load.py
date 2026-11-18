@@ -8,7 +8,12 @@ from pathlib import Path
 from .__main__ import TABLE_KEYS, file_sha
 
 
-def verify_bundle(bundle: Path, expected_sha256: str | None = None) -> dict:
+def verify_bundle(
+    bundle: Path,
+    expected_sha256: str | None = None,
+    *,
+    require_byte_verified: bool = False,
+) -> dict:
     """Kiểm manifest, loader, dữ liệu và blob trước khi nạp."""
     bundle = bundle.resolve(strict=True)
     if not (bundle / "READY").is_file() or (bundle / "FAILED").exists():
@@ -21,6 +26,11 @@ def verify_bundle(bundle: Path, expected_sha256: str | None = None) -> dict:
     manifest = json.loads(manifest_path.read_bytes())
     if manifest["schema_version"] != "semeval-v2.2":
         raise ValueError("SOURCE_SCHEMA_MISMATCH")
+    ingest_mode = manifest.get("ingest_mode", "byte_verified")
+    if ingest_mode not in ("byte_verified", "metadata_only"):
+        raise ValueError(f"INVALID_INGEST_MODE: {ingest_mode!r}")
+    if require_byte_verified and ingest_mode != "byte_verified":
+        raise ValueError("METADATA_ONLY_BUNDLE_REQUIRES_REMOTE_BYTES")
     counts, files = manifest["counts"], manifest["files"]
     if (set(counts) != set(TABLE_KEYS) or
             any(type(n) is not int or n < 0 for n in counts.values()) or

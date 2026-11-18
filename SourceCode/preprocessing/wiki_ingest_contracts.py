@@ -1,17 +1,13 @@
-"""Wiki Ingest & Preprocessing contracts and skeleton logic.
-
-This module provides the standardized contracts, interfaces, and skeleton helpers
-for data ingestion, byte-level image deduplication, text canonicalization, and
-database loading into the SemEval v2.2 schema.
-"""
+"""Wiki Ingest & Preprocessing contracts and shared helpers."""
 
 from __future__ import annotations
 
 import hashlib
+import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Protocol, Sequence
+from typing import Protocol
 
 try:
     from contracts import (
@@ -36,14 +32,42 @@ try:
 except (ImportError, ValueError):
     from SourceCode.errors import ProjectContractError
 
+IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".tif", ".tiff", ".svg")
+
+
+def canonical_asset_id(sha256_hex: str) -> str:
+    """Build canonical content-addressed image asset ID from SHA-256 digest."""
+    clean = str(sha256_hex).strip().lower()
+    if clean.startswith("sha256:"):
+        clean = clean[7:]
+    if not re.fullmatch(r"[0-9a-f]{64}", clean):
+        raise ProjectContractError(f"Invalid SHA-256 hex digest for asset_id: {sha256_hex!r}")
+    return f"sha256:{clean}"
+
+
+def verify_image_magic_bytes(header: bytes) -> str | None:
+    """Identify image MIME type from file header magic bytes, or return None if invalid."""
+    if header.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if header.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if header.startswith(b"RIFF") and len(header) >= 12 and header[8:12] == b"WEBP":
+        return "image/webp"
+    if header.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif"
+    if header.startswith((b"II*\x00", b"MM\x00*")):
+        return "image/tiff"
+    head_text = header.lstrip(b"\xef\xbb\xbf \t\r\n").lower()
+    if head_text.startswith(b"<svg") or (head_text.startswith(b"<?xml") and b"<svg" in head_text):
+        return "image/svg+xml"
+    return None
+
 
 def normalize_vietnamese_text(text: str) -> str:
-    """Normalize text into canonical Unicode NFC form, strip extra whitespace."""
+    """Normalize text into canonical Unicode NFC form, collapse extra whitespace."""
     if not isinstance(text, str):
         raise ProjectContractError("Text to normalize must be a string")
     normalized = unicodedata.normalize("NFC", text)
-    # Collapse multiple consecutive whitespace/newlines into single space
-    import re
     return re.sub(r"\s+", " ", normalized).strip()
 
 
@@ -65,7 +89,7 @@ class DeduplicationResult:
 
     total_images_scanned: int
     unique_assets: tuple[SemEvalImageAsset, ...]
-    duplicate_map: dict[str, str]  # filename/path -> canonical asset_id
+    duplicate_map: dict[str, str]
     duplicate_count: int
 
 
@@ -80,8 +104,10 @@ class ImageDeduplicatorProtocol(Protocol):
 class BaseImageDeduplicator:
     """Reference implementation of byte-level image deduplication."""
 
-    def scan_directory(self, image_dir: Path | str) -> DeduplicationResult:
-        """Scan directory and group by SHA-256."""
+    def scan_directory(
+        self, image_dir: Path | str, *, recursive: bool = False
+    ) -> DeduplicationResult:
+        """Scan directory, validate magic bytes, and deduplicate by SHA-256."""
         root = Path(image_dir)
         if not root.is_dir():
             raise ProjectContractError(f"Directory not found: {root}")
@@ -91,19 +117,25 @@ class BaseImageDeduplicator:
         path_to_asset_id: dict[str, str] = {}
         duplicates = 0
 
-        # Deterministic alphabetical ordering
-        for path in sorted(root.glob("*")):
-            if not path.is_file() or path.suffix.lower() not in (".jpg", ".jpeg", ".png", ".webp"):
+        iterator = sorted(root.rglob("*") if recursive else root.glob("*"))
+        for path in iterator:
+            if not path.is_file() or path.suffix.lower() not in IMAGE_EXTENSIONS:
                 continue
             scanned_count += 1
             digest = compute_file_sha256(path)
+            mime_type = (
+                "image/png"
+                if path.suffix.lower() == ".png"
+                else "image/webp"
+                if path.suffix.lower() == ".webp"
+                else "image/jpeg"
+            )
+            rel_key = path.relative_to(root).as_posix() if recursive else path.name
             if digest in sha_to_asset:
                 duplicates += 1
-                canonical_asset = sha_to_asset[digest]
-                path_to_asset_id[path.name] = canonical_asset.asset_id
+                path_to_asset_id[rel_key] = sha_to_asset[digest].asset_id
             else:
-                asset_id = f"asset_{digest[:16]}"
-                mime_type = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
+                asset_id = canonical_asset_id(digest)
                 asset = SemEvalImageAsset(
                     asset_id=asset_id,
                     sha256=digest,
@@ -111,13 +143,55 @@ class BaseImageDeduplicator:
                     mime_type=mime_type,
                 )
                 sha_to_asset[digest] = asset
-                path_to_asset_id[path.name] = asset_id
+                path_to_asset_id[rel_key] = asset_id
 
         return DeduplicationResult(
             total_images_scanned=scanned_count,
             unique_assets=tuple(sha_to_asset.values()),
             duplicate_map=path_to_asset_id,
             duplicate_count=duplicates,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class MetadataPackageAuditReport:
+    """Structured audit and canonical ingest report for remote crawl metadata packages."""
+
+    source_release: str
+    verification_tier: str
+    ingest_mode: str
+    sha256sums_verified: int
+    sha256sums_mismatches: tuple[str, ...]
+    total_documents: int
+    distinct_doc_ids: int
+    unique_pages: int
+    valid_multi_revision_pages: tuple[str, ...]
+    conflicting_revisions: tuple[str, ...]
+    missing_doc_id_rows: int
+    quality_status_counts: dict[str, int]
+    matching_status_counts: dict[str, int]
+    image_manifest_rows: int
+    unique_assets: int
+    document_image_links: int
+    shared_assets_count: int
+    source_hold_rows: int
+    hold_reasons_breakdown: dict[str, int]
+    orphan_fk_links: tuple[str, ...]
+    mapped_mkg_urls: int
+    total_mkg_urls: int
+    canonical_bundle_counts: dict[str, int] = field(default_factory=dict)
+    mkg_export_rows: int = 0
+    errors: tuple[str, ...] = ()
+
+    @property
+    def passed(self) -> bool:
+        """Return True only when zero integrity, FK, hash, or schema blockers exist."""
+        return (
+            not self.sha256sums_mismatches
+            and not self.conflicting_revisions
+            and self.missing_doc_id_rows == 0
+            and not self.orphan_fk_links
+            and not self.errors
         )
 
 

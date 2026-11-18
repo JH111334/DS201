@@ -133,6 +133,19 @@ class DenseTextEncoder:
         self.dimension = dimension
         self.model_name = model_name
         self._projection_seed = 42
+        self._token_cache: dict[str, np.ndarray] = {}
+
+    def _token_vector(self, token: str) -> np.ndarray:
+        cached = self._token_cache.get(token)
+        if cached is not None:
+            return cached
+        digest = hashlib.sha256(token.encode("utf-8")).digest()
+        seed = int.from_bytes(digest[:4], "little")
+        rng = np.random.RandomState(seed)
+        token_vec = rng.standard_normal(self.dimension).astype(np.float32)
+        if len(self._token_cache) < 20000:
+            self._token_cache[token] = token_vec
+        return token_vec
 
     def _offline_projection(self, text: str) -> np.ndarray:
         """Deterministic pseudo-random projection vector for offline/CPU-only mode."""
@@ -142,12 +155,7 @@ class DenseTextEncoder:
             return vec
 
         for token in tokens:
-            # Hash token to seed local PRNG
-            digest = hashlib.sha256(token.encode("utf-8")).digest()
-            seed = int.from_bytes(digest[:4], "little")
-            rng = np.random.RandomState(seed)
-            token_vec = rng.standard_normal(self.dimension).astype(np.float32)
-            vec += token_vec
+            vec += self._token_vector(token)
 
         norm = float(np.linalg.norm(vec))
         if norm > 1e-9:

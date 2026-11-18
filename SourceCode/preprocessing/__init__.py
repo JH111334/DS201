@@ -1,11 +1,16 @@
 """DS201 Preprocessing and Ingestion."""
-from .data_processor import CulturalCorpus, DataProcessingReport, DataProcessor, ImageAuditEntry
-from .wiki_ingest_contracts import normalize_vietnamese_text
+from .data_processor import DataProcessingReport, DataProcessor, ImageAuditEntry
+from .wiki_ingest_contracts import (
+    MetadataPackageAuditReport,
+    canonical_asset_id,
+    normalize_vietnamese_text,
+)
 
 __all__ = [
-    "CulturalCorpus",
     "DataProcessingReport",
     "DataProcessor",
     "ImageAuditEntry",
+    "MetadataPackageAuditReport",
+    "canonical_asset_id",
     "normalize_vietnamese_text",
 ]

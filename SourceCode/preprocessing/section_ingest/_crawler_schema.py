@@ -213,6 +213,7 @@ class ParagraphBlock(BaseModel):
     block_order: int
     paragraph_id: str
     text: str
+    source_kind: Optional[str] = None
 
     @field_validator("block_type")
     @classmethod
@@ -317,6 +318,7 @@ class ProvenanceMetadata(BaseModel):
 class ImageAsset(BaseModel):
     """v5 image asset with licensing, metadata, and structural association."""
     image_id: str
+    asset_id: Optional[str] = None
     sha256: str
     local_path: str
     filename: str
@@ -328,16 +330,31 @@ class ImageAsset(BaseModel):
     mime_type: str
     width: int
     height: int
+    file_size_bytes: Optional[int] = None
     license: Optional[str] = None
+    license_url: Optional[str] = None
     attribution: Optional[str] = None
-    file_version_timestamp: str
-    commons_sha1: str
+    file_version_timestamp: Optional[str] = None
+    commons_sha1: Optional[str] = None
     association_type: ImageAssociationType
     association_evidence: str
     associated_paragraph_id: Optional[str] = None
     associated_section_id: str
     license_review_required: bool = False
-    sha1_mismatch: bool = False
+    sha1_mismatch: Optional[bool] = None
+    rights_status: Optional[RightsStatus] = None
+    download_status: Optional[str] = None
+    source_rights_status: Optional[str] = None
+    storage_variant: Optional[str] = None
+    original_sha256: Optional[str] = None
+    derived_sha256: Optional[str] = None
+    derived_path: Optional[str] = None
+    derived_kind: Optional[str] = None
+    file_title: Optional[str] = None
+    repository: Optional[str] = None
+    source_url: Optional[str] = None
+    role: Optional[str] = None
+    candidate_asset_ids: List[str] = Field(default_factory=list)
 
     @field_validator("local_path")
     @classmethod
@@ -379,15 +396,31 @@ class CanonicalDocument(BaseModel):
     content_hash_sha256: str
     quality_status: DataQualityStatus = DataQualityStatus.VALID
     quality_notes: Optional[str] = None
+    quality_status_basis: Optional[str] = None
     source_metadata: Dict[str, Any] = Field(default_factory=dict)
-    # v5 document metadata and image assets
+    # v5/v6 document metadata and image assets
     page_id: Optional[int] = None
+    page_key: Optional[str] = None
+    page_url: Optional[str] = None
     revision_id: Optional[int] = None
     revision_timestamp: Optional[str] = None
+    matching_status: Optional[str] = None
+    dataset_release: Optional[str] = None
+    source_record_kind: Optional[str] = None
+    source_record_bytes_sha256: Optional[str] = None
     country_assignments: List[str] = Field(default_factory=list)
     category_assignments: List[str] = Field(default_factory=list)
     page_categories: List[str] = Field(default_factory=list)
     image_assets: List[ImageAsset] = Field(default_factory=list)
+    untyped_image_assets: List[Dict[str, Any]] = Field(default_factory=list)
+    supplemental_references: List[Dict[str, Any]] = Field(default_factory=list)
+
+    @field_validator("doc_id")
+    @classmethod
+    def _validate_non_empty_doc_id(cls, v: str) -> str:
+        if not isinstance(v, str) or not v.strip():
+            raise ValueError("MISSING_DOC_ID: CanonicalDocument.doc_id must be non-empty")
+        return v.strip()
 
     @model_validator(mode="after")
     def _validate_image_asset_references(self) -> CanonicalDocument:
