@@ -9,6 +9,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from .assets import ALLOWED_INGEST_MODES
 from .mapping import map_document
 
 TABLE_KEYS = {
@@ -44,10 +45,18 @@ def _csv_row(row: Mapping[str, Any]) -> str:
 
 
 def export_bundle(
-    source: Path, asset_root: Path, output: Path, expected_sha256: str | None = None
+    source: Path,
+    asset_root: Path | None,
+    output: Path,
+    expected_sha256: str | None = None,
+    *,
+    ingest_mode: str = "byte_verified",
+    preserve_source_doc_id: bool = True,
 ) -> dict[str, Any]:
     """Ghi JSONL, CSV, blob và loader. READY xuất hiện sau cùng."""
-    if not asset_root.is_dir():
+    if ingest_mode not in ALLOWED_INGEST_MODES:
+        raise ValueError(f"INVALID_INGEST_MODE: {ingest_mode!r}")
+    if ingest_mode == "byte_verified" and (asset_root is None or not asset_root.is_dir()):
         raise ValueError("ASSET_ROOT_NOT_FOUND")
     expected = file_sha(source)
     if expected_sha256 is not None and expected != expected_sha256:
@@ -64,7 +73,11 @@ def export_bundle(
                 if not line.strip():
                     continue
                 for table, rows in map_document(
-                    json.loads(line.decode("utf-8-sig")), asset_root, output
+                    json.loads(line.decode("utf-8-sig")),
+                    asset_root,
+                    output,
+                    ingest_mode=ingest_mode,
+                    preserve_source_doc_id=preserve_source_doc_id,
                 ).items():
                     for row in rows:
                         identity = (table, *(row.get(k) for k in TABLE_KEYS[table]))
@@ -112,6 +125,8 @@ def export_bundle(
         manifest = {
             "schema_version": "semeval-v2.2",
             "producer": "ds201-section-ingest",
+            "ingest_mode": ingest_mode,
+            "verification_tier": "BYTES_VERIFIED" if ingest_mode == "byte_verified" else "METADATA_ONLY_REMOTE_BYTES",
             "input_sha256": expected,
             "counts": counts,
             "files": files,
@@ -127,11 +142,18 @@ def export_bundle(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True)
-    parser.add_argument("--asset-root", type=Path, required=True)
+    parser.add_argument("--asset-root", type=Path, default=None)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--input-sha256")
+    parser.add_argument("--ingest-mode", choices=ALLOWED_INGEST_MODES, default="byte_verified")
     args = parser.parse_args()
-    result = export_bundle(args.input, args.asset_root, args.out, args.input_sha256)
+    result = export_bundle(
+        args.input,
+        args.asset_root,
+        args.out,
+        args.input_sha256,
+        ingest_mode=args.ingest_mode,
+    )
     print(_json(result["counts"]))
 
 

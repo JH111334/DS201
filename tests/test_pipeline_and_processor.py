@@ -73,5 +73,42 @@ class PipelineAndProcessorTest(unittest.TestCase):
             self.assertEqual(len(digest), 64)
 
 
+
+    def test_data_processor_recursive_dedup_and_manifest_fixtures(self) -> None:
+        import json
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            root = Path(tmp_dir)
+            nested = root / "images" / "_assets" / "ab"
+            nested.mkdir(parents=True)
+            valid_jpeg = b"\xff\xd8\xff\xe0" + b"\x00" * 32
+            (nested / "a.jpg").write_bytes(valid_jpeg)
+            (nested / "b.jpg").write_bytes(valid_jpeg)
+            (nested / "bad.svg").write_bytes(b"<svg xmlns='http://www.w3.org/2000/svg'></svg>")
+
+            processor = DataProcessor(quarantine_dir=root / "quarantine")
+            report = processor.scan_and_deduplicate_images(root / "images", recursive=True)
+            self.assertEqual(report.total_files_scanned, 3)
+            self.assertEqual(report.unique_valid_images, 1)
+            self.assertEqual(report.duplicates_detected, 1)
+            self.assertEqual(report.corrupted_or_empty_removed, 1)
+            self.assertTrue(report.canonical_assets[0].asset_id.startswith("sha256:"))
+
+            missing_manifest = root / "missing_doc.jsonl"
+            missing_manifest.write_text(json.dumps({"page_id": 1, "revision_id": 1}) + "\n", encoding="utf-8")
+            res_missing = processor.audit_document_manifests(missing_manifest)
+            self.assertEqual(res_missing["missing_doc_id_rows"], 1)
+
+            conflict_manifest = root / "conflict.jsonl"
+            conflict_manifest.write_text(
+                "\n".join([
+                    json.dumps({"doc_id": "doc:1", "page_id": 1, "revision_id": 10, "source_record_bytes_sha256": "a" * 64}),
+                    json.dumps({"doc_id": "doc:1", "page_id": 1, "revision_id": 11, "source_record_bytes_sha256": "b" * 64}),
+                ]) + "\n",
+                encoding="utf-8",
+            )
+            res_conflict = processor.audit_document_manifests(conflict_manifest)
+            self.assertEqual(len(res_conflict["conflicting_revisions"]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

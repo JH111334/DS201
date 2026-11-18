@@ -9,7 +9,14 @@ from .assets import add_assets
 from ._crawler_schema import CanonicalDocument
 
 
-def map_document(document: dict, asset_root: Path, output_root: Path) -> dict:
+def map_document(
+    document: dict,
+    asset_root: Path | None,
+    output_root: Path,
+    *,
+    ingest_mode: str = "byte_verified",
+    preserve_source_doc_id: bool = True,
+) -> dict:
     """Preserve source structure and emit SemEval source rows.
 
     Offsets are zero-based Unicode code points in the stored NFC text. Image
@@ -22,7 +29,11 @@ def map_document(document: dict, asset_root: Path, output_root: Path) -> dict:
     )
     if not revision or revision == "0":
         revision = doc["provenance"]["source_record_checksum"]
-    doc_id = stable_id("d_", url, revision)
+    raw_doc_id = str(doc.get("doc_id") or "").strip()
+    if preserve_source_doc_id and raw_doc_id:
+        doc_id = raw_doc_id
+    else:
+        doc_id = stable_id("d_", url, revision)
     source_uri = _store(
         output_root,
         json.dumps(doc, ensure_ascii=False, sort_keys=True).encode("utf8"),
@@ -161,5 +172,5 @@ def map_document(document: dict, asset_root: Path, output_root: Path) -> dict:
             },
         }
     )
-    add_assets(doc, result, section_keys, asset_root, output_root)
+    add_assets(doc, result, section_keys, asset_root, output_root, ingest_mode=ingest_mode)
     return result
