@@ -15,11 +15,15 @@ Cập nhật 19/11/2026. [DS201](https://github.com/JH111334/DS201) là repo là
 
 Điểm vào kỹ thuật gồm [canonical ingest](../SourceCode/preprocessing/section_ingest/__main__.py), [script kiểm metadata](../scripts/verify_metadata_ingest.py), [pipeline orchestrator](../SourceCode/pipeline_orchestrator.py), [text encoder](../SourceCode/encoders/text_encoder.py), [visual encoder](../SourceCode/encoders/visual_encoder.py), và [VQA engine](../SourceCode/vqa/vqa_inference_engine.py).
 
+**A1 phần metadata đã xong.** Dùng lại `DS201_Metadata_Test_20261118.zip` của Khang. Đã kiểm 34 checksum trong ZIP và chạy `verify_metadata_ingest.py` với gói đã giải nén. Kết quả `PASS_METADATA_SCOPE` cho 1.421 tài liệu trong registry, 4.810 asset trong registry, 7.041 liên kết tài liệu–ảnh và canonical bundle 40 bài. Số liên kết khóa ngoại mồ côi bằng 0. Gói 40 bài thay cho việc chọn lại 3 bài mẫu.
+
+Lần chạy với `--asset-root` dừng ở `ASSET_METADATA_MISMATCH`. Đối chiếu 475 asset duy nhất của lát cắt canonical đã qua kiểm metadata cho thấy 463 khớp. Có 12 asset lệch metadata và khớp SHA-256. Trong đó 7 trường hợp MPO được khai báo JPEG và 6 trường hợp kích thước sau xoay EXIF khác kích thước lưu trong tệp, gồm một ảnh có cả hai điểm. Cần chốt trường nào mô tả pixel lưu trong file và trường nào mô tả ảnh đã xoay hoặc chuyển RGB, rồi chạy lại `BYTES_VERIFIED`. Phần xuất bundle/kiểm loader này chạy local, trạng thái nạp vào PostgreSQL chưa được xác nhận.
+
 ## Task cho ba thành viên
 
 | Task | Chủ việc → review | Mốc đề xuất | Đầu ra và điều kiện hoàn thành |
 |---|---|---|---|
-| **A1. Kiểm ingest và nối path** | Khang → JH111334 | 21/11 | Dùng validator hiện có với 3 bài mẫu gồm text-only, ảnh trong DOM và ảnh bổ sung. Bàn giao cách truyền path, manifest release, chunks, image occurrences và biên nhận. Kiểm hash, FK, basis/offsets và decode. Ảnh ngoài DOM giữ vị trí null. |
+| **A1. Bàn giao metadata và xác minh ảnh thật** | Khang → JH111334 | Metadata **xong**. Ảnh thật mốc 21/11 | Chuyển ZIP và lệnh chạy hiện có cho nhóm. Chốt với JH quy ước MPO/EXIF để verifier phân biệt kích thước và MIME của file nguồn với ảnh đã chuẩn hóa. Chạy lại trên cùng gói 40 bài, giữ SHA và liên kết ảnh–section, rồi lưu biên nhận. |
 | **A2. Chốt query–evidence và split** | Khang → JH111334, Minh | Pilot 25/11, khóa 29/11 | Bàn giao `queries.jsonl`, `splits.json`, `qrels.jsonl` và rubric. Nhóm ảnh trùng theo SHA, rà near-duplicate, kiểm self-match. Gold và annotation của query test nằm riêng khỏi nguồn index. |
 | **B1. Nối index và chạy pilot Flat** | JH111334 → Khang | Pilot 23/11, kết quả 26/11 | Tái sử dụng BM25 và runner SigLIP/SigLIP2. Chạy 16 ảnh/32 đoạn, thử resume một lần và bàn giao vectors, row IDs, ranking và build receipt. Receipt xác nhận đã chạy pretrained encoder trên pixel thật. |
 | **B2. Nối Qwen vào luồng VQA** | JH111334 → Minh | 27/11 | Chạy Qwen2.5-VL-3B trên 5 ca đủ bằng chứng và 5 ca thiếu bằng chứng. Xuất `candidate_docs.jsonl`, `EvidencePacket`, câu trả lời, nguồn và cấu hình cho DS201. Ghi backend, peak RAM/VRAM, latency và lỗi. |
