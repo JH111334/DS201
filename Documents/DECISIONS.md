@@ -2,6 +2,8 @@
 
 File ghi các quyết định ảnh hưởng [đề tài](../README.md#topic), dữ liệu và cách cộng tác.
 
+**19/11/2026 — ORIGINAL-VQA-EVAL-010.** Giữ ảnh, câu hỏi, split và đáp án gốc của VietCultureVQA. Dùng Wiki crawl làm kho bằng chứng cho inference. Giai đoạn này đánh giá VQA bằng EM/F1 dựa trên đáp án gốc và ưu tiên inference. Công việc gán qrels cho kho crawl được bỏ khỏi kế hoạch. Nếu dùng loss có giám sát ở bước sau, nhãn lấy từ VietCultureVQA train. [Protocol đánh giá](EXPERIMENTS.md) và [phân công](TEAM-TASK-PLAN.md) áp dụng cho cả hai môn.
+
 **19/11/2026 — SHARED-REPO-009.** Theo yêu cầu người dùng, DS201 là nơi trao đổi, theo dõi issue và review PR cho cả CS406 lẫn DS201. CS406 dùng Flat VQA và DS201 dùng chung nền tảng rồi thêm graph. Ghi thay đổi dùng chung một lần trong DS201. Quyết định này thay quy trình cập nhật cùng thay đổi ở hai repo. Xem [phân công](TEAM-TASK-PLAN.md) và [quy trình](COLLABORATION.md).
 
 - 13/10/2026 — `MKG-RAG-20261013`: chọn mKG-RAG làm hướng phát triển chung. Mô tả VQA ban đầu được cập nhật bởi quyết định tiếp theo.

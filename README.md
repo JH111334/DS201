@@ -12,13 +12,13 @@ Truy xuất bằng chứng cho câu hỏi về ảnh văn hóa Việt Nam, rồi
 |---|---|
 | Input | Câu hỏi, ảnh câu hỏi/image ID, gallery và KB/version |
 | Output | Answer hoặc từ chối, image/context IDs và nguồn/evidence |
-| Đánh giá | Retrieval qrels và VQA gold/normalization/evaluator tách riêng |
+| Đánh giá | EM/F1 với question–image–answer và split gốc của VietCultureVQA |
 
 1. **Baseline:** Basic RAG truy xuất ảnh/context gắn image ID và nguồn; kết hợp câu hỏi, ảnh và evidence trong VQA model cố định sau gate.
 2. **Development:** adaptation mKG-RAG sau baseline. Truy xuất document → tìm/mở rộng trên graph → cùng VQA model/prompt/decode để so sánh.
 3. **Đánh giá:** giữ cùng split, encoder và evidence budget; chi tiết ở [EXPERIMENTS](Documents/EXPERIMENTS.md).
 
-Pipeline là **thiết kế đề xuất, chưa đánh giá thực nghiệm**. Qrels/split/model/compute còn HOLD; nhãn VQA không tự là gold truy xuất. Không đưa đáp án validation/test vào index hoặc graph. VQA gold/scorer giữ HOLD; model/prompt/decode được cố định trước so sánh.
+Sử dụng [protocol đánh giá](Documents/EXPERIMENTS.md) cho các lần chạy mới. Wiki bổ sung làm kho bằng chứng cho inference. Đáp án và annotation của QA test nằm riêng cho evaluator. Kết quả thực nghiệm chưa có.
 
 CS406 dùng luồng Flat VQA `baseline`. DS201 thêm graph ở luồng `full_dev` và đo đóng góp của graph với cấu hình đối chứng. Hai môn dùng code và dữ liệu đã pin từ cùng repo. Báo cáo và demo theo yêu cầu từng môn. [Repo CS406 trước đây](https://github.com/JH111334/CS406) dùng để tra cứu lịch sử.
 
