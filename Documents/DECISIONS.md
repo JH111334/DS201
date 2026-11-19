@@ -2,6 +2,8 @@
 
 File ghi các quyết định ảnh hưởng [đề tài](../README.md#topic), dữ liệu và cách cộng tác.
 
+**19/11/2026 — SHARED-REPO-009.** Theo yêu cầu người dùng, DS201 là nơi trao đổi, theo dõi issue và review PR cho cả CS406 lẫn DS201. CS406 dùng Flat VQA và DS201 dùng chung nền tảng rồi thêm graph. Ghi thay đổi dùng chung một lần trong DS201. Quyết định này thay quy trình cập nhật cùng thay đổi ở hai repo. Xem [phân công](TEAM-TASK-PLAN.md) và [quy trình](COLLABORATION.md).
+
 - 13/10/2026 — `MKG-RAG-20261013`: chọn mKG-RAG làm hướng phát triển chung. Mô tả VQA ban đầu được cập nhật bởi quyết định tiếp theo.
 - 13/10/2026 — `TEAM-BOUNDARY-001`: hai repo private, phần nhóm viết dùng MIT; Documents phẳng được viết riêng, không nhập vault hoặc Git history cá nhân.
 - 13/10/2026 — `CULTURE-RETRIEVAL-002` (phân vai thay bởi COURSE-OUTPUT-003, kế tiếp `MKG-RAG-20261013`): chốt truy xuất ảnh văn hóa Việt Nam với [Viet Cultural VQA](../data/DATA-CARD.md). Làm RAG cơ bản trước, mKG-RAG sau; VQA là nguồn dữ liệu cần điều chỉnh, chưa có qrels truy xuất được xác nhận.

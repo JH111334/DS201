@@ -1,6 +1,6 @@
 # DS201 — Truy xuất ảnh và VQA văn hóa Việt Nam
 
-Truy xuất bằng chứng cho câu hỏi về ảnh văn hóa Việt Nam, rồi trả lời kèm nguồn hoặc từ chối khi thiếu bằng chứng. Repo làm việc chung của **JH111334, khanghl và Minh Phạm**.
+Truy xuất bằng chứng cho câu hỏi về ảnh văn hóa Việt Nam, rồi trả lời kèm nguồn hoặc từ chối khi thiếu bằng chứng. Đây là repo làm việc chung của **JH111334, khanghl và Minh Phạm** cho **CS406 và DS201**. [Bảng phân công](Documents/TEAM-TASK-PLAN.md) · [Issues](https://github.com/JH111334/DS201/issues) · [Cách đóng góp](.github/CONTRIBUTING.md)
 
 [Pipeline DS201](DS201-PIPELINE.pdf) · [Kiến trúc](Documents/ARCHITECTURE.md) · [Dữ liệu](data/DATA-CARD.md) · [Tiến độ](Documents/PROGRESS.md)
 
@@ -20,7 +20,7 @@ Truy xuất bằng chứng cho câu hỏi về ảnh văn hóa Việt Nam, rồi
 
 Pipeline là **thiết kế đề xuất, chưa đánh giá thực nghiệm**. Qrels/split/model/compute còn HOLD; nhãn VQA không tự là gold truy xuất. Không đưa đáp án validation/test vào index hoặc graph. VQA gold/scorer giữ HOLD; model/prompt/decode được cố định trước so sánh.
 
-Chỉ giữ PDF đúng môn, nguyên byte và trình bày đã chốt. Repo đồng hành [CS406](https://github.com/JH111334/CS406) tách riêng; dùng chung quyết định về dữ liệu/protocol khi phù hợp, không gộp output hoặc metric hai môn.
+CS406 dùng luồng Flat VQA `baseline`. DS201 thêm graph ở luồng `full_dev` và đo đóng góp của graph với cấu hình đối chứng. Hai môn dùng code và dữ liệu đã pin từ cùng repo. Báo cáo và demo theo yêu cầu từng môn. [Repo CS406 trước đây](https://github.com/JH111334/CS406) dùng để tra cứu lịch sử.
 
 ## Kiến trúc thư mục
 
@@ -70,6 +70,7 @@ Nhánh `Khang` bàn giao phần nền tảng trong `SourceCode/preprocessing` v�
 | [DECISIONS](Documents/DECISIONS.md) | Quyết định và lịch sử thay đổi |
 | [PROGRESS](Documents/PROGRESS.md) | Phần đã kiểm và bước tiếp theo |
 | [COLLABORATION](Documents/COLLABORATION.md) | Quy tắc làm việc chung và hướng dẫn agent |
+| [TEAM-TASK-PLAN](Documents/TEAM-TASK-PLAN.md) | Phân công và mốc bàn giao cho CS406 và DS201 |
 | [THIRD_PARTY_NOTICES](Documents/THIRD_PARTY_NOTICES.md) | Nguồn phương pháp, giấy phép và attribution |
 
 [mKG-RAG v2](https://arxiv.org/abs/2508.05318v2) và [upstream đã pin](Documents/THIRD_PARTY_NOTICES.md) là căn cứ cho hướng development, chưa là reproduction/implementation hoặc metric của nhóm. Dữ liệu dùng [Viet Cultural VQA](data/DATA-CARD.md) tại revision đã pin; quyền từng ảnh, qrels và các giới hạn giữ theo data card.
