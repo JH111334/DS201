@@ -1,0 +1,40 @@
+# Phân công chung CS406 và DS201
+
+Cập nhật 19/11/2026. [DS201](https://github.com/JH111334/DS201) là repo làm việc chung. Theo dõi vấn đề và review tại [Issues](https://github.com/JH111334/DS201/issues) và [Pull Requests](https://github.com/JH111334/DS201/pulls). Dùng mốc 08/12 nếu lịch nộp của nhóm vẫn giữ nguyên.
+
+**CS406 bàn giao Flat VQA có trích nguồn. DS201 dùng cùng pipeline và thêm graph theo document.** Hai môn dùng cùng release `wiki-cultural-20261117`, split, retriever, generator và ngân sách bằng chứng cho phép so sánh. Báo cáo và demo được chuẩn bị theo yêu cầu từng môn. [Đặc tả mô hình](TECH-MODELS-STACK-SPECIFICATION.md)
+
+## Nền tảng đã có trong DS201
+
+| Hạng mục | Hiện trạng | Phần việc cần làm tiếp |
+|---|---|---|
+| Canonical ingest và SQL loader | JH111334 đã đưa vào `54955a6`. `0883073` cập nhật ingest và processor để khớp release 17/11. | Dùng lại module, cấu hình thư mục trên máy từng người, chạy validator trên ảnh và văn bản thật. |
+| Flat retrieval và graph retrieval | `be9c7e0` có BM25, orchestration, ranker, truy xuất graph và `EvidencePacket`. | Nối index thật và graph pilot. Dùng cùng danh sách tài liệu ứng viên cho thí nghiệm đối chứng. |
+| Model stack | `8e89617` có đặc tả. Encoder dense hiện dùng vector sinh từ hash, VQA engine hiện trả theo mẫu. | Tích hợp encoder pretrained và generator thật. Ghi đúng checkpoint SigLIP hoặc SigLIP2, Qwen, và YOLO nếu thử. |
+| Kiểm thử | 9 test có sẵn tại `8e89617` đạt trên máy local, gồm kiểm ingest và luồng Flat/Graph bằng fixture. | Kiểm dữ liệu release thật, thử model trên ảnh thật và ghi biên nhận tài nguyên. |
+
+Điểm vào kỹ thuật gồm [canonical ingest](../SourceCode/preprocessing/section_ingest/__main__.py), [script kiểm metadata](../scripts/verify_metadata_ingest.py), [pipeline orchestrator](../SourceCode/pipeline_orchestrator.py), [text encoder](../SourceCode/encoders/text_encoder.py), [visual encoder](../SourceCode/encoders/visual_encoder.py), và [VQA engine](../SourceCode/vqa/vqa_inference_engine.py).
+
+## Task cho ba thành viên
+
+| Task | Chủ việc → review | Mốc đề xuất | Đầu ra và điều kiện hoàn thành |
+|---|---|---|---|
+| **A1. Kiểm ingest và nối path** | Khang → JH111334 | 21/11 | Dùng validator hiện có với 3 bài mẫu gồm text-only, ảnh trong DOM và ảnh bổ sung. Bàn giao cách truyền path, manifest release, chunks, image occurrences và biên nhận. Kiểm hash, FK, basis/offsets và decode. Ảnh ngoài DOM giữ vị trí null. |
+| **A2. Chốt query–evidence và split** | Khang → JH111334, Minh | Pilot 25/11, khóa 29/11 | Bàn giao `queries.jsonl`, `splits.json`, `qrels.jsonl` và rubric. Nhóm ảnh trùng theo SHA, rà near-duplicate, kiểm self-match. Gold và annotation của query test nằm riêng khỏi nguồn index. |
+| **B1. Nối index và chạy pilot Flat** | JH111334 → Khang | Pilot 23/11, kết quả 26/11 | Tái sử dụng BM25 và runner SigLIP/SigLIP2. Chạy 16 ảnh/32 đoạn, thử resume một lần và bàn giao vectors, row IDs, ranking và build receipt. Receipt xác nhận đã chạy pretrained encoder trên pixel thật. |
+| **B2. Nối Qwen vào luồng VQA** | JH111334 → Minh | 27/11 | Chạy Qwen2.5-VL-3B trên 5 ca đủ bằng chứng và 5 ca thiếu bằng chứng. Xuất `candidate_docs.jsonl`, `EvidencePacket`, câu trả lời, nguồn và cấu hình cho DS201. Ghi backend, peak RAM/VRAM, latency và lỗi. |
+| **B3. Thử ReT-2 nguyên bản** | JH111334 → Khang | Tùy tiến độ | Thử trên cùng validation, đối chiếu Recall@K, lỗi tiếng Việt và tài nguyên. Triển khai sau khi cặp Flat–Graph tối thiểu có thể chạy. |
+| **C1. Review đặc trưng văn hóa** | Minh → JH111334 | 25/11 | Chọn khoảng 20 ca val có thực thể dễ nhầm hoặc chi tiết nhỏ. Giữ ảnh toàn khung và dẫn chứng. Nếu hữu ích, bổ sung alias hoặc crop có bbox, ví dụ từ YOLO, rồi so kết quả cùng K. |
+| **C2. Xây graph offline pilot** | Minh → Khang | Mẫu 25/11, pilot 29/11 | Từ manifest A1, gộp graph theo 10–20 document. Trích entity/quan hệ có quote, liên kết đúng image–section. Dùng EGTR hoặc bước dự đoán quan hệ riêng bên cạnh bbox YOLO. Giữ trạng thái chưa xác định. |
+| **C3. Nối graph với ứng viên Flat** | Minh → JH111334 | 02/12 | Dùng lại graph search và packager hiện có. Xuất `evidence_graph.jsonl` từ cùng candidate list của B2, ghi độ phủ cache, fallback và latency. |
+| **A3. Đánh giá hai nhánh** | Khang → cả nhóm | 04–06/12 | Khóa corpus, split, retriever, generator và ngân sách trước test. Bàn giao metrics theo query và tổng hợp, Recall@K/MRR, EM/F1, citation support, abstention và 8–12 ca lỗi. |
+| **D1. Nộp báo cáo và demo** | JH111334 phụ trách CS406, Minh phụ trách DS201, Khang kiểm protocol | 07–08/12 | CS406 trình bày Flat VQA và ca lỗi văn hóa. DS201 trình bày graph theo document và bảng Flat–Graph. Cả hai tái chạy được từ receipt và commit đã pin. |
+
+Cả ba cùng gán nhãn. Mục tiêu là **60 val + 60 test**, mỗi người 40 câu và review chéo thêm 4 câu. Nếu thiếu thời gian, dùng 60 câu cân bằng val/test. Khang giữ qrels test, cả nhóm chọn cấu hình trên validation. Với graph pilot, đánh giá Flat và Graph trên cùng phạm vi corpus, rồi ghi số query và độ phủ graph cạnh kết quả.
+
+## Bàn giao trong một repo
+
+- Tạo một issue cho mỗi phần việc. Thêm `[Chung]`, `[CS406]` hoặc `[DS201]` vào tiêu đề để thấy phạm vi. Mỗi issue ghi chủ việc, người review, đầu vào và artifact. PR dẫn lại issue trong DS201.
+- Lưu pipeline chung một lần trong DS201. CS406 dùng chế độ `baseline`. DS201 chạy thêm `full_dev` với graph. Giữ commit, model revision, đường dẫn dữ liệu, manifest hash và cấu hình trong biên nhận từng run.
+- Máy local 4 GB ưu tiên ingest, review, CPU retrieval và evaluator. Kaggle chạy batch embedding hoặc EGTR. Colab Pro ưu tiên Qwen và căn chỉnh ảnh–section, sau đó dành thời gian cho ReT-2 nếu còn. Lưu checkpoint ngoài runtime để resume.
+- Nếu một module còn ở CS406, ghi repo, commit, đường dẫn và người phụ trách trong issue DS201. Port phần cần thiết vào DS201 bằng một PR có review. Dùng một bản triển khai từ thời điểm tích hợp.

@@ -1,5 +1,7 @@
 # Tiến độ chung
 
+**19/11/2026.** Nhóm dùng DS201 làm repo chung cho cả hai môn theo [quyết định SHARED-REPO-009](DECISIONS.md). Đã đối chiếu canonical ingest, stack và luồng Flat–Graph ở `8e89617`. Bộ kiểm thử logic gồm 9 test đạt. [Bảng phân công](TEAM-TASK-PLAN.md) ghi phần tích hợp model và chạy pilot dữ liệu thật.
+
 Cập nhật ngày 15/10/2026 theo [quyết định](DECISIONS.md). Tiến độ dưới đây chỉ ghi phần nhóm đã kiểm.
 
 | Việc | Trạng thái | Bước tiếp theo |
