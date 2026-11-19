@@ -4,6 +4,8 @@ Cập nhật 19/11/2026. [DS201](https://github.com/JH111334/DS201) là repo là
 
 **CS406 bàn giao Flat VQA có trích nguồn. DS201 dùng cùng pipeline và thêm graph theo document.** Hai môn dùng cùng release `wiki-cultural-20261117`, split, retriever, generator và ngân sách bằng chứng cho phép so sánh. Báo cáo và demo được chuẩn bị theo yêu cầu từng môn. [Đặc tả mô hình](TECH-MODELS-STACK-SPECIFICATION.md)
 
+**Phạm vi nhãn.** Dùng ảnh, câu hỏi, đáp án và train/val/test có sẵn trong VietCultureVQA. Wiki bổ sung là kho bằng chứng cho inference. Đáp án tham chiếu để chấm và nhãn cho loss nếu sau này huấn luyện đều lấy từ VietCultureVQA. Giai đoạn này chạy inference trước. Checkout `cc8be795` có câu hỏi và đáp án nhưng chưa thấy qrels truy xuất cho ảnh hay đoạn văn. Bỏ task gán qrels cho kho crawl và dùng VQA EM/F1 làm kết quả chính. [Protocol đánh giá](EXPERIMENTS.md)
+
 ## Nền tảng đã có trong DS201
 
 | Hạng mục | Hiện trạng | Phần việc cần làm tiếp |
@@ -24,17 +26,17 @@ Lần chạy với `--asset-root` dừng ở `ASSET_METADATA_MISMATCH`. Đối c
 | Task | Chủ việc → review | Mốc đề xuất | Đầu ra và điều kiện hoàn thành |
 |---|---|---|---|
 | **A1. Bàn giao metadata và xác minh ảnh thật** | Khang → JH111334 | Metadata **xong**. Ảnh thật mốc 21/11 | Chuyển ZIP và lệnh chạy hiện có cho nhóm. Chốt với JH quy ước MPO/EXIF để verifier phân biệt kích thước và MIME của file nguồn với ảnh đã chuẩn hóa. Chạy lại trên cùng gói 40 bài, giữ SHA và liên kết ảnh–section, rồi lưu biên nhận. |
-| **A2. Chốt query–evidence và split** | Khang → JH111334, Minh | Pilot 25/11, khóa 29/11 | Bàn giao `queries.jsonl`, `splits.json`, `qrels.jsonl` và rubric. Nhóm ảnh trùng theo SHA, rà near-duplicate, kiểm self-match. Gold và annotation của query test nằm riêng khỏi nguồn index. |
+| **A2. Xuất bộ đánh giá VietCultureVQA** | Khang → JH111334, Minh | Pilot 25/11, khóa 29/11 | Đọc ba file split gốc và xuất `queries.jsonl`, `splits.json` và `answer_refs.jsonl` cho evaluator. Dùng khóa gồm đường dẫn ảnh và ID câu hỏi. Chọn pilot từ validation, báo phạm vi test đã chốt. Giữ đáp án riêng khỏi prompt, index và graph. |
 | **B1. Nối index và chạy pilot Flat** | JH111334 → Khang | Pilot 23/11, kết quả 26/11 | Tái sử dụng BM25 và runner SigLIP/SigLIP2. Chạy 16 ảnh/32 đoạn, thử resume một lần và bàn giao vectors, row IDs, ranking và build receipt. Receipt xác nhận đã chạy pretrained encoder trên pixel thật. |
 | **B2. Nối Qwen vào luồng VQA** | JH111334 → Minh | 27/11 | Chạy Qwen2.5-VL-3B trên 5 ca đủ bằng chứng và 5 ca thiếu bằng chứng. Xuất `candidate_docs.jsonl`, `EvidencePacket`, câu trả lời, nguồn và cấu hình cho DS201. Ghi backend, peak RAM/VRAM, latency và lỗi. |
-| **B3. Thử ReT-2 nguyên bản** | JH111334 → Khang | Tùy tiến độ | Thử trên cùng validation, đối chiếu Recall@K, lỗi tiếng Việt và tài nguyên. Triển khai sau khi cặp Flat–Graph tối thiểu có thể chạy. |
+| **B3. Thử ReT-2 nguyên bản** | JH111334 → Khang | Tùy tiến độ | Thử trên cùng validation, đối chiếu EM/F1 cuối luồng, lỗi tiếng Việt và tài nguyên. Triển khai sau khi cặp Flat–Graph tối thiểu có thể chạy. |
 | **C1. Review đặc trưng văn hóa** | Minh → JH111334 | 25/11 | Chọn khoảng 20 ca val có thực thể dễ nhầm hoặc chi tiết nhỏ. Giữ ảnh toàn khung và dẫn chứng. Nếu hữu ích, bổ sung alias hoặc crop có bbox, ví dụ từ YOLO, rồi so kết quả cùng K. |
 | **C2. Xây graph offline pilot** | Minh → Khang | Mẫu 25/11, pilot 29/11 | Từ manifest A1, gộp graph theo 10–20 document. Trích entity/quan hệ có quote, liên kết đúng image–section. Dùng EGTR hoặc bước dự đoán quan hệ riêng bên cạnh bbox YOLO. Giữ trạng thái chưa xác định. |
 | **C3. Nối graph với ứng viên Flat** | Minh → JH111334 | 02/12 | Dùng lại graph search và packager hiện có. Xuất `evidence_graph.jsonl` từ cùng candidate list của B2, ghi độ phủ cache, fallback và latency. |
-| **A3. Đánh giá hai nhánh** | Khang → cả nhóm | 04–06/12 | Khóa corpus, split, retriever, generator và ngân sách trước test. Bàn giao metrics theo query và tổng hợp, Recall@K/MRR, EM/F1, citation support, abstention và 8–12 ca lỗi. |
+| **A3. Đo lợi ích Wiki và graph** | Khang → cả nhóm | 04–06/12 | Giữ cùng query test gốc, references, generator và ngân sách. So Flat kho nền với Flat bổ sung Wiki, rồi so Flat với Graph trên cùng Wiki và cùng candidate list. Bàn giao EM/F1, abstention, latency và 8–12 ca lỗi có thể kiểm lại. |
 | **D1. Nộp báo cáo và demo** | JH111334 phụ trách CS406, Minh phụ trách DS201, Khang kiểm protocol | 07–08/12 | CS406 trình bày Flat VQA và ca lỗi văn hóa. DS201 trình bày graph theo document và bảng Flat–Graph. Cả hai tái chạy được từ receipt và commit đã pin. |
 
-Cả ba cùng gán nhãn. Mục tiêu là **60 val + 60 test**, mỗi người 40 câu và review chéo thêm 4 câu. Nếu thiếu thời gian, dùng 60 câu cân bằng val/test. Khang giữ qrels test, cả nhóm chọn cấu hình trên validation. Với graph pilot, đánh giá Flat và Graph trên cùng phạm vi corpus, rồi ghi số query và độ phủ graph cạnh kết quả.
+Cả nhóm dùng nhãn có sẵn. Nếu compute giới hạn, chốt trước một lát cắt cố định từ split gốc và báo số câu chạy thực tế. Review vài lỗi và citation để phân tích kết quả. Với graph pilot, đánh giá Flat và Graph trên cùng phạm vi corpus, rồi ghi độ phủ graph cạnh kết quả.
 
 ## Bàn giao trong một repo
 
