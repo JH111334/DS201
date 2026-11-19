@@ -1,5 +1,7 @@
 # Tiến độ chung
 
+**19/11/2026 · A1 metadata đạt.** Gói 40 bài `DS201_Metadata_Test_20261118.zip` đã có. DS201 validator trả `PASS_METADATA_SCOPE`. Khi kiểm byte ảnh, 12/475 asset trong lát cắt canonical lệch MIME MPO/JPEG hoặc kích thước do EXIF dù SHA khớp. [Bảng phân công](TEAM-TASK-PLAN.md) đã ghi phần còn lại của A1.
+
 **19/11/2026.** Nhóm dùng DS201 làm repo chung cho cả hai môn theo [quyết định SHARED-REPO-009](DECISIONS.md). Đã đối chiếu canonical ingest, stack và luồng Flat–Graph ở `8e89617`. Bộ kiểm thử logic gồm 9 test đạt. [Bảng phân công](TEAM-TASK-PLAN.md) ghi phần tích hợp model và chạy pilot dữ liệu thật.
 
 Cập nhật ngày 15/10/2026 theo [quyết định](DECISIONS.md). Tiến độ dưới đây chỉ ghi phần nhóm đã kiểm.
