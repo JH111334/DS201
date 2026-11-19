@@ -26,7 +26,7 @@ Lần chạy với `--asset-root` dừng ở `ASSET_METADATA_MISMATCH`. Đối c
 | Task | Chủ việc → review | Mốc đề xuất | Đầu ra và điều kiện hoàn thành |
 |---|---|---|---|
 | **A1. Bàn giao metadata và xác minh ảnh thật** | Khang → JH111334 | Metadata **xong**. Ảnh thật mốc 21/11 | Chuyển ZIP và lệnh chạy hiện có cho nhóm. Chốt với JH quy ước MPO/EXIF để verifier phân biệt kích thước và MIME của file nguồn với ảnh đã chuẩn hóa. Chạy lại trên cùng gói 40 bài, giữ SHA và liên kết ảnh–section, rồi lưu biên nhận. |
-| **A2. Xuất bộ đánh giá VietCultureVQA** | Khang → JH111334, Minh | Pilot 25/11, khóa 29/11 | Đọc ba file split gốc và xuất `queries.jsonl`, `splits.json` và `answer_refs.jsonl` cho evaluator. Dùng khóa gồm đường dẫn ảnh và ID câu hỏi. Chọn pilot từ validation, báo phạm vi test đã chốt. Giữ đáp án riêng khỏi prompt, index và graph. |
+| **A2. Xuất bộ đánh giá VietCultureVQA** | Khang → JH111334, Minh | **Xuất xong 19/11** | Có `queries.jsonl`, `splits.json` và `answer_refs.jsonl` tách riêng cho 135.645 câu theo split gốc. Chuyển `A2_PILOT_VAL_INFERENCE.zip` cho người chạy. Khang giữ `A2_PILOT_VAL_EVALUATOR.zip` để chấm. Chi tiết gói ở dưới. |
 | **B1. Nối index và chạy pilot Flat** | JH111334 → Khang | Pilot 23/11, kết quả 26/11 | Tái sử dụng BM25 và runner SigLIP/SigLIP2. Chạy 16 ảnh/32 đoạn, thử resume một lần và bàn giao vectors, row IDs, ranking và build receipt. Receipt xác nhận đã chạy pretrained encoder trên pixel thật. |
 | **B2. Nối Qwen vào luồng VQA** | JH111334 → Minh | 27/11 | Chạy Qwen2.5-VL-3B trên 5 ca đủ bằng chứng và 5 ca thiếu bằng chứng. Xuất `candidate_docs.jsonl`, `EvidencePacket`, câu trả lời, nguồn và cấu hình cho DS201. Ghi backend, peak RAM/VRAM, latency và lỗi. |
 | **B3. Thử ReT-2 nguyên bản** | JH111334 → Khang | Tùy tiến độ | Thử trên cùng validation, đối chiếu EM/F1 cuối luồng, lỗi tiếng Việt và tài nguyên. Triển khai sau khi cặp Flat–Graph tối thiểu có thể chạy. |
@@ -37,6 +37,8 @@ Lần chạy với `--asset-root` dừng ở `ASSET_METADATA_MISMATCH`. Đối c
 | **D1. Nộp báo cáo và demo** | JH111334 phụ trách CS406, Minh phụ trách DS201, Khang kiểm protocol | 07–08/12 | CS406 trình bày Flat VQA và ca lỗi văn hóa. DS201 trình bày graph theo document và bảng Flat–Graph. Cả hai tái chạy được từ receipt và commit đã pin. |
 
 Cả nhóm dùng nhãn có sẵn. Nếu compute giới hạn, chốt trước một lát cắt cố định từ split gốc và báo số câu chạy thực tế. Review vài lỗi và citation để phân tích kết quả. Với graph pilot, đánh giá Flat và Graph trên cùng phạm vi corpus, rồi ghi độ phủ graph cạnh kết quả.
+
+**Bàn giao A2.** Pilot cố định có 60 query validation và 60 ảnh đã giải mã, mỗi nhóm văn hóa có một câu cho mỗi loại trong 5 loại chính. Các ảnh pilot không trùng SHA với train/test theo manifest nguồn. Gói inference khoảng 15,7 MiB, SHA-256 `e9b71ebe4ba5d53c78ea3bf5bcfd7ac24959cd805d6d46b3e489c994e176ca94`. JH111334 và Minh dùng cùng danh sách ID cho Flat và Graph, rồi trả `predictions.jsonl` gồm `query_id`, `prediction` và `abstained`. Người chấm nối bằng `query_id` với đáp án gốc. Pilot chưa chạy model và chưa kiểm ảnh gần trùng thị giác. Bộ đầy đủ giữ nguyên split tác giả. Có 455 SHA xuất hiện xuyên split theo manifest, cần ghi khi báo kết quả toàn tập. Tệp dữ liệu bàn giao ngoài Git.
 
 ## Bàn giao trong một repo
 
