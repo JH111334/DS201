@@ -1,0 +1,116 @@
+{
+  "overall_status": "PASS_BYTE_VERIFIED_SAMPLE_SCOPE",
+  "report": {
+    "source_release": "wiki-cultural-20261117",
+    "verification_tier": "BYTES_VERIFIED",
+    "ingest_mode": "byte_verified",
+    "sha256sums_verified": 34,
+    "sha256sums_mismatches": [],
+    "total_documents": 1421,
+    "distinct_doc_ids": 1421,
+    "unique_pages": 1420,
+    "valid_multi_revision_pages": [
+      "viwiki:280715"
+    ],
+    "conflicting_revisions": [],
+    "missing_doc_id_rows": 0,
+    "quality_status_counts": {
+      "VALID": 1352,
+      "WARNING": 69
+    },
+    "matching_status_counts": {
+      "NULL": 1421
+    },
+    "image_manifest_rows": 9624,
+    "unique_assets": 4810,
+    "document_image_links": 7041,
+    "shared_assets_count": 557,
+    "source_hold_rows": 5862,
+    "hold_reasons_breakdown": {
+      "INVALID_IMAGE": 1854,
+      "RIGHTS_HOLD_OR_UNKNOWN_LICENSE": 1629,
+      "IMAGE_BYTES_UNAVAILABLE": 2583,
+      "SUPPLEMENTAL_OUTSIDE_ARTICLE_DOM": 138
+    },
+    "orphan_fk_links": [],
+    "mapped_mkg_urls": 3194,
+    "total_mkg_urls": 7293,
+    "canonical_bundle_counts": {
+      "document_blocks": 7549,
+      "document_images": 496,
+      "document_sections": 1133,
+      "documents": 40,
+      "holds": 1449,
+      "image_assets": 475,
+      "text_units": 5629
+    },
+    "mkg_export_rows": 40,
+    "errors": [],
+    "asset_sha256sums_verified": 1030,
+    "asset_sha256sums_mismatches": [],
+    "asset_verification_summary": {
+      "byte_verified_occurrences": 496,
+      "metadata_only_occurrences": 0,
+      "unique_verified_assets": 475,
+      "mpo_normalized_occurrences": 8,
+      "mpo_normalized_unique_assets": 7,
+      "exif_transposed_occurrences": 6,
+      "exif_transposed_unique_assets": 6,
+      "derived_rgb_verified_occurrences": 8,
+      "derived_rgb_verified_unique_assets": 8,
+      "auxiliary_frame_warnings_count": 0,
+      "holds_by_reason": {
+        "IMAGE_BYTES_UNAVAILABLE": 122,
+        "LEGACY_IMAGES_REQUIRE_VERIFIED_ASSET_MANIFEST": 8,
+        "RIGHTS_HOLD_OR_UNKNOWN_LICENSE": 357,
+        "SUPPLEMENTAL_OUTSIDE_ARTICLE_DOM": 10,
+        "SVG_NOT_ENCODER_READY": 945,
+        "UNTYPED_IMAGE_MISSING_SCHEMA_FIELDS": 7
+      }
+    }
+  },
+  "parity_checks": {
+    "documents_match": true,
+    "distinct_doc_ids_match": true,
+    "unique_pages_match": true,
+    "conflicting_revisions_zero": true,
+    "unique_assets_match": true,
+    "image_manifest_rows_match": true,
+    "document_image_links_match": true,
+    "shared_assets_match": true,
+    "mapped_mkg_urls_match": true,
+    "canonical_sample_docs_match": true,
+    "mkg_sample_docs_match": true,
+    "byte_verified_bundle_active": true,
+    "asset_sha256sums_zero_mismatch": true
+  },
+  "fixture_results": {
+    "conflicting_revision": {
+      "detected": true,
+      "count": 1,
+      "status": "PASS"
+    },
+    "missing_doc_id": {
+      "missing_rows": 1,
+      "status": "PASS"
+    },
+    "matching_status": {
+      "matching_status_counts": {
+        "REDIRECT_MATCH": 1,
+        "AMBIGUOUS_MATCH": 1
+      },
+      "status": "PASS"
+    },
+    "image_holds": {
+      "classified": {
+        "zero_byte": "ZERO_BYTE_IMAGE",
+        "download_failed": "DOWNLOAD_FAILED",
+        "invalid_image": "INVALID_IMAGE",
+        "sha1_mismatch": "COMMONS_SHA1_MISMATCH",
+        "unknown_license": "RIGHTS_HOLD_OR_UNKNOWN_LICENSE",
+        "rights_review_required": "RIGHTS_HOLD_OR_UNKNOWN_LICENSE"
+      },
+      "status": "PASS"
+    }
+  }
+}

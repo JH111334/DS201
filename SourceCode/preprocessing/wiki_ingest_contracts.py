@@ -7,7 +7,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 try:
     from contracts import (
@@ -182,12 +182,16 @@ class MetadataPackageAuditReport:
     canonical_bundle_counts: dict[str, int] = field(default_factory=dict)
     mkg_export_rows: int = 0
     errors: tuple[str, ...] = ()
+    asset_sha256sums_verified: int = 0
+    asset_sha256sums_mismatches: tuple[str, ...] = ()
+    asset_verification_summary: dict[str, Any] = field(default_factory=dict)
 
     @property
     def passed(self) -> bool:
         """Return True only when zero integrity, FK, hash, or schema blockers exist."""
         return (
             not self.sha256sums_mismatches
+            and not self.asset_sha256sums_mismatches
             and not self.conflicting_revisions
             and self.missing_doc_id_rows == 0
             and not self.orphan_fk_links

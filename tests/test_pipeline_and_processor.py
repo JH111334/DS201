@@ -110,5 +110,127 @@ class PipelineAndProcessorTest(unittest.TestCase):
             self.assertEqual(len(res_conflict["conflicting_revisions"]), 1)
 
 
+
+    def test_load_byte_verified_bundle_activates_visual_alignments_and_mode_transition(self) -> None:
+        import hashlib
+        import io
+        import json
+        from PIL import Image
+        from preprocessing.section_ingest.__main__ import export_bundle
+
+        img_buf = io.BytesIO()
+        Image.new("RGB", (64, 48), (40, 80, 120)).save(img_buf, format="JPEG")
+        jpg_bytes = img_buf.getvalue()
+        jpg_sha = hashlib.sha256(jpg_bytes).hexdigest()
+
+        doc = {
+            "doc_id": "doc:" + ("d" * 64),
+            "canonical_url": "https://vi.wikipedia.org/wiki/Van_Mieu_Test",
+            "original_source_url": "https://vi.wikipedia.org/wiki/Van_Mieu_Test",
+            "title": "Văn Miếu Hà Nội",
+            "language": "vi",
+            "revision_id": 101,
+            "content_hash_sha256": "e" * 64,
+            "provenance": {
+                "run_id": "unit_test",
+                "source_type": "SYNTHETIC",
+                "source_record_checksum": "f" * 64,
+                "created_at": "2026-11-21T00:00:00+00:00",
+                "pipeline_version": "0.2.1",
+            },
+            "sections": [
+                {
+                    "index": 0,
+                    "section_id": "sec_000",
+                    "title": "Lịch sử",
+                    "text": "Văn Miếu Hà Nội được xây dựng vào thời Nhà Lý năm 1070.",
+                    "blocks": [
+                        {
+                            "block_id": "p0",
+                            "block_type": "paragraph",
+                            "block_order": 0,
+                            "paragraph_id": "p0",
+                            "text": "Văn Miếu Hà Nội được xây dựng vào thời Nhà Lý năm 1070.",
+                        },
+                        {
+                            "block_id": "img0",
+                            "block_type": "image",
+                            "block_order": 1,
+                            "image_id": "occ_0",
+                            "association_type": "section_level",
+                            "association_evidence": "ARTICLE_DOM_BLOCK",
+                            "associated_section_id": "sec_000",
+                        },
+                    ],
+                }
+            ],
+            "image_assets": [
+                {
+                    "image_id": "occ_0",
+                    "sha256": jpg_sha,
+                    "local_path": f"images/_assets/{jpg_sha}.jpg",
+                    "filename": f"{jpg_sha}.jpg",
+                    "original_url": "https://upload.wikimedia.org/van_mieu.jpg",
+                    "file_page_url": "https://commons.wikimedia.org/wiki/File:Van_Mieu.jpg",
+                    "download_url": "https://upload.wikimedia.org/van_mieu.jpg",
+                    "mime_type": "image/jpeg",
+                    "width": 64,
+                    "height": 48,
+                    "file_size_bytes": len(jpg_bytes),
+                    "association_type": "section_level",
+                    "association_evidence": "ARTICLE_DOM_BLOCK",
+                    "associated_section_id": "sec_000",
+                    "rights_status": "LICENSE_VERIFIED",
+                }
+            ],
+        }
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            root = Path(tmp_dir)
+            (root / "images" / "_assets").mkdir(parents=True)
+            (root / "images" / "_assets" / f"{jpg_sha}.jpg").write_bytes(jpg_bytes)
+            src = root / "canon.jsonl"
+            src.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            bundle_dir = root / "bundle"
+            export_bundle(src, root, bundle_dir, ingest_mode="byte_verified", preserve_source_doc_id=True)
+
+            pipeline = DataProcessor().load_bundle_into_pipeline(bundle_dir)
+            self.assertEqual(len(pipeline.image_assets), 1)
+            self.assertTrue(Path(pipeline.image_assets[0].file_path).is_file())
+            self.assertEqual((pipeline.image_assets[0].width, pipeline.image_assets[0].height), (64, 48))
+            self.assertEqual(len(pipeline.visual_objects), 1)
+            self.assertEqual(len(pipeline.alignments), 1)
+
+            q_base_1 = MultimodalQuery(
+                query_id="qb1",
+                question_text="Văn Miếu Hà Nội xây dựng thời nào?",
+                mode="baseline",
+                top_k=1,
+            )
+            q_dev = MultimodalQuery(
+                query_id="qdev",
+                question_text="Văn Miếu Hà Nội xây dựng thời nào?",
+                mode="full_dev",
+                top_k=1,
+            )
+            q_base_2 = MultimodalQuery(
+                query_id="qb2",
+                question_text="Văn Miếu Hà Nội xây dựng thời nào?",
+                mode="baseline",
+                top_k=1,
+            )
+            r_b1 = pipeline.execute(q_base_1)
+            r_dev = pipeline.execute(q_dev)
+            r_b2 = pipeline.execute(q_base_2)
+
+            self.assertFalse(r_b1.is_abstained)
+            self.assertEqual(len(r_b1.evidence_packet.graph_evidence.subgraph_triplets), 0)
+            self.assertEqual(len(r_b1.evidence_packet.visual_evidence), 0)
+            self.assertGreater(len(r_dev.evidence_packet.graph_evidence.subgraph_triplets), 0)
+            self.assertGreater(len(r_dev.evidence_packet.visual_evidence), 0)
+            self.assertEqual(r_b1.answer, r_b2.answer)
+            self.assertEqual(r_b1.confidence, r_b2.confidence)
+
+
 if __name__ == "__main__":
     unittest.main()

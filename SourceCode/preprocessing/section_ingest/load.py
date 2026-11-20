@@ -60,8 +60,13 @@ def main() -> None:
     parser.add_argument("--bundle", type=Path, required=True)
     parser.add_argument("--manifest-sha256")
     parser.add_argument("--verify-only", action="store_true")
+    parser.add_argument("--require-byte-verified", action="store_true")
     args = parser.parse_args()
-    counts = verify_bundle(args.bundle, args.manifest_sha256)
+    counts = verify_bundle(
+        args.bundle,
+        args.manifest_sha256,
+        require_byte_verified=args.require_byte_verified,
+    )
     if not args.verify_only:
         subprocess.run(
             ["psql", "-X", "-w", "-v", "ON_ERROR_STOP=1", "-f", "load_semeval.sql"],
