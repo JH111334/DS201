@@ -5,17 +5,131 @@ from __future__ import annotations
 import hashlib
 import io
 import mimetypes
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from ..wiki_ingest_contracts import verify_image_magic_bytes
 from .storage import stable_id, _store
 
 ALLOWED_INGEST_MODES = ("byte_verified", "metadata_only")
+
+CANONICAL_MIME_EXTENSIONS: dict[str, str] = {
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+    "image/gif": ".gif",
+    "image/tiff": ".tif",
+}
+EXIF_ORIENTATION_TAG = 274
+EXIF_TRANSPOSED_ORIENTATIONS = frozenset({5, 6, 7, 8})
+ASPECT_RATIO_TOLERANCE_PX = 2
+
+
+@dataclass(frozen=True, slots=True)
+class VerifiedLocalImage:
+    """Cryptographically verified source image bytes plus normalized RGB derivative receipt."""
+
+    data: bytes
+    sha256: str
+    mime_type: str
+    width: int
+    height: int
+    source_media: dict[str, Any]
+    normalized_derivative: dict[str, Any] | None = None
 
 
 def canonical_asset_id(digest: str) -> str:
     """Return canonical content-addressed asset identifier."""
     return f"sha256:{digest}"
+
+
+def _read_exif_orientation(image: Any) -> int | None:
+    """Safely extract EXIF orientation tag (0x0112 / 274) if present."""
+    try:
+        exif = image.getexif()
+        if not exif:
+            return None
+        raw_val = exif.get(EXIF_ORIENTATION_TAG)
+        return int(raw_val) if raw_val is not None else None
+    except Exception:
+        return None
+
+
+def _verify_derived_rgb_asset(
+    asset: dict[str, Any],
+    asset_root: Path,
+    source_display_size: tuple[int, int],
+) -> dict[str, Any] | None:
+    """Verify normalized RGB derivative separately without overwriting source identity."""
+    raw_path = asset.get("derived_path")
+    raw_sha = asset.get("derived_sha256")
+    if not raw_path and not raw_sha:
+        return None
+    if not raw_path or not raw_sha:
+        raise ValueError("DERIVED_ASSET_INCOMPLETE_METADATA")
+
+    resolved_root = asset_root.resolve()
+    dpath = (asset_root / str(raw_path)).resolve()
+    if not dpath.is_relative_to(resolved_root):
+        raise ValueError("DERIVED_ASSET_PATH_ESCAPE")
+    if not dpath.is_file():
+        raise ValueError("DERIVED_ASSET_MISSING")
+
+    dbytes = dpath.read_bytes()
+    if len(dbytes) == 0:
+        raise ValueError("DERIVED_ASSET_ZERO_BYTE")
+
+    expected_sha = str(raw_sha).strip().lower()
+    actual_sha = hashlib.sha256(dbytes).hexdigest()
+    if actual_sha != expected_sha:
+        raise ValueError("DERIVED_ASSET_HASH_MISMATCH")
+
+    from PIL import Image
+
+    try:
+        with Image.open(io.BytesIO(dbytes)) as dim_v:
+            dim_v.verify()
+        with Image.open(io.BytesIO(dbytes)) as dim:
+            dim.seek(0)
+            dim.load()
+            d_fmt = dim.format
+            d_mode = dim.mode
+            dw, dh = dim.size
+            d_frames = getattr(dim, "n_frames", 1)
+            d_orient = _read_exif_orientation(dim)
+            d_mime = Image.MIME.get(d_fmt) if d_fmt else None
+    except Exception as exc:
+        raise ValueError(f"DERIVED_ASSET_INVALID_IMAGE: {exc}") from exc
+
+    sw, sh = source_display_size
+    if (
+        d_fmt != "JPEG"
+        or d_mime != "image/jpeg"
+        or d_frames != 1
+        or d_orient not in (None, 0, 1)
+    ):
+        raise ValueError("DERIVED_ASSET_METADATA_MISMATCH")
+    if asset.get("derived_kind") == "RGB_DERIVATIVE" and d_mode != "RGB":
+        raise ValueError("DERIVED_ASSET_METADATA_MISMATCH")
+    if dw <= 0 or dh <= 0 or dw > sw or dh > sh:
+        raise ValueError("DERIVED_ASSET_METADATA_MISMATCH")
+    if abs(dw * sh - dh * sw) > ASPECT_RATIO_TOLERANCE_PX * max(sw, sh):
+        raise ValueError("DERIVED_ASSET_METADATA_MISMATCH")
+
+    return {
+        "present": True,
+        "verified": True,
+        "derived_kind": asset.get("derived_kind"),
+        "derived_path": str(raw_path),
+        "derived_sha256": expected_sha,
+        "mime_type": d_mime,
+        "pil_format": d_fmt,
+        "mode": d_mode,
+        "width": int(dw),
+        "height": int(dh),
+        "exif_orientation": d_orient,
+    }
 
 
 def evaluate_image_hold_reason(asset: dict[str, Any]) -> str | None:
@@ -41,10 +155,11 @@ def evaluate_image_hold_reason(asset: dict[str, Any]) -> str | None:
 
 def _verify_local_image_bytes(
     asset: dict[str, Any], asset_root: Path
-) -> tuple[bytes, str, int, int, str] | None:
-    """Read and cryptographically verify local image bytes and raster metadata."""
+) -> VerifiedLocalImage | None:
+    """Read and cryptographically verify local image bytes, MPO/EXIF conventions, and RGB derivative."""
+    resolved_root = asset_root.resolve()
     path = (asset_root / asset["local_path"]).resolve()
-    if not path.is_relative_to(asset_root.resolve()):
+    if not path.is_relative_to(resolved_root):
         raise ValueError("ASSET_PATH_ESCAPE")
     try:
         data = path.read_bytes()
@@ -53,19 +168,94 @@ def _verify_local_image_bytes(
     if len(data) == 0:
         raise ValueError("ZERO_BYTE_IMAGE_ON_DISK")
     digest = hashlib.sha256(data).hexdigest()
-    if digest != asset["sha256"]:
+    if digest != str(asset["sha256"]).lower():
         raise ValueError("ASSET_HASH_MISMATCH")
+
+    if verify_image_magic_bytes(data[:512]) is None:
+        raise ValueError("INVALID_IMAGE_MAGIC_BYTES")
 
     from PIL import Image
 
-    with Image.open(io.BytesIO(data)) as image:
-        image.verify()
-    with Image.open(io.BytesIO(data)) as image:
-        width, height = image.size
-        mime = Image.MIME.get(image.format) or asset.get("mime_type", "application/octet-stream")
-    if (width, height) != (asset["width"], asset["height"]) or mime != asset["mime_type"]:
+    auxiliary_frame_warning: str | None = None
+    try:
+        with Image.open(io.BytesIO(data)) as probe:
+            pil_format = probe.format
+            n_frames = getattr(probe, "n_frames", 1)
+            raw_w, raw_h = probe.size
+            exif_orient = _read_exif_orientation(probe)
+            pil_mode = probe.mode
+    except Exception as exc:
+        raise ValueError(f"INVALID_IMAGE_BYTES: {exc}") from exc
+
+    try:
+        with Image.open(io.BytesIO(data)) as image_verify:
+            image_verify.verify()
+    except Exception as exc:
+        if pil_format == "MPO" or n_frames > 1:
+            auxiliary_frame_warning = f"{type(exc).__name__}: {exc}"
+        else:
+            raise ValueError(f"INVALID_IMAGE_BYTES: {exc}") from exc
+
+    try:
+        with Image.open(io.BytesIO(data)) as image_decode:
+            image_decode.seek(0)
+            image_decode.load()
+    except Exception as exc:
+        raise ValueError(f"INVALID_IMAGE_BYTES: {exc}") from exc
+
+    raw_pil_mime = Image.MIME.get(pil_format) if pil_format else None
+    declared_mime = str(asset["mime_type"])
+    if pil_format == "MPO":
+        if not data.startswith(b"\xff\xd8\xff") or declared_mime != "image/jpeg":
+            raise ValueError("ASSET_METADATA_MISMATCH")
+        canonical_mime = "image/jpeg"
+        mpo_normalized = True
+    else:
+        if not raw_pil_mime or raw_pil_mime != declared_mime:
+            raise ValueError("ASSET_METADATA_MISMATCH")
+        canonical_mime = raw_pil_mime
+        mpo_normalized = False
+
+    exif_transposed = exif_orient in EXIF_TRANSPOSED_ORIENTATIONS
+    display_w, display_h = (raw_h, raw_w) if exif_transposed else (raw_w, raw_h)
+    meta_w, meta_h = int(asset["width"]), int(asset["height"])
+    if (meta_w, meta_h) == (display_w, display_h):
+        dim_basis = "EXIF_TRANSPOSED_DISPLAY" if exif_transposed else "EXACT"
+    elif exif_transposed and (meta_w, meta_h) == (raw_w, raw_h):
+        dim_basis = "RAW_PIXEL_BEFORE_EXIF_TRANSPOSE"
+    else:
         raise ValueError("ASSET_METADATA_MISMATCH")
-    return data, digest, width, height, mime
+
+    derived_info = _verify_derived_rgb_asset(asset, asset_root, (display_w, display_h))
+    source_media = {
+        "verified": True,
+        "local_path": asset.get("local_path"),
+        "sha256": digest,
+        "storage_variant": asset.get("storage_variant"),
+        "pil_format": pil_format,
+        "pil_mime": raw_pil_mime,
+        "canonical_mime": canonical_mime,
+        "mpo_normalized": mpo_normalized,
+        "n_frames": int(n_frames),
+        "mode": pil_mode,
+        "raw_width": int(raw_w),
+        "raw_height": int(raw_h),
+        "display_width": int(display_w),
+        "display_height": int(display_h),
+        "exif_orientation": exif_orient,
+        "exif_transposed": exif_transposed,
+        "dimension_match_basis": dim_basis,
+        "auxiliary_frame_warning": auxiliary_frame_warning,
+    }
+    return VerifiedLocalImage(
+        data=data,
+        sha256=digest,
+        mime_type=canonical_mime,
+        width=int(display_w),
+        height=int(display_h),
+        source_media=source_media,
+        normalized_derivative=derived_info,
+    )
 
 
 def _append_hold(result: dict[str, Any], doc_id: str, block_id: str, reason: str, **extra: Any) -> None:
@@ -124,8 +314,15 @@ def add_assets(
                 if verified is None:
                     _append_hold(result, doc_id, block["block_id"], "IMAGE_BYTES_UNAVAILABLE")
                     continue
-                data, digest, width, height, mime = verified
-                blob = _store(output_root, data, mimetypes.guess_extension(mime) or ".bin")
+                data = verified.data
+                digest = verified.sha256
+                mime = verified.mime_type
+                width = verified.width
+                height = verified.height
+                source_media = verified.source_media
+                normalized_derivative = verified.normalized_derivative
+                ext = CANONICAL_MIME_EXTENSIONS.get(mime) or mimetypes.guess_extension(mime) or ".bin"
+                blob = _store(output_root, data, ext)
                 verification_tier = "BYTES_VERIFIED"
             else:
                 digest = str(asset["sha256"]).lower()
@@ -135,6 +332,27 @@ def add_assets(
                 if width <= 0 or height <= 0:
                     _append_hold(result, doc_id, block["block_id"], "INVALID_IMAGE")
                     continue
+                source_media = {
+                    "verified": False,
+                    "local_path": asset.get("local_path"),
+                    "sha256": digest,
+                    "storage_variant": asset.get("storage_variant"),
+                    "canonical_mime": mime,
+                    "mpo_normalized": False,
+                    "display_width": width,
+                    "display_height": height,
+                    "exif_transposed": False,
+                }
+                if asset.get("derived_path") or asset.get("derived_sha256"):
+                    normalized_derivative = {
+                        "present": True,
+                        "verified": False,
+                        "derived_kind": asset.get("derived_kind"),
+                        "derived_path": asset.get("derived_path"),
+                        "derived_sha256": asset.get("derived_sha256"),
+                    }
+                else:
+                    normalized_derivative = None
                 blob = f"metadata-only://sha256/{digest}"
                 verification_tier = "METADATA_ONLY_REMOTE_BYTES"
 
@@ -182,6 +400,8 @@ def add_assets(
                 "semantic_status": "NOT_VERIFIED",
                 "original_url": asset.get("original_url"),
                 "download_url": asset.get("download_url"),
+                "source_media": source_media,
+                "normalized_derivative": normalized_derivative,
             }
             result["document_images"].append(
                 {

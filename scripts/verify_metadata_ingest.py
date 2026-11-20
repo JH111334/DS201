@@ -81,6 +81,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package-dir", type=Path, default=default_pkg)
     parser.add_argument("--asset-root", type=Path, default=None)
+    parser.add_argument("--keep-manifest-out", type=Path, default=None)
     parser.add_argument("--out-report", type=Path, default=None)
     args = parser.parse_args()
 
@@ -93,7 +94,9 @@ def main() -> int:
             asset_root=args.asset_root,
             verify_sha256sums=True,
         )
-        # Also verify load_ds201_full_corpus on v6 export + 40 canonical metadata
+        if args.keep_manifest_out is not None and (bundle_dir / "MANIFEST.json").is_file():
+            args.keep_manifest_out.parent.mkdir(parents=True, exist_ok=True)
+            args.keep_manifest_out.write_bytes((bundle_dir / "MANIFEST.json").read_bytes())
         fixture_results = verify_fixtures(processor, args.package_dir)
 
     validation_ref_path = args.package_dir / "VALIDATION.json"
@@ -114,12 +117,28 @@ def main() -> int:
             "mkg_sample_docs_match": report.mkg_export_rows == ref_counts.get("mkg_sample_docs"),
         }
 
+    if args.asset_root is not None:
+        parity_checks["byte_verified_bundle_active"] = report.ingest_mode == "byte_verified"
+        if (args.asset_root / "SHA256SUMS.txt").is_file():
+            parity_checks["asset_sha256sums_zero_mismatch"] = (
+                len(report.asset_sha256sums_mismatches) == 0 and report.asset_sha256sums_verified > 0
+            )
+
     all_fixtures_pass = all(v.get("status") == "PASS" for v in fixture_results.values())
     all_parity_pass = all(parity_checks.values()) if parity_checks else True
     overall_pass = report.passed and all_fixtures_pass and all_parity_pass
 
+    if not overall_pass:
+        overall_status = "FAIL"
+    elif report.ingest_mode == "metadata_only":
+        overall_status = "PASS_METADATA_SCOPE"
+    elif report.canonical_bundle_counts.get("documents") == report.total_documents:
+        overall_status = "PASS_BYTE_VERIFIED_FULL_CORPUS"
+    else:
+        overall_status = "PASS_BYTE_VERIFIED_SAMPLE_SCOPE"
+
     payload = {
-        "overall_status": "PASS_METADATA_SCOPE" if overall_pass else "FAIL",
+        "overall_status": overall_status,
         "report": asdict(report),
         "parity_checks": parity_checks,
         "fixture_results": fixture_results,

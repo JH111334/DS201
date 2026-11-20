@@ -368,7 +368,15 @@ class DataProcessor:
 
         ingest_mode = "byte_verified" if asset_root is not None else "metadata_only"
         verification_tier = "BYTES_VERIFIED" if asset_root is not None else "METADATA_ONLY_REMOTE_BYTES"
+        asset_sha_verified = 0
+        asset_sha_mismatches: tuple[str, ...] = ()
+        if asset_root is not None and verify_sha256sums:
+            asset_root_path = Path(asset_root)
+            if (asset_root_path / "SHA256SUMS.txt").is_file():
+                asset_sha_verified, asset_sha_mismatches = self.verify_package_sha256sums(asset_root_path)
+
         canonical_counts: dict[str, int] = {}
+        asset_verification_summary: dict[str, Any] = {}
         errors: list[str] = []
         canon_path = root / "03_normalized" / "canonical_docs.jsonl"
         if canon_path.is_file() and bundle_out_dir is not None:
@@ -389,6 +397,7 @@ class DataProcessor:
             )
             if canonical_counts != manifest["counts"]:
                 errors.append("VERIFY_BUNDLE_COUNTS_MISMATCH")
+            asset_verification_summary = dict(manifest.get("asset_verification_summary", {}))
 
         mkg_path = root / "04_mkg_export" / "vicultural_kb_wiki_all.jsonl"
         mkg_rows = len(_read_jsonl(mkg_path)) if mkg_path.is_file() else 0
@@ -424,6 +433,9 @@ class DataProcessor:
             canonical_bundle_counts=canonical_counts,
             mkg_export_rows=mkg_rows,
             errors=tuple(errors),
+            asset_sha256sums_verified=asset_sha_verified,
+            asset_sha256sums_mismatches=asset_sha_mismatches,
+            asset_verification_summary=asset_verification_summary,
         )
 
     def extract_cultural_triplets(
@@ -548,15 +560,70 @@ class DataProcessor:
         asset_path = root / "image_assets.jsonl"
         if asset_path.is_file():
             for item in _read_jsonl(asset_path):
+                raw_blob = item.get("blob_uri") or ""
+                resolved_blob = root / raw_blob if raw_blob else None
+                if resolved_blob is not None and resolved_blob.is_file():
+                    file_path_str = str(resolved_blob.resolve())
+                else:
+                    file_path_str = raw_blob or item.get("source_uri") or f"sha256://{item['sha256']}"
                 assets.append(
                     SemEvalImageAsset(
                         asset_id=item["asset_id"],
                         sha256=item["sha256"],
-                        file_path=item.get("blob_uri") or item.get("source_uri") or f"sha256://{item['sha256']}",
+                        file_path=file_path_str,
+                        width=int(item.get("width") or 0),
+                        height=int(item.get("height") or 0),
                         mime_type=item.get("mime_type", "image/jpeg"),
                     )
                 )
         return docs, units, assets
+
+    def _load_document_image_alignments(
+        self, root: Path, assets: Sequence[SemEvalImageAsset]
+    ) -> tuple[list[VisualObject], list[EvidenceAlignment]]:
+        """Build VisualObject and EvidenceAlignment links from document_images.jsonl or image_occurrences.jsonl."""
+        visual_objects: list[VisualObject] = []
+        alignments: list[EvidenceAlignment] = []
+        occ_path = root / "document_images.jsonl"
+        if not occ_path.is_file():
+            occ_path = root / "image_occurrences.jsonl"
+        if not occ_path.is_file():
+            return visual_objects, alignments
+
+        assets_by_id = {a.asset_id: a for a in assets}
+        for item in _read_jsonl(occ_path):
+            occ_id = str(item.get("occurrence_id") or "")
+            if not occ_id:
+                continue
+            sha = str(item.get("source_sha256") or item.get("sha256") or "")
+            asset_id = str(
+                item.get("asset_id")
+                or (canonical_asset_id(sha) if len(sha) == 64 else f"asset_{sha[:16]}")
+            )
+            doc_id = str(item.get("document_id") or item.get("doc_id") or "")
+            if not doc_id:
+                continue
+            asset = assets_by_id.get(asset_id)
+            width = asset.width if asset and asset.width > 0 else 640
+            height = asset.height if asset and asset.height > 0 else 640
+            label = str(item.get("caption") or item.get("section_key") or item.get("role") or "Di tích").strip() or "Di tích"
+            vo = VisualObject(
+                object_id=f"vo_{occ_id[:16]}",
+                asset_id=asset_id,
+                label=label[:50],
+                bbox=(0, 0, width, height),
+                confidence=0.95,
+            )
+            visual_objects.append(vo)
+            alignments.append(
+                EvidenceAlignment(
+                    alignment_id=f"al_{occ_id[:16]}",
+                    entity_id=f"e_{doc_id}",
+                    object_id=vo.object_id,
+                    confidence=0.95,
+                )
+            )
+        return visual_objects, alignments
 
     def load_bundle_into_pipeline(self, bundle_dir: Path | str) -> CulturalRetrievalPipeline:
         """Load an approved SemEval v2.2 bundle directly into CulturalRetrievalPipeline."""
@@ -566,6 +633,7 @@ class DataProcessor:
 
         docs, units, assets = self._load_bundle_tables(root)
         entities, relations = self.extract_cultural_triplets(units, docs)
+        visual_objects, alignments = self._load_document_image_alignments(root, assets)
 
         return CulturalRetrievalPipeline(
             documents=docs,
@@ -573,6 +641,8 @@ class DataProcessor:
             image_assets=assets,
             entities=entities,
             relations=relations,
+            visual_objects=visual_objects,
+            alignments=alignments,
         )
 
     def _ingest_mkg_entries(
@@ -697,36 +767,14 @@ class DataProcessor:
                     SemEvalImageAsset(
                         asset_id=item.get("asset_id") or (canonical_asset_id(sha) if len(sha) == 64 else f"asset_{sha[:16]}"),
                         sha256=sha,
-                        file_path=str(full_p),
+                        file_path=str(full_p.resolve() if full_p.is_file() else full_p),
+                        width=int(item.get("width") or 0),
+                        height=int(item.get("height") or 0),
                         mime_type=item.get("mime_type", "image/jpeg"),
                     )
                 )
 
-        visual_objects: list[VisualObject] = []
-        alignments: list[EvidenceAlignment] = []
-        occ_path = root / "image_occurrences.jsonl"
-        if occ_path.is_file():
-            for item in _read_jsonl(occ_path):
-                occ_id = item["occurrence_id"]
-                sha = item.get("source_sha256") or item.get("sha256") or ""
-                asset_id = item.get("asset_id") or (canonical_asset_id(sha) if len(sha) == 64 else f"asset_{sha[:16]}")
-                label = item.get("caption") or item.get("role", "Di tích")
-                vo = VisualObject(
-                    object_id=f"vo_{occ_id[:16]}",
-                    asset_id=asset_id,
-                    label=label[:50],
-                    bbox=(0, 0, 640, 640),
-                    confidence=0.95,
-                )
-                visual_objects.append(vo)
-                alignments.append(
-                    EvidenceAlignment(
-                        alignment_id=f"al_{occ_id[:16]}",
-                        entity_id=f"e_{item.get('document_id') or item.get('doc_id')}",
-                        object_id=vo.object_id,
-                        confidence=0.95,
-                    )
-                )
+        visual_objects, alignments = self._load_document_image_alignments(root, assets)
 
         entities_dict: dict[str, KGEntity] = {}
         relations_list: list[KGRelation] = []

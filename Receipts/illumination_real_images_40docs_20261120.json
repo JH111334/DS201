@@ -1,0 +1,110 @@
+{
+  "timestamp_utc": "2026-11-20T19:18:25.797408+00:00",
+  "package_release": "wiki-cultural-20261117",
+  "evidence_tier": "BYTES_VERIFIED",
+  "denominator": {
+    "total_documents": 1421,
+    "distinct_doc_ids": 1421,
+    "unique_pages": 1420,
+    "valid_multi_revision_pages": [
+      "viwiki:280715"
+    ],
+    "image_manifest_rows": 9624,
+    "unique_assets": 4810,
+    "document_image_links": 7041,
+    "shared_assets_count": 557,
+    "asset_sha256sums_verified": 1030,
+    "canonical_bundle_counts": {
+      "document_blocks": 7549,
+      "document_images": 496,
+      "document_sections": 1133,
+      "documents": 40,
+      "holds": 1449,
+      "image_assets": 475,
+      "text_units": 5629
+    },
+    "bundle_ingest_mode": "byte_verified",
+    "holds_total_in_bundle": 1449,
+    "asset_verification_summary": {
+      "auxiliary_frame_warnings_count": 0,
+      "byte_verified_occurrences": 496,
+      "derived_rgb_verified_occurrences": 8,
+      "derived_rgb_verified_unique_assets": 8,
+      "exif_transposed_occurrences": 6,
+      "exif_transposed_unique_assets": 6,
+      "holds_by_reason": {
+        "IMAGE_BYTES_UNAVAILABLE": 122,
+        "LEGACY_IMAGES_REQUIRE_VERIFIED_ASSET_MANIFEST": 8,
+        "RIGHTS_HOLD_OR_UNKNOWN_LICENSE": 357,
+        "SUPPLEMENTAL_OUTSIDE_ARTICLE_DOM": 10,
+        "SVG_NOT_ENCODER_READY": 945,
+        "UNTYPED_IMAGE_MISSING_SCHEMA_FIELDS": 7
+      },
+      "metadata_only_occurrences": 0,
+      "mpo_normalized_occurrences": 8,
+      "mpo_normalized_unique_assets": 7,
+      "unique_verified_assets": 475
+    }
+  },
+  "checks": {
+    "doc_id_preserves_source_exact": true,
+    "asset_id_canonical_sha256_prefix": true,
+    "untyped_image_assets_routed_to_holds": true,
+    "metadata_only_cannot_falsify_byte_verified": true,
+    "mkg_v6_section_texts_ingested": true,
+    "conflicting_revision_same_doc_id_blocked": true,
+    "sha256sums_zero_mismatch": true,
+    "zero_orphan_foreign_keys": true,
+    "byte_verified_bundle_passes_strict_gate": true,
+    "image_section_block_fk_exact": true,
+    "blob_bytes_match_image_assets_sha256": true,
+    "source_vs_derived_distinction_preserved": true,
+    "telemetry_liveness_nonzero_and_consistent": true,
+    "negative_exif_swap_without_rotation_blocked": true,
+    "negative_tampered_derived_rgb_blocked": true
+  },
+  "gates": {
+    "G0_SETUP_CONTRACT": "PASS",
+    "G1_IMPLEMENTATION_INTEGRATION": "PASS",
+    "G2_DATA_ADMISSION": "PASS_40DOCS_BYTE_VERIFIED__HOLD_FULL_1421_REMOTE_BYTES",
+    "G3_EFFECT_AUTHORIZATION": "PASS_LOCAL_READ_WRITE_ONLY_NO_EXTERNAL_PUSH",
+    "G4_MEASUREMENT": "PASS_SCOPED_40DOCS_BYTE_VERIFIED"
+  },
+  "audit_coverage_matrix": {
+    "EXERCISED_PASS": [
+      "asset_id_canonical_sha256_prefix",
+      "blob_bytes_match_image_assets_sha256",
+      "byte_verified_bundle_passes_strict_gate",
+      "conflicting_revision_same_doc_id_blocked",
+      "doc_id_preserves_source_exact",
+      "image_section_block_fk_exact",
+      "metadata_only_cannot_falsify_byte_verified",
+      "mkg_v6_section_texts_ingested",
+      "negative_exif_swap_without_rotation_blocked",
+      "negative_tampered_derived_rgb_blocked",
+      "sha256sums_zero_mismatch",
+      "source_vs_derived_distinction_preserved",
+      "telemetry_liveness_nonzero_and_consistent",
+      "untyped_image_assets_routed_to_holds",
+      "zero_orphan_foreign_keys"
+    ],
+    "STATIC_READ_ONLY": [
+      "Documents/Foundation/Schema/schema.sql",
+      "config/image_policy.yaml"
+    ],
+    "UNSCANNED_OR_SKIPPED_BRANCHES": [
+      "remaining_1381_remote_articles_bytes_not_downloaded_locally",
+      "postgresql_psql_execution_not_run_in_python_audit"
+    ]
+  },
+  "source_sha256": {
+    "SourceCode/preprocessing/data_processor.py": "e62152f956cd3776c4490e1d535e2f5b5b1b9e457f7608e04d210e9fb7a184e2",
+    "SourceCode/preprocessing/wiki_ingest_contracts.py": "d1783c02fce2f42224942ba48cba5216717dfa18da4c51a2126cbbaf5670826f",
+    "SourceCode/preprocessing/section_ingest/_crawler_schema.py": "b824f86749175ed95f780aa2a2194054361ca15da44caefec71b02a751e217fa",
+    "SourceCode/preprocessing/section_ingest/mapping.py": "d4108e74b1abf828fe785607331160ab1887236de4566701ac113c0809e0c7b9",
+    "SourceCode/preprocessing/section_ingest/assets.py": "8a59797b278f905b62ce637d2ff1e61ff4a52037fd9059cf8b0ae5a34d62658a",
+    "SourceCode/preprocessing/section_ingest/__main__.py": "9de087d3e16f39ee7e817e52b13458a15a4d36d4f8dc5599790bb004b91bcd07",
+    "SourceCode/preprocessing/section_ingest/load.py": "22e22fdca90b57c04b0ddab63c6648d6e87ee6e0142cdfb12743e28ee97c3d21"
+  },
+  "verdict": "PASS_40DOCS_BYTE_VERIFIED"
+}
