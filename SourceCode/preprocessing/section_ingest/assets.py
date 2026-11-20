@@ -63,9 +63,16 @@ def _verify_local_image_bytes(
     with Image.open(io.BytesIO(data)) as image:
         width, height = image.size
         mime = Image.MIME.get(image.format) or asset.get("mime_type", "application/octet-stream")
-    if (width, height) != (asset["width"], asset["height"]) or mime != asset["mime_type"]:
-        raise ValueError("ASSET_METADATA_MISMATCH")
-    return data, digest, width, height, mime
+        # Some source records describe an MPO by its JPEG container MIME.
+        container_mime = "image/jpeg" if image.format == "MPO" else mime
+        if asset["mime_type"] not in (mime, container_mime):
+            raise ValueError("ASSET_METADATA_MISMATCH")
+        declared = (asset["width"], asset["height"])
+        if declared != image.size:
+            # Accept display dimensions only when the EXIF rotation explains the swap.
+            if declared != (height, width) or image.getexif().get(274) not in (5, 6, 7, 8):
+                raise ValueError("ASSET_METADATA_MISMATCH")
+    return data, digest, width, height, container_mime
 
 
 def _append_hold(result: dict[str, Any], doc_id: str, block_id: str, reason: str, **extra: Any) -> None:
@@ -169,6 +176,9 @@ def add_assets(
             occurrence_id = stable_id("o_", doc_id, block["block_id"], asset_id)
             metadata = {
                 "source_image_id": asset["image_id"],
+                "source_width": asset.get("width"),
+                "source_height": asset.get("height"),
+                "source_mime_type": asset.get("mime_type"),
                 "source_block_id": block["block_id"],
                 "associated_paragraph_id": parent_id,
                 "license": asset.get("license"),

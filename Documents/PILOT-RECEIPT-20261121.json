@@ -1,0 +1,101 @@
+{
+  "date": "2026-11-21",
+  "release": "wiki-cultural-20261117",
+  "ingest_tier": "BYTES_VERIFIED",
+  "package_checksums": 34,
+  "orphan_fk_links": 0,
+  "canonical_bundle_counts": {
+    "document_blocks": 7549,
+    "document_images": 496,
+    "document_sections": 1133,
+    "documents": 40,
+    "holds": 1449,
+    "image_assets": 475,
+    "text_units": 5629
+  },
+  "postgres": {
+    "status": "PASS",
+    "postgres": "17.11",
+    "schema_sha256": "5a5985ede67d070a16fc5b03eaa9b10c64257c8ab0237c8c7a4655a0a26950cd",
+    "bundle_manifest_sha256": "ee42fb1298d747cbba1bfbccaa199f2a420f2b927e2be4a2a61abd6ca41d1672",
+    "sql_table_counts": {
+      "document_blocks": 7549,
+      "document_images": 496,
+      "document_sections": 1133,
+      "documents": 40,
+      "image_assets": 475,
+      "text_units": 5629
+    },
+    "section_image_context": 496
+  },
+  "evaluator": {
+    "protocol": "vietculture-a2-v1",
+    "validation_selftest": [
+      60,
+      20343
+    ],
+    "oracle": {
+      "em": 1,
+      "token_f1": 1
+    },
+    "abstain": {
+      "em": 0,
+      "token_f1": 0
+    },
+    "wrong_package_rejected": true
+  },
+  "bm25": {
+    "query_count": 60,
+    "candidate_docs_per_query": 3,
+    "unique_selected_docs": 33,
+    "corpus_docs": 40,
+    "text_units": 5629
+  },
+  "qwen": {
+    "config": {
+      "model_snapshot": "66285546d2b821cf421d4f5eb2576359d3770cd3",
+      "torch": "2.15.0+cpu",
+      "transformers": "4.51.3",
+      "device": "cpu",
+      "dtype": "float16",
+      "max_visual_tokens": 192,
+      "max_new_tokens": 32,
+      "passages": 3,
+      "chars_per_passage": 400,
+      "greedy": true,
+      "cpu_threads": 6,
+      "prompt": "Trả lời câu hỏi về ảnh bằng tiếng Việt, dùng câu ngắn nhất đủ ý. Có thể tham khảo các trích đoạn nếu chúng liên quan. Nếu thiếu thông tin để trả lời, chỉ ghi CHƯA ĐỦ THÔNG TIN.",
+      "queries_sha256": "bd3b4769a1a289bcf8c97bf86d912b9e43aeaffd3aec5273b95f7f3773928829",
+      "candidates_sha256": "5795ab69cd67a1cf2d8d23b885e4254872c5af2fe7c4f8156e4d7491030871b5",
+      "runner_sha256": "52565c53cf58fdd47d92b6e0dacbb6ab9d9946ab8ad01c41b70f09bba3b87303"
+    },
+    "smoke_queries": 2,
+    "pilot_queries": 60,
+    "first_query_hit_output_limit": true,
+    "latency_ms": [
+      164157.0,
+      128934.0
+    ],
+    "resume_existing_rows_verified": 2,
+    "kaggle_runtime_tested": false
+  },
+  "regression_tests": 13,
+  "artifacts": {
+    "TEAM_PILOT_60.zip": {
+      "bytes": 16493614,
+      "sha256": "69ca327f2af0decd01d64b0f76023cae5c586a47950835857253d957f26702ae"
+    },
+    "GRAPH_SQL_40.zip": {
+      "bytes": 1258687099,
+      "sha256": "0dc1d4625637d0405e901750061aa2d726dbec22ecd30c73c830f71dded5a68c"
+    },
+    "TEAM_PILOT_KAGGLE.ipynb": {
+      "bytes": 4680,
+      "sha256": "2852399577015ecb029d60159a25bbda699ee74ed47b2c8867ac4c5d72558ca8"
+    },
+    "candidates-bm25.jsonl": {
+      "bytes": 194127,
+      "sha256": "5795ab69cd67a1cf2d8d23b885e4254872c5af2fe7c4f8156e4d7491030871b5"
+    }
+  }
+}
