@@ -6,6 +6,8 @@ import argparse
 import csv
 import hashlib
 import json
+import os
+import shutil
 import sys
 import tempfile
 import unicodedata
@@ -37,7 +39,8 @@ EXPECTED_SQL_IMAGE_ASSETS_COLUMNS = [
 
 
 def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def _check_paths_and_pointers(package_dir: Path, asset_root: Path, processor: DataProcessor) -> dict[str, Any]:
@@ -138,8 +141,8 @@ def _check_paths_and_pointers(package_dir: Path, asset_root: Path, processor: Da
     }
 
 
-def _check_bundle_and_tail_units(bundle_dir: Path, doc_quality_by_id: dict[str, str]) -> dict[str, Any]:
-    counts = verify_bundle(bundle_dir, require_byte_verified=True)
+def _check_bundle_and_tail_units(bundle_dir: Path, doc_quality_by_id: dict[str, str], manifest_sha256: str) -> dict[str, Any]:
+    counts = verify_bundle(bundle_dir, manifest_sha256, require_byte_verified=True)
     manifest = json.loads((bundle_dir / "MANIFEST.json").read_text(encoding="utf-8"))
 
     with (bundle_dir / "image_assets.csv").open("r", encoding="utf-8", newline="") as f:
@@ -180,7 +183,7 @@ def _check_bundle_and_tail_units(bundle_dir: Path, doc_quality_by_id: dict[str, 
     bad_spans = 0
     blank_units = 0
     lengths: list[int] = []
-    max_tokens = 0
+    max_whitespace_tokens = 0
     unit_quality_buckets: dict[str, int] = {}
 
     for u in text_units:
@@ -192,7 +195,7 @@ def _check_bundle_and_tail_units(bundle_dir: Path, doc_quality_by_id: dict[str, 
         if not txt.strip():
             blank_units += 1
         lengths.append(len(txt))
-        max_tokens = max(max_tokens, len(txt.split()))
+        max_whitespace_tokens = max(max_whitespace_tokens, len(txt.split()))
         quality_label = doc_quality_by_id.get(u["doc_id"], "UNKNOWN")
         unit_quality_buckets[quality_label] = unit_quality_buckets.get(quality_label, 0) + 1
 
@@ -225,7 +228,7 @@ def _check_bundle_and_tail_units(bundle_dir: Path, doc_quality_by_id: dict[str, 
             "text_units_scanned_100pct": len(text_units),
             "max_chars": max_chars,
             "p99_chars": p99_chars,
-            "max_tokens": max_tokens,
+            "max_whitespace_tokens": max_whitespace_tokens,
             "non_nfc_units": non_nfc,
             "bad_span_units": bad_spans,
             "units_by_doc_quality": unit_quality_buckets,
@@ -264,15 +267,15 @@ def _check_downstream_activation_and_mode_transitions(
         probe_title = selected_doc.title
         q_text = f"{selected_doc.title} xây dựng thời nào và có thông tin gì?"
 
-        res_b1 = pipeline.execute(
-            MultimodalQuery(query_id="q_b1", question_text=q_text, mode="baseline", top_k=3)
-        )
-        res_dev = pipeline.execute(
-            MultimodalQuery(query_id="q_dev", question_text=q_text, mode="full_dev", top_k=3)
-        )
-        res_b2 = pipeline.execute(
-            MultimodalQuery(query_id="q_b2", question_text=q_text, mode="baseline", top_k=3)
-        )
+        mode_results = [
+            pipeline.execute(MultimodalQuery(
+                query_id=f"q_transition_{step}", question_text=q_text, mode=mode, top_k=3,
+            ))
+            for step, mode in enumerate(("baseline", "full_dev", "baseline", "full_dev", "baseline"))
+        ]
+        baselines = mode_results[::2]
+        developments = mode_results[1::2]
+        res_dev = developments[0]
         res_abstain = pipeline.execute(
             MultimodalQuery(
                 query_id="q_abs",
@@ -281,27 +284,39 @@ def _check_downstream_activation_and_mode_transitions(
                 top_k=2,
             )
         )
-
-        docs_b1 = [(d["doc_id"], d["rrf_score"]) for d in res_b1.evidence_packet.retrieved_documents]
-        docs_b2 = [(d["doc_id"], d["rrf_score"]) for d in res_b2.evidence_packet.retrieved_documents]
+        baseline_signatures = [
+            ([(d["doc_id"], d["rrf_score"]) for d in result.evidence_packet.retrieved_documents],
+             result.answer, result.confidence, result.is_abstained)
+            for result in baselines
+        ]
         mode_transition_idempotent = (
-            docs_b1 == docs_b2
-            and res_b1.answer == res_b2.answer
-            and res_b1.confidence == res_b2.confidence
-            and not res_b1.is_abstained
+            baseline_signatures[0] == baseline_signatures[1] == baseline_signatures[2]
+            and not baselines[0].is_abstained
         )
-        baseline_has_zero_graph_and_visual = (
-            len(res_b1.evidence_packet.graph_evidence.subgraph_triplets) == 0
-            and len(res_b1.evidence_packet.visual_evidence) == 0
+        baseline_has_zero_graph_and_visual = all(
+            not result.evidence_packet.graph_evidence.subgraph_triplets
+            and not result.evidence_packet.visual_evidence
+            for result in baselines
         )
-        full_dev_graph_and_visual_active = (
-            not res_dev.is_abstained
-            and len(res_dev.evidence_packet.graph_evidence.subgraph_triplets) > 0
-            and len(res_dev.evidence_packet.visual_evidence) > 0
+        full_dev_graph_and_visual_active = all(
+            not result.is_abstained
+            and result.evidence_packet.graph_evidence.subgraph_triplets
+            and result.evidence_packet.visual_evidence
+            for result in developments
         )
         abstain_gate_active = bool(res_abstain.is_abstained)
         probe_stats = {
             "eligible_docs_with_kg_and_visual": len(eligible_doc_ids),
+            "completed_mode_cycles": 2,
+            "triplet_delta_by_cycle": [
+                len(dev.evidence_packet.graph_evidence.subgraph_triplets)
+                - len(base.evidence_packet.graph_evidence.subgraph_triplets)
+                for base, dev in zip(baselines, developments)
+            ],
+            "visual_delta_by_cycle": [
+                len(dev.evidence_packet.visual_evidence) - len(base.evidence_packet.visual_evidence)
+                for base, dev in zip(baselines, developments)
+            ],
             "probe_doc_id": selected_doc.doc_id,
             "probe_title": probe_title,
             "full_dev_triplets": len(res_dev.evidence_packet.graph_evidence.subgraph_triplets),
@@ -318,6 +333,19 @@ def _check_downstream_activation_and_mode_transitions(
         corpus_dir.mkdir()
         for fname in ("documents.jsonl", "text_units.jsonl", "image_assets.jsonl", "document_images.jsonl"):
             (corpus_dir / fname).write_bytes((bundle_dir / fname).read_bytes())
+        # Dùng đúng blob đã kiểm khi tải lại từ layout corpus khác.
+        for row in _read_jsonl(bundle_dir / "image_assets.jsonl"):
+            relative = Path(row["blob_uri"])
+            source = (bundle_dir / relative).resolve()
+            if relative.anchor or ".." in relative.parts or not source.is_relative_to(bundle_dir.resolve()):
+                raise ValueError("INVALID_CORPUS_BLOB_PATH")
+            target = corpus_dir / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if not target.exists():
+                try:
+                    os.link(source, target)
+                except OSError:
+                    shutil.copyfile(source, target)
         mkg_dir = corpus_dir / "mkg"
         mkg_dir.mkdir()
         (mkg_dir / "vicultural_kb_wiki_all.jsonl").write_bytes(
@@ -327,7 +355,14 @@ def _check_downstream_activation_and_mode_transitions(
         mkg_units = [u for u in full_pipe.text_units if u.unit_id.startswith("mkg_")]
         mkg_units_count = len(mkg_units)
         full_corpus_visual_objects = len(full_pipe.visual_objects)
-        mkg_activated = mkg_units_count > 0 and full_corpus_visual_objects > 0
+        full_assets_on_disk = sum(
+            Path(asset.file_path).is_file() and Path(asset.file_path).is_relative_to(corpus_dir)
+            for asset in full_pipe.image_assets
+        )
+        mkg_activated = (
+            mkg_units_count > 0 and full_corpus_visual_objects == len(pipeline.visual_objects) > 0
+            and full_assets_on_disk == len(full_pipe.image_assets) == len(pipeline.image_assets) > 0
+        )
 
     return {
         "checks": {
@@ -349,9 +384,19 @@ def _check_downstream_activation_and_mode_transitions(
             "pipeline_alignments": len(pipeline.alignments),
             "mkg_units_loaded": mkg_units_count,
             "full_corpus_visual_objects": full_corpus_visual_objects,
+            "full_corpus_resolved_asset_files": full_assets_on_disk,
             "probe": probe_stats,
         },
     }
+
+
+def require_canonical_input(bundle_dir: Path, input_sha256: str) -> str:
+    """Chặn bundle khác đầu vào tại biên của verifier."""
+    path = bundle_dir / "MANIFEST.json"
+    payload = path.read_bytes()
+    if json.loads(payload)["input_sha256"] != input_sha256:
+        raise ValueError("BUNDLE_CANONICAL_INPUT_MISMATCH")
+    return hashlib.sha256(payload).hexdigest()
 
 
 def run_verification(
@@ -362,6 +407,10 @@ def run_verification(
     out_report: Path | None = None,
 ) -> dict[str, Any]:
     """Run complete post-path-wiring verification across DS201 modules and return sanitized report."""
+    canonical_input = package_dir / "03_normalized" / "canonical_docs.jsonl"
+    input_sha256 = _sha256(canonical_input)
+    if bundle_dir is not None:
+        require_canonical_input(bundle_dir, input_sha256)
     processor = DataProcessor()
     phase1 = _check_paths_and_pointers(package_dir, asset_root, processor)
 
@@ -370,7 +419,7 @@ def run_verification(
             tmp = stack.enter_context(tempfile.TemporaryDirectory())
             active_bundle = Path(tmp) / "verified_bundle"
             export_bundle(
-                package_dir / "03_normalized" / "canonical_docs.jsonl",
+                canonical_input,
                 asset_root,
                 active_bundle,
                 ingest_mode="byte_verified",
@@ -379,15 +428,18 @@ def run_verification(
         else:
             active_bundle = bundle_dir
 
-        phase2 = _check_bundle_and_tail_units(active_bundle, phase1["doc_quality_by_id"])
+        bundle_manifest_sha256 = require_canonical_input(active_bundle, input_sha256)
+        phase2 = _check_bundle_and_tail_units(active_bundle, phase1["doc_quality_by_id"], bundle_manifest_sha256)
         phase3 = _check_downstream_activation_and_mode_transitions(active_bundle, package_dir, processor)
 
     checks: dict[str, bool] = {}
+    checks["bundle_bound_to_canonical_input_sha256"] = True
     checks.update(phase1["checks"])
     checks.update(phase2["checks"])
     checks.update(phase3["checks"])
 
     source_files = [
+        Path(__file__).resolve(),
         ROOT_DIR / "SourceCode" / "preprocessing" / "data_processor.py",
         ROOT_DIR / "SourceCode" / "preprocessing" / "section_ingest" / "assets.py",
         ROOT_DIR / "SourceCode" / "preprocessing" / "section_ingest" / "__main__.py",
@@ -401,6 +453,8 @@ def run_verification(
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "scope": "DS201_POST_PATH_WIRING_40DOCS_BYTE_VERIFIED",
         "verdict": "PASS_40DOCS_PATHS_INTEGRITY" if all_pass else "FAIL",
+        "canonical_input_sha256": input_sha256,
+        "bundle_manifest_sha256": bundle_manifest_sha256,
         "checks": checks,
         "telemetry": {
             "paths_and_pointers": phase1["telemetry"],
@@ -412,7 +466,7 @@ def run_verification(
         "gates": {
             "G0_SETUP_CONTRACT": "PASS" if phase1["checks"]["package_sha256sums_zero_mismatch"] else "HOLD_CONTRACT",
             "G1_IMPLEMENTATION_INTEGRATION": "PASS" if all_pass else "HOLD_INTEGRATION",
-            "G2_DATA_ADMISSION": "PASS_40DOCS_BYTE_VERIFIED__HOLD_FULL_1421_REMOTE_BYTES",
+            "G2_DATA_ADMISSION": "PASS_40DOCS_BYTE_VERIFIED__HOLD_FULL_CANONICAL_INGEST",
             "G3_EFFECT_AUTHORIZATION": "PASS_LOCAL_READ_WRITE_ONLY",
             "G4_MEASUREMENT": "PASS_SCOPED_40DOCS_CPU_INTEGRITY" if all_pass else "HOLD_RELEASE",
         },
@@ -423,12 +477,17 @@ def run_verification(
                 "config/image_policy.yaml",
             ],
             "UNSCANNED_OR_SKIPPED_BRANCHES": [
-                "remaining_1381_remote_articles_bytes_not_downloaded_locally",
+                "full_canonical_1381_ingest_not_exercised",
                 "postgresql_psql_execution_not_run_in_python_script",
                 "gpu_neural_encoder_and_vlm_generation_not_executed_cpu_only",
+                "production_dense_tokenizer_and_training_tail_accumulation_not_exercised",
             ],
         },
-        "backlog_p0_p1_remaining": [],
+        "backlog_p0_p1_remaining": [
+            "P0_FULL_CANONICAL_REVISION_AND_RIGHTS",
+            "P1_POSTGRESQL_REPLAY_FOR_THIS_MANIFEST",
+            "P1_DENSE_ENCODER_RESUME_AND_TARGET_TOKENIZER",
+        ],
         "source_sha256": source_sha256,
     }
 

@@ -1,0 +1,32 @@
+DS201 R2
+Python 3.12, Windows, local CPU
+
+exit=0 | scripts/verify_system_paths_integrity.py | PASS_40DOCS_PATHS_INTEGRITY | checks=19/19
+exit=0 | scripts/check_illumination_audit.py | PASS_40DOCS_BYTE_VERIFIED | checks=15/15
+exit=0 | scripts/verify_image_handoff.py | PASS_COMPLEMENT_BYTES_AND_MANIFEST_JOIN
+exit=0 | scripts/verify_pilot_handoff.py | PASS_PILOT_ARTIFACTS_AND_BM25_REPLAY
+exit=0 | scripts/verify_pilot_gold.py | PASS_PINNED_SOURCE_RESCORE
+exit=1 | ds-rejected-source | BUNDLE_CANONICAL_INPUT_MISMATCH | output_created=false
+
+py -3.12 -m unittest discover -s tests -v
+test_changed_image_bytes_rejected (test_handoff.HandoffTests.test_changed_image_bytes_rejected) ... ok
+test_checksums_reject_duplicate_and_escaped_paths (test_handoff.HandoffTests.test_checksums_reject_duplicate_and_escaped_paths) ... ok
+test_scorer_normalization_and_scope (test_handoff.HandoffTests.test_scorer_normalization_and_scope) ... ok
+test_compute_sha256 (test_pipeline_and_processor.PipelineAndProcessorTest.test_compute_sha256) ... ok
+test_data_processor_deduplication_and_quarantine (test_pipeline_and_processor.PipelineAndProcessorTest.test_data_processor_deduplication_and_quarantine) ... ok
+test_data_processor_recursive_dedup_and_manifest_fixtures (test_pipeline_and_processor.PipelineAndProcessorTest.test_data_processor_recursive_dedup_and_manifest_fixtures) ... ok
+test_load_byte_verified_bundle_activates_visual_alignments_and_mode_transition (test_pipeline_and_processor.PipelineAndProcessorTest.test_load_byte_verified_bundle_activates_visual_alignments_and_mode_transition) ... ok
+test_pipeline_baseline_and_development_execution (test_pipeline_and_processor.PipelineAndProcessorTest.test_pipeline_baseline_and_development_execution) ... ok
+test_bad_input_hash_creates_no_bundle (test_section_ingest.SectionIngestTest.test_bad_input_hash_creates_no_bundle) ... ok
+test_conflicting_revision_fails_closed (test_section_ingest.SectionIngestTest.test_conflicting_revision_fails_closed) ... ok
+test_corrupt_single_frame_fails_closed (test_section_ingest.SectionIngestTest.test_corrupt_single_frame_fails_closed) ... ok
+test_derived_rgb_verified_distinct_from_source_and_negative_controls (test_section_ingest.SectionIngestTest.test_derived_rgb_verified_distinct_from_source_and_negative_controls) ... ok
+test_exif_orientation_transposed_allowed_and_unrotated_swap_rejected (test_section_ingest.SectionIngestTest.test_exif_orientation_transposed_allowed_and_unrotated_swap_rejected) ... ok
+test_load_cli_require_byte_verified_gate (test_section_ingest.SectionIngestTest.test_load_cli_require_byte_verified_gate) ... ok
+test_metadata_only_mode_preserves_doc_id_and_blocks_byte_promotion (test_section_ingest.SectionIngestTest.test_metadata_only_mode_preserves_doc_id_and_blocks_byte_promotion) ... ok
+test_mpo_source_normalized_to_jpeg_with_provenance (test_section_ingest.SectionIngestTest.test_mpo_source_normalized_to_jpeg_with_provenance) ... ok
+test_offsets_duplicate_and_loader (test_section_ingest.SectionIngestTest.test_offsets_duplicate_and_loader) ... ok
+test_valid_multi_revision_diff_doc_id_vs_conflicting_same_doc_id (test_section_ingest.SectionIngestTest.test_valid_multi_revision_diff_doc_id_vs_conflicting_same_doc_id) ... ok
+Ran 18 tests in 3.463s
+OK
+exit=0 | scripts/pilot_bm25.py | output_sha256=5795ab69cd67a1cf2d8d23b885e4254872c5af2fe7c4f8156e4d7491030871b5
