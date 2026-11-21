@@ -1,0 +1,65 @@
+{
+  "canonical_url": "https://vi.wikipedia.org/wiki/Mau",
+  "content_hash_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "doc_id": "doc:2222222222222222222222222222222222222222222222222222222222222222",
+  "image_assets": [
+    {
+      "associated_section_id": "sec_000",
+      "association_evidence": "ARTICLE_DOM_BLOCK",
+      "association_type": "section_level",
+      "derived_kind": "RGB_DERIVATIVE",
+      "derived_path": "rgb.jpg",
+      "derived_sha256": "7b884e11e6fed3382761b664f88aae7453af8f0cd5ec95efb32b0060e05eae06",
+      "download_url": "https://upload.wikimedia.org/test_asset.jpg",
+      "file_page_url": "https://commons.wikimedia.org/wiki/File:TestAsset.jpg",
+      "file_size_bytes": 1499,
+      "filename": "source.jpg",
+      "height": 64,
+      "image_id": "occ_1",
+      "local_path": "source.jpg",
+      "mime_type": "image/jpeg",
+      "original_url": "https://upload.wikimedia.org/test_asset.jpg",
+      "rights_status": "LICENSE_VERIFIED",
+      "sha256": "693b8b1dfae209d00d11ecec4b61a77c01181ffe4bf1acba0e6d7228090af126",
+      "storage_variant": "ORIGINAL",
+      "width": 48
+    }
+  ],
+  "language": "vi",
+  "original_source_url": "https://vi.wikipedia.org/wiki/Mau",
+  "provenance": {
+    "created_at": "2026-11-09",
+    "pipeline_version": "0.2.1",
+    "run_id": "fixture",
+    "source_record_checksum": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "source_type": "SYNTHETIC"
+  },
+  "revision_id": 7,
+  "sections": [
+    {
+      "blocks": [
+        {
+          "block_id": "p1",
+          "block_order": 0,
+          "block_type": "paragraph",
+          "paragraph_id": "p1",
+          "text": "Nội dung di sản văn hóa Việt Nam."
+        },
+        {
+          "associated_section_id": "sec_000",
+          "association_evidence": "ARTICLE_DOM_BLOCK",
+          "association_type": "section_level",
+          "block_id": "img_1",
+          "block_order": 1,
+          "block_type": "image",
+          "image_id": "occ_1"
+        }
+      ],
+      "index": 0,
+      "section_id": "sec_000",
+      "text": "Nội dung di sản văn hóa Việt Nam.",
+      "title": "Mẫu"
+    }
+  ],
+  "title": "Mẫu"
+}

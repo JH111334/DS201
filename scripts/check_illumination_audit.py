@@ -222,6 +222,7 @@ def run_illumination_audit(
     processor = DataProcessor()
 
     source_files = [
+        Path(__file__).resolve(),
         ROOT_DIR / "SourceCode" / "preprocessing" / "data_processor.py",
         ROOT_DIR / "SourceCode" / "preprocessing" / "wiki_ingest_contracts.py",
         ROOT_DIR / "SourceCode" / "preprocessing" / "section_ingest" / "_crawler_schema.py",
@@ -367,7 +368,7 @@ def run_illumination_audit(
         verdict = "PASS_PATCH_SCOPED" if all_checks_pass else "FAIL"
     else:
         full_corpus = report.canonical_bundle_counts.get("documents") == report.total_documents
-        g2_gate = "PASS_FULL_CORPUS_BYTE_VERIFIED" if full_corpus else "PASS_40DOCS_BYTE_VERIFIED__HOLD_FULL_1421_REMOTE_BYTES"
+        g2_gate = "PASS_FULL_CORPUS_BYTE_VERIFIED" if full_corpus else "PASS_40DOCS_BYTE_VERIFIED__HOLD_FULL_CANONICAL_INGEST"
         g4_gate = (
             ("PASS_SCOPED_FULL_CORPUS_BYTE_VERIFIED" if full_corpus else "PASS_SCOPED_40DOCS_BYTE_VERIFIED")
             if all_checks_pass
@@ -399,7 +400,7 @@ def run_illumination_audit(
         ],
         "UNSCANNED_OR_SKIPPED_BRANCHES": (
             [
-                "remaining_1381_remote_articles_bytes_not_downloaded_locally",
+                "full_canonical_1381_ingest_not_exercised",
                 "postgresql_psql_execution_not_run_in_python_audit",
             ]
             if asset_root is not None
