@@ -24,39 +24,13 @@ Chỉ giữ PDF đúng môn, nguyên byte và trình bày đã chốt. Repo đ�
 
 ## Kiến trúc thư mục
 
-```text
-DS201/
-├── README.md
-├── DS201-PIPELINE.pdf
-├── Documents/                   # Kỹ thuật, định hướng, quyết định và trạng thái
-├── Reference/                   # Nguồn tham khảo theo người đóng góp
-│   ├── JH111334/
-│   ├── khanghl/
-│   └── choeee766/
-├── SourceCode/                  # Khung triển khai dự kiến
-│   ├── preprocessing/
-│   ├── baseline/
-│   ├── development/
-│   ├── evaluation/
-│   └── vqa/
-├── configs/
-│   ├── baseline/
-│   └── development/
-├── data/                        # Metadata và LFS hiện có
-│   ├── raw/
-│   ├── processed/
-│   └── splits/
-├── Reports/
-│   ├── figures/
-│   └── tables/
-├── Receipts/
-├── scripts/
-└── tests/
-```
+- SourceCode, scripts và tests chứa mã nguồn, lệnh chạy và kiểm thử.
+- Documents chứa tài liệu và trạng thái. Reference giữ nguồn bên ngoài.
+- configs và data giữ cấu hình, metadata và con trỏ Git LFS. Receipts giữ biên nhận lịch sử.
 
 Nhánh `Khang` bàn giao phần nền tảng trong `SourceCode/preprocessing` và bộ kiểm thử tương ứng. Xem [hướng dẫn và báo cáo](Documents/Foundation/README.md). Các phần downstream tiếp tục theo phân công nhóm.
 
-`Documents` chứa nội dung nội bộ của project. `Reference` dành cho nguồn bên ngoài, thẻ nguồn và ghi chú theo người đóng góp; không thay quyết định/trạng thái project. `Reports` lưu báo cáo/hình/bảng; `Receipts` dành cho evidence run khi thực nghiệm được phép.
+Báo cáo kỹ thuật nằm trong [Documents](Documents/). [Trạng thái kiểm chứng](Documents/VERIFICATION-STATUS-20261121-R2.md) có lệnh replay, mẫu tạo cục bộ và biên nhận đã lọc. Chỉ tải dữ liệu khi cần chạy kiểm định dữ liệu thật.
 
 <a id="documents"></a>
 

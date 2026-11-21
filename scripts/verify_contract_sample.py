@@ -9,9 +9,9 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "SourceCode"), str(ROOT / "tests")]
+sys.path.insert(0, str(ROOT / "SourceCode"))
 
-from test_section_ingest import _doc_with_asset, _make_jpeg_bytes, _make_mpo_bytes
+from _section_ingest_fixture import _doc_with_asset, _make_jpeg_bytes, _make_mpo_bytes
 from verify_image_handoff import require, sha256
 from verify_system_paths_integrity import require_canonical_input
 
@@ -114,7 +114,7 @@ def verify(root: Path) -> None:
 
     sources = (
         "scripts/verify_contract_sample.py", "scripts/verify_system_paths_integrity.py",
-        "scripts/score_vqa.py", "tests/test_section_ingest.py",
+        "scripts/score_vqa.py", "scripts/_section_ingest_fixture.py",
         "SourceCode/preprocessing/section_ingest/__main__.py",
         "SourceCode/preprocessing/section_ingest/assets.py", "SourceCode/preprocessing/section_ingest/load.py",
     )
