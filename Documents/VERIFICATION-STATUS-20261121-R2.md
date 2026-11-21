@@ -2,6 +2,8 @@
 
 Áp dụng cho truy xuất bằng chứng văn hóa Việt Nam và pilot VQA A2. Tiền đề gồm [báo cáo xác minh R1](VERIFICATION-20261121.md), [hợp đồng canonical ingest](Foundation/README.md) và [data card](../data/DATA-CARD.md). Vòng R2 dùng 04/05 và Checklist 03/04 để kiểm tuyến thực thi CPU, nguồn đầu vào, phản chứng và dấu vết bàn giao.
 
+Biên nhận R2 ghi hash theo [snapshot d058375](https://github.com/JH111334/DS201/tree/d058375c678880fa7e8c49cc888ae855a6457060).
+
 ## Mismatch đã kiểm
 
 | Cơ chế | Sửa và bằng chứng |

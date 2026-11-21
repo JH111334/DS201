@@ -33,6 +33,6 @@ py -3.12 -B -m preprocessing.section_ingest.load --bundle <new-bundle>
 py -3.12 -B -m unittest discover -s tests -p test_section_ingest.py -v
 ```
 
-[Tổng quan](DS201-Foundation.pdf) · [Bản Word](Foundation.docx) · [Crawl](Crawl/DS201-Crawl.pdf) · [Module](Module/DS201-Module.pdf) · [Schema](Schema/DS201-Schema.pdf) · [DDL](Schema/schema.sql) · [Phạm vi nhóm](../COLLABORATION.md)
+[Tổng quan](DS201-Foundation.pdf) · [Crawl](Crawl/DS201-Crawl.pdf) · [Module](../../DS201-PIPELINE.pdf) · [Đặc tả](Module/PIPELINE-SPECIFICATION.md) · [Schema](Schema/DS201-Schema.pdf) · [DDL](Schema/schema.sql) · [Phạm vi nhóm](../COLLABORATION.md)
 
 Hợp đồng canonical lấy từ crawler SemEval MM-CultureQA 0.2.1. [Giấy phép Apache-2.0](../../SourceCode/preprocessing/section_ingest/LICENSE-APACHE-2.0.txt) đi cùng phần schema nguồn.
