@@ -32,3 +32,5 @@ Cập nhật ngày 15/10/2026 theo [quyết định](DECISIONS.md). Tiến độ
 ## B2 Wiki40
 
 B2 đã qua kiểm dữ liệu, hợp đồng xếp hạng và replay CPU. Bàn giao ưu tiên index canonical và trace nạp evidence cho Flat RAG. [Trạng thái và cấu hình B2](B2-WIKI40.md) · [Biên nhận](B2-WIKI40-RECEIPT.json)
+
+B2 Flat và B3 Graph đã qua replay trên cùng ứng viên. Đánh giá chính thức dùng cùng split VQA sau khi nhận runner và renderer. [Protocol và evidence](B2-WIKI40.md#đối-chứng-flat-và-graph) · [Biên nhận](B2-VQA-REPLAY-RECEIPT.json)

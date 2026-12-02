@@ -23,3 +23,11 @@ B2 nhận ảnh và câu hỏi tiếng Việt, trả danh sách bài, ảnh, occ
 | Graph RAG | Export graph clean, loader, ánh xạ ID canonical và biên nhận kiểm quote, phạm vi cạnh |
 
 Đặc tả chi tiết, mã B2, schema và mẫu replay nằm trong gói Drive. Gói giữ quyền hiện hành của DS201FINAL. [Gói B2 Wiki40](https://drive.google.com/file/d/1lzngEGBgK6Dgi5sWm7zoG43m32VEgMVi/view?usp=drivesdk)
+
+## Đối chứng Flat và Graph
+
+Kiểm từ cùng shortlist của B2 cho hai nhánh evidence v2. Một ca Graph đổi đoạn và một ca quay về Flat. Replay lần hai khớp byte. Từ 12.768 quyết định, 89 cạnh được rules đánh dấu hỗ trợ đã khớp quote qua chunk dẫn xuất, section và block canonical. Kiểm kỹ thuật dùng vector cache và hàm đếm token fixture. [Biên nhận](B2-VQA-REPLAY-RECEIPT.json)
+
+Thứ tự thực nghiệm là Flat B2, Graph B3 rồi thử encoder phù hợp với bài toán và tiếng Việt. Graph ghim cùng shortlist, mở một hop và giới hạn 12 mệnh đề. Hai nhánh giữ cùng split VQA, generator, prompt, decoding, tối đa 4 đoạn và 1.024 token evidence. Chấm Normalized EM và Token F1 theo cặp bằng [scorer A2](../scripts/score_vqa.py). Giữ answer refs ở evaluator. Lượt VQA đang chờ index canonical, ảnh validation được encode mới và runner v2 kèm renderer thật. [mKG-RAG](https://arxiv.org/abs/2508.05318) · [SigLIP2](https://arxiv.org/abs/2502.14786)
+
+[Core B2 v2](https://drive.google.com/file/d/1g-_kKndDZ8Qs6F68u5oUdojBGkRxwJ0R/view?usp=drivesdk) chứa module, scripts, config, schema, tests và validator đã kiểm. [Kho khôi phục ZIP](https://drive.google.com/drive/folders/1ecHKB6WIMEWyb1SvcpNYqfEUMEB3cia3) giữ các gói đầu vào theo quyền Drive hiện hành.
