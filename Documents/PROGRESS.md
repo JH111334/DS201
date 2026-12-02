@@ -27,3 +27,8 @@ Cập nhật ngày 15/10/2026 theo [quyết định](DECISIONS.md). Tiến độ
 09/11/2026 — [Nền tảng DS201](Foundation/README.md) có code, kiểm thử offline, hợp đồng dữ liệu và báo cáo. Phần downstream tiếp tục theo phân công nhóm.
 
 12/11/2026 — Chốt kiến trúc hai phần (Baseline Flat-Hybrid RRF và Full Development Top-K Graph Search mKG-RAG) kế thừa DS335 SemEval v2.2. Xuất bản báo cáo [DS201-Pipeline-Module-Architecture.pdf](../DS201-PIPELINE.pdf) và [PIPELINE-SPECIFICATION.md](Foundation/Module/PIPELINE-SPECIFICATION.md) tại thời điểm đó. Các liên kết trỏ đến bản chuẩn hiện hành. Đồng bộ main.
+
+
+## B2 Wiki40
+
+B2 đã qua kiểm dữ liệu, hợp đồng xếp hạng và replay CPU. Bàn giao ưu tiên index canonical và trace nạp evidence cho Flat RAG. [Trạng thái và cấu hình B2](B2-WIKI40.md) · [Biên nhận](B2-WIKI40-RECEIPT.json)
