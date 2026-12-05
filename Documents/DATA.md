@@ -2,6 +2,8 @@
 
 [Đề tài](../README.md#topic) dùng [Viet Cultural VQA](../data/DATA-CARD.md) tại revision đã pin. Payload có 28.520 file, gồm 28.505 ảnh; local checksum khớp nguồn. [25 ZIP shard](../data/BUNDLES.json) đã upload và [kiểm toàn bộ byte remote](../data/MIRROR-RECEIPT.json) ở cả hai repo, 0 mismatch.
 
+**Cập nhật protocol 19/11/2026.** Cả CS406 Flat VQA và DS201 Graph VQA dùng ảnh, câu hỏi, đáp án tham chiếu và các split gốc của VietCultureVQA. Wiki bổ sung làm nguồn truy xuất. Giai đoạn đầu dành nhãn gốc cho evaluator và giữ phần crawl ngoài supervision. Dùng [protocol đánh giá hiện hành](EXPERIMENTS.md) cho các lần chạy mới. Phần mô tả bên dưới ghi lại phân vai và trạng thái trước khi đổi protocol.
+
 | Thành phần | Vai trò | Cần review |
 |---|---|---|
 | Ảnh | Gallery truy xuất | Nguồn, quyền và near-duplicate thị giác |
