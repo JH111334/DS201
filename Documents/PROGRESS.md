@@ -1,36 +1,27 @@
-# Tiến độ chung
+# DS201 · Tiến độ thống nhất
 
-Cập nhật ngày 15/10/2026 theo [quyết định](DECISIONS.md). Tiến độ dưới đây chỉ ghi phần nhóm đã kiểm.
+DS201 nhận ảnh và câu hỏi tiếng Việt, tìm bằng chứng về đối tượng văn hóa trong Wiki40, rồi trả lời kèm nguồn hoặc từ chối khi thiếu căn cứ. Ảnh là tín hiệu truy xuất chính, đặc biệt với câu hỏi chung như “Đây là gì?”. B2 Flat RAG là baseline chính. B3 Graph RAG mở rộng bằng chứng từ cùng danh sách ứng viên. [Phạm vi](DECISIONS.md) · [Giao thức đánh giá](EXPERIMENTS.md) · [Kế hoạch chạy](CHOT-PIPELINE-VA-KE-HOACH-CHAY.md)
 
-| Việc | Trạng thái | Bước tiếp theo |
+| Hạng mục | Đã xác minh | Việc đang chờ |
 |---|---|---|
-| Đề tài; Basic RAG → mKG-RAG | DS201: retrieval + VQA | Khóa qrels và VQA gold riêng |
-| Payload | 28.520 file, 28.505 ảnh; local checksum khớp nguồn | Giữ provenance và license |
-| Mirror Git LFS | UPLOAD_VERIFIED; [25 ZIP shard](../data/BUNDLES.json), 12.924.980.008 byte/repo; full remote SHA-256/size khớp cả hai repo | Dùng [receipt](../data/MIRROR-RECEIPT.json) khi đối chiếu |
-| Dọn dữ liệu tạm | BLOCKED — chưa xóa; checkout chỉ giữ LFS pointers | Hoàn tất cleanup |
-| Trùng ảnh | 1.044 file trùng SHA-256; 27.461 checksum ảnh khác nhau | Group split theo SHA; near-duplicate thị giác NOT_RUN |
-| Nhóm ba người | JH111334, khanghl, choeee766 | Chia việc trong issue |
-| Nền tảng tiền xử lý | [Kiểm thử offline trên nhánh Khang](Foundation/README.md) | Review đầu ra trước tích hợp downstream |
-| Qrels / split retrieval | HOLD | Review query–gallery và leakage |
-| Baseline / development / benchmark | Chưa chạy; model/compute HOLD | Chốt dữ liệu và cách chấm |
+| A1 · Corpus và ảnh | Wiki40 có 40 bài, 1.133 section, 5.629 chunk canonical, 475 ảnh decode được và 496 occurrence. Gói bổ sung 1.381 bài đã đối chiếu 5.032/5.032 tệp. | Khóa gallery canonical và quyền ảnh cho phạm vi full. Đối chiếu theo ID nếu dùng bản clean thay bundle Wiki40 đang ghim. |
+| A2 · Viet Cultural VQA | Split gốc có 135.645 câu. Kiểm 60/60 query pilot và scorer trên 20.343 nhãn validation. Tách câu hỏi và split khỏi answer refs dùng để chấm. | Xử lý 455 nhóm SHA ảnh trùng xuyên split toàn tập và audit near-duplicate trước khi dùng split để fit hay benchmark full. Qrels retrieval vẫn `HOLD`. |
+| B0 Closed và B1 BM25 | Chấm lại 120/120 prediction đã có trên cùng 60 câu validation. EM của hai lượt là 0%. Token F1 lần lượt 15,98% và 10,74%. | Khóa checkpoint, prompt, decode và scorer cho lượt đối chứng tiếp theo. |
+| Embedding và B2 retrieval | Nhập cache thật, dựng và nạp lại index Wiki40. Replay tại K=5, 10, 15, 20 khớp byte với lượt trước. Index full đã dựng ở staging. | Canary encode từ pixel validation ngoài gallery bằng encoder khớp index. Phạm vi full cần quyết định xử lý 115 asset thiếu vector. |
+| B2 Flat và B3 Graph | Cùng shortlist đã qua kiểm tra đóng gói evidence. Trong 2 ca replay, Graph đổi bằng chứng ở 1 ca và dùng lại Flat ở 1 ca. Loader runner đã nhận cả hai gói evidence. | Gói graph clean và loader. Runner Stage 2 cần chạy với renderer/tokenizer thật và sinh dự đoán cho cả hai nhánh. |
+| Host và VQA đối chứng | Đã chốt thứ tự B2 Flat → B3 Graph → thử từng encoder. Chấm chung trên Viet Cultural VQA bằng Normalized EM và Token F1. | Nghiệm thu hai tầng online, sau đó so sánh theo cặp trên validation và khóa cấu hình trước test. Model/compute giữ `HOLD` tới khi qua các gate hiện hành. |
 
-[Data card](../data/DATA-CARD.md) giữ chi tiết. Kiểm checksum chứng minh byte khớp nguồn và hai remote; chưa chứng minh retrieval quality.
+## Đầu mối bàn giao
 
-14/10: CS406 chỉ truy xuất ảnh; DS201 truy xuất ảnh kết hợp VQA. Hai PDF root có Tiền xử lý/Modeling/Metrics, input/output. Cleanup retry vẫn bị automatic review chặn, 0 file xóa. VQA gold/scorer/model/compute HOLD.
+- **Đầu mối truy xuất** giữ kênh truy vấn, embedding, indexing, xếp hạng và hợp đồng `candidates.jsonl`. Việc kế tiếp là canary từ ảnh mới và đối chiếu với index Wiki40.
+- **Minh** giữ chunking, entity và graph offline. Đầu ra chờ review gồm export clean, diff ID, nguồn quote, quyết định giữ/loại cạnh và receipt chạy qua loader.
+- **Huỳnh Khang** giữ generator, Flat RAG và Graph RAG. Việc kế tiếp là ghim runner/renderer và xuất trace evidence cùng prediction từ hai nhánh.
 
+## Tài liệu và bằng chứng
 
-15/10 — PUBLISH-ISOLATION-005: overhaul tài liệu hoàn tất theo scope DS201; [PDF DS201](../DS201-PIPELINE.pdf) giữ nguyên byte và trình bày gốc. Repo chỉ giữ pipeline môn này; [CS406](https://github.com/JH111334/CS406) tách riêng. Thành viên và CONTRIBUTING đã chuyển đúng nơi, guidance ở COLLABORATION, root không chứa AGENTS. Không đổi LFS/license/mirror receipt hoặc trạng thái benchmark/HOLD. Đồng bộ origin/main theo chỉ thị người dùng; không có model/compute mới.
+- [Trạng thái từng luồng](PIPELINE-STATUS.md) ghi đầu vào, đầu ra, cấu hình đã kiểm và điều kiện nghiệm thu.
+- [Trạng thái embedding/index](B2-EMBEDDING-INDEX-STATUS.md) giữ số hàng, phạm vi sử dụng, lệnh tái lập và checksum.
+- [Kiểm chứng A1/A2](VERIFICATION-20261121.md) · [Kiểm đường hệ thống R2](VERIFICATION-STATUS-20261121-R2.md) · [Biên nhận pilot nguồn](https://github.com/JH111334/DS201/blob/c08c8d24b78c5184f06a1de5272139dbf636c289/Documents/PILOT-RECEIPT-20261121.json) · [Biên nhận Flat–Graph](B2-VQA-REPLAY-RECEIPT.json).
+- [Bản phát hành mã B2](https://github.com/JH111334/DS201-Temporal-Retrieval-Learning/commit/794c8fbf79cd17049a62c5723590721ad635ca75) chứa importer, index và CLI replay.
 
-
-15/10 — SHARED-LAYOUT-006: [README](../README.md) là điểm vào chung cho đề tài, tài liệu và thành viên; PDF DS201 trở lại root, nguyên byte. Notices chuyển vào Documents; Reference và khung triển khai tách đúng vai trò, chỉ dùng `.gitkeep`. Cấu trúc chưa là hệ thống chạy hoặc benchmark; toàn bộ gate dữ liệu/model/compute giữ nguyên.
-
-09/11/2026 — [Nền tảng DS201](Foundation/README.md) có code, kiểm thử offline, hợp đồng dữ liệu và báo cáo. Phần downstream tiếp tục theo phân công nhóm.
-
-12/11/2026 — Chốt kiến trúc hai phần (Baseline Flat-Hybrid RRF và Full Development Top-K Graph Search mKG-RAG) kế thừa DS335 SemEval v2.2. Xuất bản báo cáo [DS201-Pipeline-Module-Architecture.pdf](../DS201-PIPELINE.pdf) và [PIPELINE-SPECIFICATION.md](Foundation/Module/PIPELINE-SPECIFICATION.md) tại thời điểm đó. Các liên kết trỏ đến bản chuẩn hiện hành. Đồng bộ main.
-
-
-## B2 Wiki40
-
-B2 đã qua kiểm dữ liệu, hợp đồng xếp hạng và replay CPU. Bàn giao ưu tiên index canonical và trace nạp evidence cho Flat RAG. [Trạng thái và cấu hình B2](B2-WIKI40.md) · [Biên nhận](B2-WIKI40-RECEIPT.json)
-
-B2 Flat và B3 Graph đã qua replay trên cùng ứng viên. Đánh giá chính thức dùng cùng split VQA sau khi nhận runner và renderer. [Protocol và evidence](B2-WIKI40.md#đối-chứng-flat-và-graph) · [Biên nhận](B2-VQA-REPLAY-RECEIPT.json)
+[Data card và mirror](../data/DATA-CARD.md) · [Quy tắc làm việc chung](COLLABORATION.md) · [Tiến độ trước khi hợp nhất](https://github.com/JH111334/DS201/blob/c6fae6ca1e8a52a92131c45123d4d231495d5759/Documents/PROGRESS.md)
