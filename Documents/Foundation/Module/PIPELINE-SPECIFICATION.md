@@ -204,24 +204,24 @@ Gói bằng chứng `EvidencePacket` là hợp đồng giao tiếp dữ liệu b
 
 ---
 
-### MODULE 6: GIAO DIỆN NGƯỜI DÙNG & BỘ KIỂM THỬ TOÀN VẸN (`streamlit_app/` & `tests/`)
+### MODULE 6: GIAO DIỆN NGƯỜI DÙNG & BỘ KIỂM THỬ TOÀN VẸN (`SourceCode/app.py` & `tests/`)
 
-13. **`app.py` & `test_pipeline_integration.py` (Ứng Dụng Streamlit & Kiểm Thử)**
-    - **`app.py`:** Ứng dụng web tương tác xây dựng bằng Streamlit cho phép người dùng nhập câu hỏi, tải ảnh truy vấn, lựa chọn chế độ xử lý (Baseline Flat-Hybrid hoặc Full Dev Top-K Graph Search), trực quan hóa Top-K hình ảnh, đồ thị con tri thức văn hóa, hiển thị câu trả lời VQA và cung cấp nút tải xuống gói bằng chứng JSON.
-    - **`test_pipeline_integration.py`:** Bộ kiểm thử đơn vị và tích hợp tự động kiểm tra toàn vẹn luồng dữ liệu từ tiền xử lý, trích xuất vector, tìm kiếm RRF, duyệt đồ thị đến định dạng schema của Evidence Packet theo nguyên tắc fail-closed.
-    - **Đầu vào:** Tương tác của người dùng và các ca kiểm thử giả lập (mock fixtures).
-    - **Đầu ra:** Giao diện trực quan và báo cáo kiểm định chất lượng PASS/FAIL.
+13. **`SourceCode/app.py`, `tests/test_handoff.py`, `tests/test_app_offline.py` (Ứng Dụng Streamlit 3 Cột Ngoại Tuyến & Kiểm Thử)**
+    - **`app.py`:** Ứng dụng web Streamlit ngoại tuyến theo bố cục trình diễn 3 cột (`Query` · `Kết quả Top-K` · `Bảng chứng từ toàn vẹn`) cùng tab đối chứng số liệu Stage-1 (`Vi-WIT-M2KR`), Stage-2 (`CulturalPangea-7B` LoRA BF16) và xuất gói bằng chứng JSON.
+    - **`test_handoff.py` & `test_app_offline.py`:** Bộ kiểm thử đơn vị và tích hợp kiểm tra tiền xử lý, vector HSV/SigLIP, RRF, đồ thị `TopKGraphSearchEngine`, schema `EvidencePacket` và chế độ UI 3 cột ngoại tuyến theo nguyên tắc fail-closed.
+    - **Đầu vào:** Tương tác người dùng, ảnh/ma trận offline hoặc fixture mẫu `build_sample_pipeline()`.
+    - **Đầu ra:** Giao diện trực quan không phụ thuộc mạng và báo cáo kiểm định `PASS/FAIL`.
 
 ---
 
 ## PHẦN 5: XÁC ĐỊNH RANH GIỚI VÀ QUY CHẾ LÀM VIỆC CHUNG
 
 1. **Workspace Cá Nhân (`DS201-Temporal-Retrieval-Learning`):**
-   - Vị trí: `DS201-Temporal-Retrieval-Learning`
-   - Phạm vi: Sở hữu toàn bộ Living Knowledge Vault (`Documents/`), mã nguồn chi tiết, bộ kiểm thử, pipeline scripts, tầng tổng hợp `Documenting/` và các checkpoint thực nghiệm.
+   - Vị trí: Thư mục làm việc cá nhân `DS201-Temporal-Retrieval-Learning`
+   - Phạm vi: Sở hữu toàn bộ Living Knowledge Vault (`Documents/`), mã nguồn chi tiết, bộ kiểm thử, pipeline scripts và các checkpoint thực nghiệm.
    - Nguyên tắc: Không sao chép các tệp tạm, vault cá nhân hay thông tin bí mật sang kho lưu trữ nhóm.
 
 2. **Workspace Cộng Tác Nhóm (`Course-Collaboration/DS201`):**
-   - Vị trí: `DS201` (đồng bộ remote `https://github.com/JH111334/DS201`).
+   - Vị trí: Thư mục cộng tác nhóm `DS201` (đồng bộ remote `https://github.com/JH111334/DS201`).
    - Phạm vi: Chỉ chứa các tài liệu báo cáo kỹ thuật chính thức (PDF/DOCX), hồ sơ dữ liệu `DATA-CARD.md`, tiến độ `PROGRESS.md`, quyết định `DECISIONS.md`, sơ đồ `DS201-PIPELINE.pdf` và các khung thư mục đã quy ước.
    - Thẩm quyền: Thực hiện theo đúng `Documents/COLLABORATION.md` và `Documents/DECISIONS.md`.
