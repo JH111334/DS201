@@ -1,0 +1,30 @@
+{
+  "schema_version": "ds201-wiki1421-a96-handoff-validation-v1",
+  "role": "DEV_A96",
+  "queries": 96,
+  "k": 1,
+  "shared_code_cpu_replay": "FOUR_PACKETS_BYTE_IDENTICAL_TO_KAGGLE",
+  "packets_sha256": {
+    "B0.jsonl": "cc11b3a95cf59544fad45b2153bdd5759c526f23037a6a620a4b29cd060053d5",
+    "B1.jsonl": "2fee3182707a3d6e87b97fddb37f76b42dfad992d59838c978f355ffcb576467",
+    "B2.jsonl": "b35693040fed6cb879621a087a8120d7540fd42baa7617440ae8471736d33704",
+    "B3.jsonl": "d04260058b855810f29c8a838071117202db0d88193c02f18e6768687f3c3cad"
+  },
+  "source_manifest_sha256": "8ec54f4a42770d7b6ab5c47f482e52db38fa8f36fdbf5b438b81009e530f9db2",
+  "trace_sha256": "2cd53a3fca250ed7a2a36dd806e3b0ca3d875575fac945bb8523f7974bf19c1f",
+  "graph_evidence_queries": 95,
+  "graph_outside_h1_top20_queries": 74,
+  "graph_fallbacks": 1,
+  "report_sha256": "6417abea9412f6ba84f744dcf166f2b56153a0f9be71e9e87050cc5517b67d85",
+  "report_metrics_check": "12 cells and 4 paired rows matched",
+  "normalized_json": {
+    "native-readback.json": {
+      "original_sha256": "5948521cda5f3c8fe1c707541fbf7b99b6952c0cf50662b8d31a7cd876c6b2a6",
+      "shared_sha256": "47e1c65a791a034972bdb6e678c8dc4fba98b0ab8ef10f415f6c6e7285c79d00"
+    },
+    "paired-content-readback.json": {
+      "original_sha256": "d182185b032f0de4648c881c24eab39ce69716176a05f84e28b0b02d0c206e90",
+      "shared_sha256": "1536f4552c497be56a4cbcc7f842f65c6b2a55ace3eb5da421d18bd2b865eacf"
+    }
+  }
+}

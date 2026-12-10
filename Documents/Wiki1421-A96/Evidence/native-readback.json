@@ -1,0 +1,97 @@
+{
+  "schema_version": "ds201-native-a96-readback-v1",
+  "evidence_class": "NATIVE_DEV_A96_PAIRED_VQA",
+  "scope": "validation",
+  "review": {
+    "status": "VERIFIED_NATIVE_DEV_A96",
+    "queries": 96,
+    "generation_calls": 768,
+    "provider": "Kaggle",
+    "accelerator": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "stage2_scores_sha256": "42d7b03bbcd84543ff9094bc1fa86c94001cf5b3d0f19d2d0e91acc793f29c01",
+    "metrics": {
+      "A": {
+        "K0": {
+          "token_f1": 0.537688156872096,
+          "em": 0.14583333333333334
+        },
+        "K1": {
+          "token_f1": 0.41941438231378164,
+          "em": 0.0625
+        },
+        "K2": {
+          "token_f1": 0.4037617785380869,
+          "em": 0.0625
+        },
+        "K4": {
+          "token_f1": 0.40569971499160445,
+          "em": 0.07291666666666667
+        }
+      },
+      "STAGE2": {
+        "B0": {
+          "token_f1": 0.54250118364431,
+          "em": 0.14583333333333334
+        },
+        "B1": {
+          "token_f1": 0.41712364100221194,
+          "em": 0.0625
+        },
+        "B2": {
+          "token_f1": 0.3945144315688629,
+          "em": 0.03125
+        },
+        "B3": {
+          "token_f1": 0.4086198428474193,
+          "em": 0.0625
+        }
+      }
+    },
+    "gpu_runs_used": 2,
+    "h1_recomputed_on_resume": false,
+    "training_executed": false
+  },
+  "evaluation_contract": {
+    "a2_revision": "cc8be7959e9667e9802053bc7f50677f70ea5730",
+    "adapter_config_sha256": "1e45c99b97d91e5dd92f7a7220f6e21af1d050b1a04311cd244ed17da0974c4b",
+    "adapter_model_sha256": "869d994ebdbb9714faab687e955b72a6df7e5cd553db1bbe3fd5f787f3ff3193",
+    "answer_refs_sha256": "e17eebf23521ab19e9418ec679d7a55dc60b01dc1914f737ea0580c353eed392",
+    "backend_sha256": "f13781a49b530987b9d318335e86d2e17f42d964b37505281ad216041d6db3e4",
+    "queries_sha256": "2d90371b6126b667be4d0c0b7802b44e0ff2148432e801262fc578bf799e004f",
+    "runner_sha256": "e712055e99370887a1d2167ea2af49f7e28868ed0cad9b25173118c9a4b8d1f3",
+    "scorer_sha256": "63e79fabde6d6198e181273d4868739b072570a3980f0c1c0c98acd5f02fc558",
+    "splits_sha256": "9304bc47bff028268c65abf20a5c68a897b2ffcb0e5f200ee666c695e74d098f"
+  },
+  "identity": {
+    "baseline_pins_sha256": "6d1286c570e414f094b084dc14b5e16df6f226d9b88077ec9e49102da5c70ed5",
+    "index_identity_sha256": "bda3431a5b655e2d5f517182fb84a1f4547559eaf5602f9fc9202e25f7b50d6d",
+    "protocol_sha256": "6e70d90e44da40576826edfcd45900b4ee99172254c4fe79ed3b47679fbde92e",
+    "queries_sha256": "3e4f98ccb8982620a8a6dd860d3f2cc86c3896d84abc797c9fa275384578e2b0",
+    "roles_sha256": "67d9d2089e4eb8d0044d1acf0df5d7af4fdecac42284c8cb69d2a1b6642ea74d",
+    "runtime_sha256": "95226e3cdb2962b88a2b2d6e1aafefd884712830e5a6df74e138b2f8642a79a2",
+    "stage2_receipt_sha256": "770f27a999b8abf0933ff5c7db89e709bfc1468d01e8155f03a61820f0337a5e"
+  },
+  "sources": [
+    {
+      "path": "artifacts/vcvqa-kaggle-h1-a96-20261210/readback/e2e-v1/h1-dev-a96/run-status.json",
+      "size": 2750,
+      "sha256": "9e426baf8e1192d736a19ed6c9c3d2b3952019ed8a90d85d9a490c0843dc8eac"
+    },
+    {
+      "path": "artifacts/vcvqa-kaggle-h1-a96-20261210/readback/resume-v1/h1-dev-a96/run-status.json",
+      "size": 1293,
+      "sha256": "36a328a3ead9ee8a30383d84a9b0948bc555897e132ff59e9c35874b6c1e644c"
+    },
+    {
+      "path": "artifacts/vcvqa-kaggle-h1-a96-20261210/readback/resume-v1/h1-dev-a96/stage2/STAGE2/plan/plan.json",
+      "size": 33065,
+      "sha256": "77aa5721598f69a0857ec7859e4b101ae01f9cf97cb240ebd75d82b8183bef26"
+    },
+    {
+      "path": "artifacts/vcvqa-kaggle-h1-a96-20261210/readback/resume-v1/h1-dev-a96/stage2/STAGE2/scores.json",
+      "size": 112990,
+      "sha256": "42d7b03bbcd84543ff9094bc1fa86c94001cf5b3d0f19d2d0e91acc793f29c01"
+    }
+  ],
+  "decision": "KEEP_CLOSED_ANCHOR_STAGE2_DEV_ONLY"
+}

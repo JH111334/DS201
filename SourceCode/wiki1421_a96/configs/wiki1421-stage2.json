@@ -1,0 +1,46 @@
+{
+  "schema_version": "ds201-wiki1421-stage2-v1",
+  "release_status": "DEV_ONLY",
+  "graph_zip_sha256": "a340d14a7c4420da7a3930e260a25d39444950149585c19f80348eae3c1ec28e",
+  "graph_build_signature": "229794693ec08bd4a1d4092159672f8d7abba22004d8703a4a1c106d4547262a",
+  "encoder_revision": "e10d47f5691d0454a0fb5d13f46f2199b74cb436",
+  "model_id": "jinaai/jina-clip-v2",
+  "dimension": 1024,
+  "canonical_source": {
+    "drive_zip_id": "1OCMSGznow0LkbTeXjIeuzcii_ZsU-hOf",
+    "sections_sha256": "a4348d421d8ec3b09798436aee69aa85594e0bf0721e05344b2774c024650987",
+    "graph_units_sha256": "6dd31e33d188aac0932f7b1f88b35f7e030f64a64527daa32d2082d80afc395b"
+  },
+  "fusion": {"entity_image_weight": 0.7, "relation_image_weight": 0.3},
+  "ranking": {
+    "beta": 0.5,
+    "entity_rrf_k": 20,
+    "h1_rrf_k": 60,
+    "entity_min_cosine": 0.35,
+    "relation_min_cosine": 0.0,
+    "alias_margin": 0.03,
+    "doc_prior_weight": 0.05,
+    "max_units": 20,
+    "max_docs": 10,
+    "max_nodes": 15,
+    "max_relations": 10,
+    "legacy_entity_bonus": false
+  },
+  "passage_budgets": [0, 1, 2, 4],
+  "evidence_tokens": 1024,
+  "tuning_role": "DEV_A96",
+  "gate_role": "DEV_B64",
+  "confirmation_role": "DEV_CONFIRM96",
+  "tokenizer": {
+    "revision": "5df045f3d042a66ee07b340ea1ce8b50e96fa58f",
+    "transformers": "4.57.6",
+    "files": {
+      "config.json": "eefed31b999ef01b4a5861d9ebb35303013166cf4f654d9836e500b65d815fb6",
+      "added_tokens.json": "6a475432c61f8d6154d10d28c37671a36e5717daf3d15002a988968fee54a500",
+      "special_tokens_map.json": "f4f79e08d97f4d1c87f8d89264f525c8789da3b73b3bb55d1e12f692f41a7b1b",
+      "tokenizer_config.json": "b22566a5a31c085f6c4d4462edc352a65e394a052f434c0b64b34527eaeeed7c",
+      "tokenizer.json": "f7c9b2dba4a296b1aa76c16a34b8225c0c118978400d4bb66bff0902d702f5b8",
+      "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+    }
+  }
+}

@@ -18,7 +18,9 @@ Truy xuất bằng chứng cho câu hỏi về ảnh văn hóa Việt Nam, rồi
 2. **Development:** adaptation mKG-RAG sau baseline. Truy xuất document → tìm/mở rộng trên graph → cùng VQA model/prompt/decode để so sánh.
 3. **Đánh giá:** giữ cùng split, encoder và evidence budget; chi tiết ở [EXPERIMENTS](Documents/EXPERIMENTS.md).
 
-Pipeline là **thiết kế đề xuất, chưa đánh giá thực nghiệm**. Qrels/split/model/compute còn HOLD; nhãn VQA không tự là gold truy xuất. Không đưa đáp án validation/test vào index hoặc graph. VQA gold/scorer giữ HOLD; model/prompt/decode được cố định trước so sánh.
+Pipeline mô tả thiết kế và các phép đo theo từng phạm vi. Nhãn VQA dùng với scorer đã ghim và có vai trò riêng với qrels truy xuất. Giữ đáp án validation/test trong bộ chấm.
+
+Đối chứng Wiki1421 đã chạy trên 96 câu Dev với H1, Flat, Entity và Graph cùng CulturalPangea G1. [Kết quả Dev](Documents/Wiki1421-A96/RESULTS.md) · [Cách tái lập](Documents/Wiki1421-A96/RUNBOOK.md).
 
 Chỉ giữ PDF đúng môn, nguyên byte và trình bày đã chốt. Repo đồng hành [CS406](https://github.com/JH111334/CS406) tách riêng; dùng chung quyết định về dữ liệu/protocol khi phù hợp, không gộp output hoặc metric hai môn.
 
@@ -45,6 +47,7 @@ Báo cáo kỹ thuật nằm trong [Documents](Documents/). [Trạng thái kiể
 | [PROGRESS](Documents/PROGRESS.md) | Phần đã kiểm và bước tiếp theo |
 | [COLLABORATION](Documents/COLLABORATION.md) | Quy tắc làm việc chung và hướng dẫn agent |
 | [THIRD_PARTY_NOTICES](Documents/THIRD_PARTY_NOTICES.md) | Nguồn phương pháp, giấy phép và attribution |
+| [Wiki1421 Dev A96](Documents/Wiki1421-A96/RESULTS.md) | Kết quả Closed, Flat, Flat + Entity và Graph + Entity, biên nhận cùng kế hoạch chuẩn bị LoRA |
 
 [mKG-RAG v2](https://arxiv.org/abs/2508.05318v2) và [upstream đã pin](Documents/THIRD_PARTY_NOTICES.md) là căn cứ cho hướng development, chưa là reproduction/implementation hoặc metric của nhóm. Dữ liệu dùng [Viet Cultural VQA](data/DATA-CARD.md) tại revision đã pin; quyền từng ảnh, qrels và các giới hạn giữ theo data card.
 

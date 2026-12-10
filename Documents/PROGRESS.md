@@ -12,6 +12,7 @@ DS201 nhận ảnh và câu hỏi tiếng Việt, tìm bằng chứng về đố
 | Embedding và B2 retrieval | Nhập cache thật, dựng và nạp lại index Wiki40. Replay tại K=5, 10, 15, 20 khớp byte với lượt trước. Index full đã dựng ở staging. | Canary encode từ pixel validation ngoài gallery bằng encoder khớp index. Phạm vi full cần quyết định xử lý 115 asset thiếu vector. |
 | B2 Flat và B3 Graph | Cùng shortlist đã qua kiểm tra đóng gói evidence. Trong 2 ca replay, Graph đổi bằng chứng ở 1 ca và dùng lại Flat ở 1 ca. Loader runner đã nhận cả hai gói evidence. | Gói graph clean và loader. Runner Stage 2 cần chạy với renderer/tokenizer thật và sinh dự đoán cho cả hai nhánh. |
 | Host và VQA đối chứng | Đã chốt thứ tự B2 Flat → B3 Graph → thử từng encoder. Chấm chung trên Viet Cultural VQA bằng Normalized EM và Token F1. | Nghiệm thu hai tầng online, sau đó so sánh theo cặp trên validation và khóa cấu hình trước test. Model/compute giữ `HOLD` tới khi qua các gate hiện hành. |
+| Wiki1421 Dev A96 | H1, Entity, Graph và CulturalPangea G1 đã hoàn tất trên Dev. Closed 54,25%, Flat 41,71%, Flat + Entity 39,45% và Graph + Entity 40,86% Token F1. | Duyệt độ đủ của đoạn evidence và kiểm ngoài mẫu hiệu chỉnh trước khi mở continuation. [Kết quả và KTC](Wiki1421-A96/RESULTS.md). |
 
 ## Đầu mối bàn giao
 
@@ -24,7 +25,7 @@ DS201 nhận ảnh và câu hỏi tiếng Việt, tìm bằng chứng về đố
 - [Trạng thái từng luồng](PIPELINE-STATUS.md) ghi đầu vào, đầu ra, cấu hình đã kiểm và điều kiện nghiệm thu.
 - [Trạng thái embedding/index](B2-EMBEDDING-INDEX-STATUS.md) giữ số hàng, phạm vi sử dụng, lệnh tái lập và checksum.
 - [Kiểm chứng A1/A2](VERIFICATION-20261121.md) · [Kiểm đường hệ thống R2](VERIFICATION-STATUS-20261121-R2.md) · [Biên nhận pilot nguồn](https://github.com/JH111334/DS201/blob/c08c8d24b78c5184f06a1de5272139dbf636c289/Documents/PILOT-RECEIPT-20261121.json) · [Biên nhận Flat–Graph](B2-VQA-REPLAY-RECEIPT.json).
-- [Bản phát hành mã B2](https://github.com/JH111334/DS201-Temporal-Retrieval-Learning/commit/794c8fbf79cd17049a62c5723590721ad635ca75) chứa importer, index và CLI replay.
+- [Wiki1421 A96](Wiki1421-A96/RUNBOOK.md) dẫn tới gói mã H1, Entity và Graph, nguồn runtime và biên nhận VQA.
 
 [Data card và mirror](../data/DATA-CARD.md) · [Quy tắc làm việc chung](COLLABORATION.md) · [Tiến độ trước khi hợp nhất](https://github.com/JH111334/DS201/blob/c6fae6ca1e8a52a92131c45123d4d231495d5759/Documents/PROGRESS.md)
 

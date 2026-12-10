@@ -23,3 +23,5 @@ Cập nhật 14/10/2026: payload 28.520 file, gồm 28.505 ảnh, đóng 25 ZIP 
 09/11/2026 — FOUNDATION-KHANG-007: mở phạm vi bàn giao [module nền tảng và bộ kiểm thử](Foundation/README.md) trên nhánh `Khang`. Quyết định giới hạn ở phần tiền xử lý được giao. Các gate cho dữ liệu, model và compute tiếp tục áp dụng.
 
 12/11/2026 — PIPELINE-ARCHITECTURE-008: chốt kiến trúc hai phần (Baseline Flat-Hybrid RRF và Full Development Top-K Graph Search mKG-RAG) kế thừa DS335 SemEval v2.2. Xuất bản báo cáo [DS201-Pipeline-Module-Architecture.pdf](../DS201-PIPELINE.pdf) và [PIPELINE-SPECIFICATION.md](Foundation/Module/PIPELINE-SPECIFICATION.md) tại thời điểm đó. Các liên kết trỏ đến bản chuẩn hiện hành. Đồng bộ main.
+
+11/12/2026 — WIKI1421-DEV-A96: bàn giao phạm vi mã đã chạy H1, Entity, Graph và CulturalPangea trên Dev A96 theo yêu cầu chủ repo. Giữ pipeline hiện hữu của nhóm. Biên nhận và báo cáo nằm trong [Documents](Wiki1421-A96/RESULTS.md). B64, Confirm96 và continuation có cổng duyệt riêng.

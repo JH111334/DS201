@@ -1,0 +1,25 @@
+{
+  "id": "qh0205/ds201-wiki1421-a96-e2e",
+  "title": "DS201 Wiki1421 A96 E2E",
+  "code_file": "run.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "machine_shape": "NvidiaRtxPro6000",
+  "dataset_sources": [
+    "qh0205/ds201-h1-a96-20261210",
+    "qh0205/ds201-stage2-a96-code"
+  ],
+  "competition_sources": [
+    "generalist-gaming-agent"
+  ],
+  "kernel_sources": [
+    "qh0205/ds201-h1-a96-offline-assets",
+    "qh0205/ds201-wiki1421-offline-assets",
+    "qh0205/ds201-culturalpangea-offline-assets"
+  ],
+  "model_sources": []
+}
