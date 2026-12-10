@@ -15,7 +15,7 @@
   "graph_evidence_queries": 95,
   "graph_outside_h1_top20_queries": 74,
   "graph_fallbacks": 1,
-  "report_sha256": "6417abea9412f6ba84f744dcf166f2b56153a0f9be71e9e87050cc5517b67d85",
+  "report_sha256": "a3aea261a5a94ec29a05f0bb5df31fa5c77e58cf6240f06b4716b63db021d47b",
   "report_metrics_check": "12 cells and 4 paired rows matched",
   "normalized_json": {
     "native-readback.json": {

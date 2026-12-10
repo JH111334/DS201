@@ -24,6 +24,8 @@ Adapter G1 học trả lời từ ảnh và câu hỏi. Collator gốc chuyển 
 
 Entity và Graph đã qua kiểm tra ID, provenance, shortlist tài liệu, đường dẫn quote và đầu vào thực sự tới bộ sinh. Graph có evidence qua cạnh ở 95 câu. Câu còn lại quay về Flat + Entity khi thiếu cạnh một hop hợp lệ. Cạnh hợp lệ cho biết đoạn có nguồn và khớp thực thể hoặc quan hệ đã chọn. Giá trị hỗ trợ đáp án vẫn cần rà theo câu. Với cùng K=1, đoạn Graph trung bình dài hơn đoạn Flat 47,4 token, nên chênh lệch đo được phản ánh cả nội dung và độ dài đoạn. [Biên nhận replay](Evidence/replay-receipt.json).
 
+Graph lấy đoạn ngoài top-20 unit H1 ở 74 câu và giữ nguyên shortlist bài. Với câu nhận diện món ăn, Closed và Flat trả lời đúng “Cháo lòng”. Entity lấy bài Xúp vi cá mập và trả lời theo bài đó. Graph giữ bài Lòng lợn nhưng chọn đoạn về dồi, rồi trả lời “Dồi”. Ca này cho thấy scope đúng tới cấp bài vẫn có thể đưa một đoạn gây nhiễu. Trên 46 câu nhận diện theo heuristic, Closed đạt 63,00% Token F1 và Graph đạt 40,20%. Đây là lát cắt chẩn đoán. [Biên nhận tái lập](Evidence/handoff-validation.json) · [Nguồn đoạn về dồi](https://vi.wikipedia.org/w/index.php?oldid=74481068) · [Điểm theo lát cắt](Evidence/vqa-scores.json).
+
 ## Quyết định cho vòng kế tiếp
 
 Giữ Closed làm mốc. Khóa encoder, corpus, index, shortlist và scorer. Trước khi mở LoRA tiếp nối, duyệt các ca có evidence đủ hỗ trợ và các ca nhiễu rõ ràng. Đo G1 với evidence xác minh để phân biệt thiếu nguồn với dùng sai nguồn. Cổng hiệu chỉnh đã chọn Closed trên cả 96 câu của mẫu A96, nên cần kiểm cổng ở B64 trước khi dùng ngoài mẫu này. [Kế hoạch chuẩn bị LoRA](RAG-AWARE-PREPARATION.md) · [Huấn luyện với context liên quan và nhiễu](https://openreview.net/forum?id=ZS4m74kZpH).
