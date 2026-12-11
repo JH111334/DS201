@@ -1,0 +1,39 @@
+{
+  "status": "B64_G1_FIVE_ARMS_COMPLETE",
+  "phase": "complete",
+  "role": "DEV_B64",
+  "competition": "generalist-gaming-agent",
+  "training_executed": false,
+  "launcher_sha256": "b0f54cc411a1652f2ac4449f750753fa54240f765572faa3a28da350358289e8",
+  "started_at": "2026-12-11T04:55:05.609879+00:00",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "gpu_memory_mib": 97249,
+  "torch": "2.11.0+cu130",
+  "cuda": "13.0",
+  "input_manifest_sha256": "429fbe64cf007a8a4d3f5fd85567eea227e5933a751fd1817e6ddb47bb762c71",
+  "evidence_receipt_sha256": "c65acd63a4409069fb5d7ae8ce09a54aab283b4133f014674f5849d15c6c56c9",
+  "plan_sha256": "3ad02376f1289726023613eb6590f5134b3e080cf43f0a3b0b035c7d87a41a88",
+  "model_revision": {
+    "id": "neulab/CulturalPangea-7B",
+    "llava_revision": "bce12e479bc4dfee2b9c50c88137b01ff51bd483",
+    "revision": "5df045f3d042a66ee07b340ea1ce8b50e96fa58f",
+    "template": "qwen_1_5",
+    "vision": "openai/clip-vit-large-patch14-336",
+    "vision_revision": "ce19dc912ca5cd21c8a653c79e251e808ccabcd1"
+  },
+  "release_sha256": "dacc3b1a1e75e479707a5f9a3e49a52a6e7c81576ba3e590e83d5a0874ecd984",
+  "queries": 64,
+  "generation_calls": 320,
+  "prompt": "P1",
+  "k": 1,
+  "scores_sha256": "1ae90b7eb6df153390315f1b52824dde8988c8f48561b50e5ae659ea6d80215f",
+  "arm_receipts_sha256": {
+    "B0": "3040891650f3a632c1853269beca45b6ade8436032c72b55274742f0e33cb2b2",
+    "B1": "cc15b7051bac185de5b1b924981e83b692ca2b061d7abd012f63dc577cb68373",
+    "B2": "46199439e1627b6beaa93c0545918ea5373cd35d1418828338ebaabd5921c2b7",
+    "B3": "5d88ffe8722d12256e3db370c28501561d2c8f0eb3b9779f4b253e2844551366",
+    "B4": "38783cc1b5639c2ee327dfeb553027784caabdd24e689f80512befc36db265d0"
+  },
+  "runtime_sha256": "f1db893b6f8de33086ccdc2287a0e472318158173a485d0cd5531c8fcfb4e572",
+  "ended_at": "2026-12-11T04:58:17.086242+00:00"
+}

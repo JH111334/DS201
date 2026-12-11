@@ -1,0 +1,156 @@
+{
+  "status": "GV_CURATED_CPU_REPLAY_MATCHES_ACTIVE_GI_VISUAL_PROJECTION",
+  "evidence_class": "offline_merge_replay_and_existing_native_receipt_readback",
+  "checked_at_utc": "2026-12-11T04:04:22.985477+00:00",
+  "drive_gv_batch_folder_id": "1DVvWSr3M3hRtAVv_Pxe-u-3Ta9pwWrwp",
+  "drive_gi_inputs_zip_id": "1OCMSGznow0LkbTeXjIeuzcii_ZsU-hOf",
+  "drive_gi_outputs_zip_id": "1ajVlFMacEt1QIJWyiaUebKp6EJFcuUc9",
+  "canonical_gv_input_members": {
+    "document_images.jsonl": "ecb6133aef6478e4eed728f4ad908001f63e9b77d29f81c30bb51fa62f486cc5",
+    "documents.jsonl": "f3ad5a27cb3b363aee18def5b5db1949bf8febc6299f8530b86585195a49261d",
+    "image_assets.jsonl": "873e24af5bbee818d2d1eb86ccbc544a31882476c4f43488478315fac0263787"
+  },
+  "code_zip_sha256": "fba6c065b4eb115bb9f3718648cbd18e61a50a576a1cd9d45accc6021abb399b",
+  "compared_code_members": {
+    "NB1_EXTRACT_ENTITIES.ipynb": {
+      "zip_member_sha256": "8fe833a1d3b177911d948cb7c0231a6bcfac7e87ccc9e7e513323f84373c2962",
+      "drive_file_sha256": "8fe833a1d3b177911d948cb7c0231a6bcfac7e87ccc9e7e513323f84373c2962"
+    },
+    "NB2_EXTRACT_RELATIONS.ipynb": {
+      "zip_member_sha256": "2cc19a221f7b849b2c7fcea4a084aaf04cfac82f405bf74668d6653198a170b9",
+      "drive_file_sha256": "3b3090d69cc351c687cc370d8edf3db4bdb69bb50e2f452e40c1caefb0f88f19"
+    },
+    "step1_extract_image_entities_roi.py": {
+      "zip_member_sha256": "4d4ffdfa75dc4b899270d593fcc9493d4e669d3905950652f90aac3306b132c1",
+      "drive_file_sha256": "4d4ffdfa75dc4b899270d593fcc9493d4e669d3905950652f90aac3306b132c1"
+    },
+    "step2_extract_image_relations_sgg.py": {
+      "zip_member_sha256": "86d85891f1c8c730805239b460c8b37d2af44c0212593c606afd3551deb41180",
+      "drive_file_sha256": "86d85891f1c8c730805239b460c8b37d2af44c0212593c606afd3551deb41180"
+    }
+  },
+  "notebook_nb2_source_diff": "TARGET_BATCH differs: Drive part_3_of_4, curated zip pilot_50_stratified",
+  "parts": [
+    {
+      "zip_file": "gv_result_part_1_of_4.zip",
+      "zip_sha256": "7ccbb6fb1b690fc009392b464375dd28aaa509e45bd7689b44deacece081c3ef",
+      "pipeline_version": "mkgrag-vn-step2-vrel-v2.3",
+      "script_sha256": "86d85891f1c8c730805239b460c8b37d2af44c0212593c606afd3551deb41180",
+      "config_fingerprint": "16ce609a0e77816a",
+      "qwen_model_rev": "Qwen/Qwen2.5-VL-7B-Instruct@hf_main+bfloat16",
+      "siglip_model_rev": "google/siglip-base-patch16-224@7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed",
+      "gpu_name": "NVIDIA A100-SXM4-40GB",
+      "assets_in_part": 1093,
+      "rois_in_part": 3081,
+      "vrels_in_part_raw": 245
+    },
+    {
+      "zip_file": "gv_result_part_2_of_4.zip",
+      "zip_sha256": "86466c3ddab268fbc0657f534155aa533c30dd9d26731ae669544615ab48301a",
+      "pipeline_version": "mkgrag-vn-step2-vrel-v2.3",
+      "script_sha256": "86d85891f1c8c730805239b460c8b37d2af44c0212593c606afd3551deb41180",
+      "config_fingerprint": "16ce609a0e77816a",
+      "qwen_model_rev": "Qwen/Qwen2.5-VL-7B-Instruct@hf_main+bfloat16",
+      "siglip_model_rev": "google/siglip-base-patch16-224@7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed",
+      "gpu_name": "NVIDIA A100-SXM4-40GB",
+      "assets_in_part": 1092,
+      "rois_in_part": 3323,
+      "vrels_in_part_raw": 243
+    },
+    {
+      "zip_file": "gv_result_part_3_of_4.zip",
+      "zip_sha256": "632d211e84530b80b2f88c65218e0bf7b672d5144e1edb5b4d1807e1dbb5e920",
+      "pipeline_version": "mkgrag-vn-step2-vrel-v2.3",
+      "script_sha256": "86d85891f1c8c730805239b460c8b37d2af44c0212593c606afd3551deb41180",
+      "config_fingerprint": "16ce609a0e77816a",
+      "qwen_model_rev": "Qwen/Qwen2.5-VL-7B-Instruct@hf_main+bfloat16",
+      "siglip_model_rev": "google/siglip-base-patch16-224@7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed",
+      "gpu_name": "NVIDIA A100-SXM4-40GB",
+      "assets_in_part": 1092,
+      "rois_in_part": 3063,
+      "vrels_in_part_raw": 170
+    },
+    {
+      "zip_file": "gv_result_part_4_of_4.zip",
+      "zip_sha256": "914142a265b288f5e6b69057c0ffc9c0a66f4fae6380e9a99cb4a6e9c2cadbeb",
+      "pipeline_version": "mkgrag-vn-step2-vrel-v2.3",
+      "script_sha256": "86d85891f1c8c730805239b460c8b37d2af44c0212593c606afd3551deb41180",
+      "config_fingerprint": "16ce609a0e77816a",
+      "qwen_model_rev": "Qwen/Qwen2.5-VL-7B-Instruct@hf_main+bfloat16",
+      "siglip_model_rev": "google/siglip-base-patch16-224@7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed",
+      "gpu_name": "NVIDIA A100-SXM4-40GB",
+      "assets_in_part": 1092,
+      "rois_in_part": 2890,
+      "vrels_in_part_raw": 219
+    }
+  ],
+  "counts": {
+    "unique_assets_verified": 4369,
+    "usable_assets_total": 4367,
+    "unusable_assets_total": 2,
+    "sql_visual_objects_incl_full": 16726,
+    "fine_grained_rois_total": 12357,
+    "sql_visual_relations_clean": 482,
+    "occurrence_visual_objects_contract_verified": 19565,
+    "occurrence_visual_relations_contract_verified": 581,
+    "unique_occurrences_covered": 5049,
+    "occurrences_with_visual_relations": 326,
+    "sections_with_visual_relations": 266,
+    "docs_with_visual_relations": 184,
+    "unreferenced_canonical_assets": 115,
+    "relations_on_unreferenced_assets": 25
+  },
+  "curated_merge_receipt_matches_original_except_environment_fields": true,
+  "curation_audit_sha256": "af5768fd30c34763420dc549c6190b5e68dca317dcb5825d8882362f39432a43",
+  "gi_visual_projection_comparison": {
+    "visual_objects.jsonl": {
+      "rows": 19565,
+      "all_gi_fields_equal": true,
+      "replayed_sha256": "657227e7d9ac3335764d26b75882ef1aacf2b128722e83cca7d07debcd875c32",
+      "gi_sha256": "a7f7901a5434f65d35794e5346a38a4e40bbd1f84f8a6df9fd78fe63442b744c"
+    },
+    "visual_relations.jsonl": {
+      "rows": 581,
+      "all_gi_fields_equal": true,
+      "replayed_sha256": "02efe013e3260ac8318740c9a5c0fc5807dbfb3dacc614abd35ee8e040c34cca",
+      "gi_sha256": "b174161f0dc5d2f15649e678ed2bf10ffcef756081adc54d69abfc0eeaea6bef"
+    }
+  },
+  "siglip_row_maps_three_way_match": {
+    "siglip_roi_row_map.jsonl": "92f03b2c388dec8825a698b639516265e9b5fd3103a2570faca794046b28011b",
+    "siglip_vrel_row_map.jsonl": "db81e2a0e817b22c658e425fd993e3c6f32018a4b8b66c2b88881e330aab19ad"
+  },
+  "siglip_matrices_replayed": {
+    "siglip_roi_embeddings.npy": "6824ef48e72c4580d45cb9039fb81525a1f766b625f80fccb155fcbc76a87a1e",
+    "siglip_vrel_embeddings.npy": "74e441c229bc3b99afbb78ee90a58ad353f6fc92d14741e65b5d299cd0fddc31"
+  },
+  "gi_build_signature": "229794693ec08bd4a1d4092159672f8d7abba22004d8703a4a1c106d4547262a",
+  "gi_zip_sha256_drive_and_config_match": "a340d14a7c4420da7a3930e260a25d39444950149585c19f80348eae3c1ec28e",
+  "stage2_config_sha256": "3c7a231643c49ac9a99848030e472911e675d024560097b770c82daa2d1d93e2",
+  "native_a96_readback": {
+    "trace_sha256": "2cd53a3fca250ed7a2a36dd806e3b0ca3d875575fac945bb8523f7974bf19c1f",
+    "rankings_sha256": "4fc527039069c6e30e1944edc57762be951266b560dd54a1ee3f35bd09217736",
+    "paired_metrics_sha256": "d182185b032f0de4648c881c24eab39ce69716176a05f84e28b0b02d0c206e90",
+    "n": 96,
+    "verified_jointly_source_mapped_bridges": 7,
+    "queries_with_bridge_doc_in_shortlist": 33,
+    "queries_with_bridge_linked_text_relation_ranked": 1,
+    "queries_with_bridge_linked_text_relation_rendered": 0,
+    "b3_minus_b2_f1": {
+      "estimate": 0.01410541127855644,
+      "ci95": [
+        -0.039404837842736976,
+        0.06832764402961035
+      ],
+      "n": 96,
+      "image_groups": 96,
+      "replicates": 10000,
+      "seed": 42
+    }
+  },
+  "bounds": {
+    "fresh_visual_extraction": false,
+    "fresh_gi_model_execution": false,
+    "stage2_behavior_changed": false
+  }
+}

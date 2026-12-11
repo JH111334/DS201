@@ -1,5 +1,7 @@
 # Tái lập Wiki1421 A96
 
+A96 lưu lần đối chứng bốn nhánh. [Runbook B64](../Wiki1421-B64/RUNBOOK.md) dẫn tới gói mã và biên nhận hiện hành, gồm Graph có guard và bộ dựng G_v khóa revision.
+
 [Mã nguồn](../../SourceCode/wiki1421_a96/) giữ byte của các entry point và backend đã chạy. Hai tệp phụ được chỉnh khoảng trắng và đối chiếu cây cú pháp. [Manifest](../../SourceCode/wiki1421_a96/source-manifest.json) ghi SHA-256 từng tệp và cây staging. Các báo cáo [Entity](Bao-cao-Truy-van-Entity-Flat-RAG-DS201-v2.pdf) và [Graph Top-K](Bao-cao-Graph-TopK-Embedding-DS201-v2.pdf) mô tả phương pháp. [Bảng điểm](RESULTS.md) ghi kết quả native.
 
 ## Đầu vào đã ghim

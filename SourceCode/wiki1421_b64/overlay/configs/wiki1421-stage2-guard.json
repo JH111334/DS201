@@ -1,0 +1,7 @@
+{
+  "schema_version": "ds201-wiki1421-graph-selection-v1",
+  "policy": "stronger_scoped_anchor",
+  "k": 1,
+  "base_config_sha256": "3c7a231643c49ac9a99848030e472911e675d024560097b770c82daa2d1d93e2",
+  "gv_receipt_sha256": "31155a205c81ee6183c7bf896da0604844d8d365dacbf48a51deacd4d3a6fa1a"
+}

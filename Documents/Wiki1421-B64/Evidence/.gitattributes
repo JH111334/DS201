@@ -1,0 +1,2 @@
+*.json -text whitespace=cr-at-eol
+vqa/experiment-code-lineage.json -text !eol whitespace=cr-at-eol

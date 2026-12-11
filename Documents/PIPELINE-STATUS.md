@@ -1,5 +1,7 @@
 # DS201 · Trạng thái các luồng
 
+[Wiki1421 B64](Wiki1421-B64/RUNBOOK.md) là mục lục hiện hành cho mã, receipt và điểm Dev của Entity/Graph. [Báo cáo năm nhánh](Wiki1421-B64/RESULTS.md) dùng chung CulturalPangea G1. Số liệu full Test và pilot trong bảng dưới thuộc các lượt riêng.
+
 Phạm vi nghiệm thu đầu tiên là Wiki40. Luồng gồm ingest canonical, embedding và indexing offline, B2 truy xuất online, Flat/Graph RAG và chấm VQA. DS201 kế thừa cách tách shortlist, evidence và generator từ DS335/SemEval v2.2. [Tiến độ thống nhất](PROGRESS.md) · [Kế hoạch chạy](CHOT-PIPELINE-VA-KE-HOACH-CHAY.md) · [Đặc tả module](Foundation/Module/PIPELINE-SPECIFICATION.md)
 
 | Luồng | Đầu vào → đầu ra | Đã xác minh | Điều kiện nghiệm thu tiếp |

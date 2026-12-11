@@ -1,0 +1,34 @@
+{
+  "destination_url": "https://drive.google.com/drive/folders/1vyQJrJFB78NgfyaXnBmXuJDN_9gupEq_",
+  "files": [
+    {
+      "bytes": 63609,
+      "id": "1W3WyiNuby75FsQ4Q1pQY7dReG5pK30ix",
+      "name": "GV_v23_curated_code_handoff_pinned.zip",
+      "parent": "1vyQJrJFB78NgfyaXnBmXuJDN_9gupEq_",
+      "repo_source_directory": "SourceCode/wiki1421_b64/gv",
+      "sha256": "f1e74478cf3bebc565228025ed5e33e2b80078fefcc6a413cdaf85c5ede3650e",
+      "url": "https://drive.google.com/file/d/1W3WyiNuby75FsQ4Q1pQY7dReG5pK30ix/view?usp=drivesdk"
+    },
+    {
+      "bytes": 4134,
+      "id": "1QkIGIrjS3jw1WtusxKS9ukGww8HVCeNm",
+      "name": "wiki1421-gv-revisions.json",
+      "parent": "1vyQJrJFB78NgfyaXnBmXuJDN_9gupEq_",
+      "repo_path": "SourceCode/wiki1421_b64/gv/scripts/gv_visual_graph/wiki1421-gv-revisions.json",
+      "sha256": "af57ad350cf8ea0faeef9009dde7539aa4aa9bb5454a6215cd0b04c982a5ad9c",
+      "url": "https://drive.google.com/file/d/1QkIGIrjS3jw1WtusxKS9ukGww8HVCeNm/view?usp=drivesdk"
+    },
+    {
+      "bytes": 7713,
+      "id": "1caYClmK1s0aDzyigDZQKo2ONLv44YapV",
+      "name": "GV-v23-revision-verification.json",
+      "parent": "1vyQJrJFB78NgfyaXnBmXuJDN_9gupEq_",
+      "repo_path": "Documents/Wiki1421-B64/Evidence/gv/revision-verification.json",
+      "sha256": "b73a3dd2dbc9671423f63d10dc5f5ce3c8b72991ef6527429e6478c85386aaaa",
+      "url": "https://drive.google.com/file/d/1caYClmK1s0aDzyigDZQKo2ONLv44YapV/view?usp=drivesdk"
+    }
+  ],
+  "parent_url": "https://drive.google.com/drive/folders/1acIRA-_qe3Cc3dnv4EMT_sw4M4ZMQg27",
+  "status": "SHA256_AND_PARENT_VERIFIED"
+}

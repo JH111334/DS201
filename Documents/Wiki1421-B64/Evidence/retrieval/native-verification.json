@@ -1,0 +1,81 @@
+{
+  "status": "B64_NATIVE_H1_CACHE_AND_CPU_ENTITY_GRAPH_PACKET_REPLAY_VERIFIED",
+  "scope": "QUERY_TO_RENDERED_EVIDENCE",
+  "kaggle_version_url": "https://www.kaggle.com/code/qh0205/ds201-h1-and-cache-b64-rtx6000/1",
+  "role": "DEV_B64",
+  "queries": 64,
+  "k": 1,
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "competition": "generalist-gaming-agent",
+  "started_at": "2026-12-11T04:42:19.976425+00:00",
+  "ended_at": "2026-12-11T04:43:59.887262+00:00",
+  "h1_runtime_seconds": 50.876125416000036,
+  "frozen_index_identity": {
+    "corpus_sha256": "f34fa1f1faad20a977ccec229483a4209b79d38ea91944abecf0f36d6d52d422",
+    "index_sha256": "22b7e599ab3610297098bc3657531bfbbe52018ac68d2b1ac67d803c03241b1b",
+    "row_map_sha256": "29b827781917e173dd158f2bdde760a54c3b9317580b310c494d30e3de481abc",
+    "filter_sha256": "a31cc5fe54fc2629610dc8398bc89ff16d80fe2928c3de6933074aec50c8d240",
+    "encoder_revision": "e10d47f5691d0454a0fb5d13f46f2199b74cb436"
+  },
+  "frozen_graph_zip_sha256": "a340d14a7c4420da7a3930e260a25d39444950149585c19f80348eae3c1ec28e",
+  "encoder_weight_sha256": "eff4c0a13ab4de71a9927a56968fef44e626920ff935e503f1bd3e6ec797062d",
+  "cache_shape_per_modality": [
+    64,
+    1024
+  ],
+  "code_sha256": {
+    "scripts/run_wiki1421_stage2.py": "174c6292d335dc6807c9969b2ec438e528f3fb51e265efb3f14c9cd82ea65f97",
+    "scripts/wiki1421_stage2_io.py": "1ff589745f80f878713251856c5418b123119c0c85bac060c436aef3f3165ca5",
+    "src/ds201_temporal_learning/evidence/wiki1421_packets.py": "76894d269b655860d0fb685f9af469354defafb02fabb855f391715be6363e26",
+    "src/ds201_temporal_learning/evidence/wiki1421_graph_evidence.py": "754b1314de5a2d29a109651f580391d93b7cb786054065c0bbf2268a75f20e3e",
+    "src/ds201_temporal_learning/graph/wiki1421_bundle.py": "271d78756ffa9a717635af2c733210220974b8658751d2bd42b6126259a9f26d",
+    "src/ds201_temporal_learning/graph/wiki1421_retrieval.py": "5fedad4701d88d5d2f5d6ce50ebdca8ea9eb92314a0790d1d63f68370ada04be"
+  },
+  "sha256": {
+    "readback-v1/ds201-h1-and-cache-b64-rtx6000.log": "99ffe110818a98b8f820022d6721ec42708f1ff0fb2a57dcd579c9740392dbce",
+    "readback-v1/h1-b64/run-status.json": "2937c60d42c252e1a70ae2a194a662a04189acf3cc2ae078ef1bc47dae86d320",
+    "readback-v1/h1-b64/preflight/receipt.json": "341c03367f7786a2446b6a00bbde3f32470f9b7d96da900d2c75f88512fbd1b2",
+    "readback-v1/h1-b64/DEV_B64/receipt.json": "1e3f774c1e3c7da82ab6e5ce072270f802d83a145206f67d32f80729e684a647",
+    "readback-v1/h1-b64/components/receipt.json": "f830ef1f50c5a17c9f4b575050841b2c186f82b652ecebe48389d0e3ed413527",
+    "guarded-b64/receipt.json": "a2ba2cbdb7a73dadf7eb3532725ab1e3dbf5b81fb33b2d335702168903e4e0f8",
+    "legacy-b64/receipt.json": "cbfe4c9eeb466bfeef2f64c4e9f8fdde9e6126d648d59d86c134b782882242df",
+    "parity-a96/receipt.json": "47a94bc49982073ae431829670353cd59b2ca6a8b28e23693fb49e3883449191",
+    "code-ratchet.json": "bec6dd11d64f464b922a2053a8447a8c41c76d57d9779e1ea982c3393945de88"
+  },
+  "b64_route_stats": {
+    "legacy": {
+      "evidence_tokens_mean": {
+        "B0": 0,
+        "B1": 191.03125,
+        "B2": 186.1875,
+        "B3": 180.75
+      },
+      "graph_selected": 63,
+      "graph_outside_h1_top20": 50,
+      "flat_entity_changed_flat": 40
+    },
+    "guarded": {
+      "evidence_tokens_mean": {
+        "B0": 0,
+        "B1": 191.03125,
+        "B2": 186.1875,
+        "B3": 198.375
+      },
+      "graph_selected": 7,
+      "graph_outside_h1_top20": 3,
+      "flat_entity_changed_flat": 40
+    }
+  },
+  "b64_graph_guard_changed": 56,
+  "b64_guard_decisions": {
+    "NO_SCOPED_GRAPH_ANCHOR": 44,
+    "FLAT_ANCHOR_AT_LEAST_AS_STRONG": 12,
+    "STRONGER_SCOPED_GRAPH_ANCHOR": 7,
+    "NO_GRAPH_PASSAGE_FITS": 1
+  },
+  "b64_b0_b1_b2_parity": true,
+  "a96_all_guard_packets_byte_parity": true,
+  "guard_option_retained": true,
+  "generated_b64_answers": false,
+  "trained_lora": false
+}

@@ -1,0 +1,25 @@
+{
+  "status": "RUN_COMPLETE",
+  "scope": "H1_NATIVE_QUERY_ONLY",
+  "role": "DEV_B64",
+  "queries": 64,
+  "runtime_seconds": 50.876125416000036,
+  "cohorts_sha256": "67d9d2089e4eb8d0044d1acf0df5d7af4fdecac42284c8cb69d2a1b6642ea74d",
+  "source_receipt_sha256": "c0a4a597f406f402b75d30c1614881f6b2ce6d0c93cb5234d700ab1dd820bca1",
+  "index_identity": {
+    "corpus_sha256": "f34fa1f1faad20a977ccec229483a4209b79d38ea91944abecf0f36d6d52d422",
+    "index_sha256": "22b7e599ab3610297098bc3657531bfbbe52018ac68d2b1ac67d803c03241b1b",
+    "row_map_sha256": "29b827781917e173dd158f2bdde760a54c3b9317580b310c494d30e3de481abc",
+    "filter_sha256": "a31cc5fe54fc2629610dc8398bc89ff16d80fe2928c3de6933074aec50c8d240",
+    "encoder_revision": "e10d47f5691d0454a0fb5d13f46f2199b74cb436"
+  },
+  "index_provenance": "RECONSTRUCTED_D2",
+  "index_review_sha256": "0d89a482749cb5f8bcc971196e58de054d31122669fcf86f3902b14463f70964",
+  "artifacts_sha256": {
+    "queries.jsonl": "b34c74c76da22d1f8468cfadf698a545aae4033833b2f245316a74d258c753b0",
+    "query_vectors.npy": "cb45befcd604fe899c72a49d490b9ce2c53200aa60325b34177a1b3ee8509e6b",
+    "rankings.jsonl": "35a305a8c48954d10aedf518252095900c6aa7409d449beb84e2c884291099c2",
+    "components.jsonl": "1d8ff061246c0209d67e7c8fc55f401684e484a209fa2dbbf9f5f6f73566f223",
+    "evidence.jsonl": "9bc490dd422561bea8cde3a103649101cd28288face8e52965c51d7fb2851d52"
+  }
+}

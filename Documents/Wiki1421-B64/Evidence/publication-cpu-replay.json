@@ -1,0 +1,73 @@
+{
+  "code_manifest_sha256": "e02a5d8bbee7451a03eeaa0756e9197f9301e6c9c0203df210d30bbe7b9ca20b",
+  "cpu_replay": {
+    "guarded": {
+      "historical_trace_sha256": "146e9d9965578466d69f0695f0da5dda33eeab8fb39744731efb994d15fa4acb",
+      "other_receipt_fields_equal": true,
+      "packet_shas_match": {
+        "B0.jsonl": "2ff451428fb94232e632e45030c76f0baf8ba7a0e02b5cc9da1d0313776039cc",
+        "B1.jsonl": "a709640b463becd959f3d093f2a2dd58e04244cca7205c9c6ffaabdb5448b14b",
+        "B2.jsonl": "e7217a96c1e886249238a51e5b875ab2b26cd866f05b6e8b14ca743c9f7feae2",
+        "B3.jsonl": "12a9fa051a10bb26d7659c76f4a4c1180945b924c839cfe9e61bbebcbd133d09"
+      },
+      "replayed_trace_sha256": "ab2a69691e018cd0bc562d7dba14dc15381b2031570c62bdb89f01a9dd3f8b4f",
+      "traces": {
+        "changed_fields": [
+          "ranking_ms",
+          "total_ms",
+          "seeds[].cosine",
+          "seeds[].rank"
+        ],
+        "first_reordered_rank": 101,
+        "max_seed_cosine_abs_delta": 2.980232238769531e-07,
+        "rows": 64,
+        "rows_with_seed_score_or_order_differences": 43,
+        "seed_membership_equal": true,
+        "seed_rank_changes": 8,
+        "selected_provenance_equal": true
+      }
+    },
+    "legacy": {
+      "historical_trace_sha256": "f1a461967fe44a4072eca6a108ff825e3d4f84299ad5510c87527b84417e320c",
+      "other_receipt_fields_equal": true,
+      "packet_shas_match": {
+        "B0.jsonl": "2ff451428fb94232e632e45030c76f0baf8ba7a0e02b5cc9da1d0313776039cc",
+        "B1.jsonl": "a709640b463becd959f3d093f2a2dd58e04244cca7205c9c6ffaabdb5448b14b",
+        "B2.jsonl": "e7217a96c1e886249238a51e5b875ab2b26cd866f05b6e8b14ca743c9f7feae2",
+        "B3.jsonl": "c3e91f25dd403fb64339c10222cf079ce2083d05d53e984396222b301c5b3514"
+      },
+      "replayed_trace_sha256": "d603a42cbbcd3b965669ad109128b7797163e0ff032cff4f0ac3c595f58daf93",
+      "traces": {
+        "changed_fields": [
+          "ranking_ms",
+          "total_ms",
+          "seeds[].cosine",
+          "seeds[].rank"
+        ],
+        "first_reordered_rank": 101,
+        "max_seed_cosine_abs_delta": 2.980232238769531e-07,
+        "rows": 64,
+        "rows_with_seed_score_or_order_differences": 43,
+        "seed_membership_equal": true,
+        "seed_rank_changes": 8,
+        "selected_provenance_equal": true
+      }
+    }
+  },
+  "frozen_graph_zip_sha256": "a340d14a7c4420da7a3930e260a25d39444950149585c19f80348eae3c1ec28e",
+  "frozen_index_identity": {
+    "corpus_sha256": "f34fa1f1faad20a977ccec229483a4209b79d38ea91944abecf0f36d6d52d422",
+    "encoder_revision": "e10d47f5691d0454a0fb5d13f46f2199b74cb436",
+    "filter_sha256": "a31cc5fe54fc2629610dc8398bc89ff16d80fe2928c3de6933074aec50c8d240",
+    "index_sha256": "22b7e599ab3610297098bc3657531bfbbe52018ac68d2b1ac67d803c03241b1b",
+    "row_map_sha256": "29b827781917e173dd158f2bdde760a54c3b9317580b310c494d30e3de481abc"
+  },
+  "gpu_executed": false,
+  "native_receipt_sha256": "8cb8375bc6f5d5ce3303a98fcccd95ca14d3276f5c487754fa33934014ac936b",
+  "role": "DEV_B64",
+  "score_cells_checked": 15,
+  "status": "B64_SHARED_SOURCE_CPU_PACKETS_VERIFIED",
+  "training_executed": false,
+  "unit_tests_assembled_b64": 43,
+  "unit_tests_team_root": 20
+}

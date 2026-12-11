@@ -1,0 +1,48 @@
+{
+  "a2": {
+    "cohorts.json": "67d9d2089e4eb8d0044d1acf0df5d7af4fdecac42284c8cb69d2a1b6642ea74d",
+    "queries.jsonl": "2d90371b6126b667be4d0c0b7802b44e0ff2148432e801262fc578bf799e004f",
+    "splits.json": "9304bc47bff028268c65abf20a5c68a897b2ffcb0e5f200ee666c695e74d098f"
+  },
+  "generator_mount": {
+    "base-inventory.json": "3f9f90b79d2c5998737c1beb4efd0eeb88393982cc3f8b289188ec4383b01378",
+    "stage-receipt.json": "f7fa213fcf1cfc434f0eecd95e464434eb0fe3484ab55f204ee41be79a519a01",
+    "vision-inventory.json": "730fc5677ce7438c9bc8f33dcf82760000b714ac3b1b4a7494bfe3da7b1443c6"
+  },
+  "graph_mount": {
+    "stage-receipt.json": "821d4d2ee7111f135d53de62665ffc02dc18f963bd316d42eb3bf3957fbe1bc0"
+  },
+  "members": {
+    "a96-runtime.json": "95226e3cdb2962b88a2b2d6e1aafefd884712830e5a6df74e138b2f8642a79a2",
+    "code/scripts/run_pangea_rag_experiments.py": "d2c4501203fbed1c9921a1652f5d3c4f66bd8b1969ba700a8e5a6487386da310",
+    "code/scripts/run_pangea_rag_inference.py": "a114b59e2b77a5f93cee075a255913f1fcd50f5f7c108da2d296b3b810e3582e",
+    "code/src/ds201_temporal_learning/vqa/a2_experiment_scores.py": "88da29cfea06c3ce1c1ff70164d1a1e58d1f95e45820215027e9159fe7e96578",
+    "code/src/ds201_temporal_learning/vqa/experiments.py": "03e2181b1488dd3915142551a57de5b5e70dfa946565fe0af817538bcf8110bb",
+    "guarded/B0.jsonl": "2ff451428fb94232e632e45030c76f0baf8ba7a0e02b5cc9da1d0313776039cc",
+    "guarded/B1.jsonl": "a709640b463becd959f3d093f2a2dd58e04244cca7205c9c6ffaabdb5448b14b",
+    "guarded/B2.jsonl": "e7217a96c1e886249238a51e5b875ab2b26cd866f05b6e8b14ca743c9f7feae2",
+    "guarded/B3.jsonl": "12a9fa051a10bb26d7659c76f4a4c1180945b924c839cfe9e61bbebcbd133d09",
+    "guarded/receipt.json": "a2ba2cbdb7a73dadf7eb3532725ab1e3dbf5b81fb33b2d335702168903e4e0f8",
+    "legacy/B0.jsonl": "2ff451428fb94232e632e45030c76f0baf8ba7a0e02b5cc9da1d0313776039cc",
+    "legacy/B1.jsonl": "a709640b463becd959f3d093f2a2dd58e04244cca7205c9c6ffaabdb5448b14b",
+    "legacy/B2.jsonl": "e7217a96c1e886249238a51e5b875ab2b26cd866f05b6e8b14ca743c9f7feae2",
+    "legacy/B3.jsonl": "c3e91f25dd403fb64339c10222cf079ce2083d05d53e984396222b301c5b3514",
+    "legacy/receipt.json": "cbfe4c9eeb466bfeef2f64c4e9f8fdde9e6126d648d59d86c134b782882242df",
+    "verification.json": "c65acd63a4409069fb5d7ae8ce09a54aab283b4133f014674f5849d15c6c56c9"
+  },
+  "native_h1": {
+    "DEV_B64/evidence.jsonl": "9bc490dd422561bea8cde3a103649101cd28288face8e52965c51d7fb2851d52",
+    "DEV_B64/rankings.jsonl": "35a305a8c48954d10aedf518252095900c6aa7409d449beb84e2c884291099c2",
+    "DEV_B64/receipt.json": "1e3f774c1e3c7da82ab6e5ce072270f802d83a145206f67d32f80729e684a647",
+    "components/receipt.json": "f830ef1f50c5a17c9f4b575050841b2c186f82b652ecebe48389d0e3ed413527",
+    "run-status.json": "2937c60d42c252e1a70ae2a194a662a04189acf3cc2ae078ef1bc47dae86d320"
+  },
+  "plan_packet_shas": {
+    "B0": "2ff451428fb94232e632e45030c76f0baf8ba7a0e02b5cc9da1d0313776039cc",
+    "B1": "a709640b463becd959f3d093f2a2dd58e04244cca7205c9c6ffaabdb5448b14b",
+    "B2": "e7217a96c1e886249238a51e5b875ab2b26cd866f05b6e8b14ca743c9f7feae2",
+    "B3": "c3e91f25dd403fb64339c10222cf079ce2083d05d53e984396222b301c5b3514",
+    "B4": "12a9fa051a10bb26d7659c76f4a4c1180945b924c839cfe9e61bbebcbd133d09"
+  },
+  "schema_version": "ds201-stage2-b64-vqa-input-v1"
+}

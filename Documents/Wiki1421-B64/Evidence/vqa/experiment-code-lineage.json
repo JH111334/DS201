@@ -1,0 +1,22 @@
+{
+  "status": "RUN_SCOPED_CODE_OVERLAY",
+  "input_bundle_sha256": "075968478b9eac81ed7b425166a948b9cdf2c9f2a0ad46269a51f36824304f99",
+  "files": {
+    "scripts/run_pangea_rag_experiments.py": {
+      "workspace_sha256": "5797e2952261dd37df9aaad784d0459c9317f9868f46e8f31ef58be9a98e6891",
+      "experiment_sha256": "d2c4501203fbed1c9921a1652f5d3c4f66bd8b1969ba700a8e5a6487386da310"
+    },
+    "scripts/run_pangea_rag_inference.py": {
+      "workspace_sha256": "233dc00a3b24af754d4e31d74791882a6250dca2eaa7b063a4971fd8885818c4",
+      "experiment_sha256": "a114b59e2b77a5f93cee075a255913f1fcd50f5f7c108da2d296b3b810e3582e"
+    },
+    "src/ds201_temporal_learning/vqa/a2_experiment_scores.py": {
+      "workspace_sha256": "0c699486688a02c00e3db6b98f37c50977ac163f3f4dfcc32b9348f4235353cb",
+      "experiment_sha256": "88da29cfea06c3ce1c1ff70164d1a1e58d1f95e45820215027e9159fe7e96578"
+    },
+    "src/ds201_temporal_learning/vqa/experiments.py": {
+      "workspace_sha256": "fa8e04db328d51a0cb4fedd2c9d7677944c5693a6023fec06fbd4eea1f293b8e",
+      "experiment_sha256": "03e2181b1488dd3915142551a57de5b5e70dfa946565fe0af817538bcf8110bb"
+    }
+  }
+}

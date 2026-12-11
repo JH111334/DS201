@@ -1,0 +1,21 @@
+{
+  "status": "INPUTS_CHECKED_NO_GPU",
+  "scope": "H1_NATIVE_QUERY_ONLY",
+  "role": "DEV_B64",
+  "queries": 64,
+  "runtime_seconds": null,
+  "cohorts_sha256": "67d9d2089e4eb8d0044d1acf0df5d7af4fdecac42284c8cb69d2a1b6642ea74d",
+  "source_receipt_sha256": "110ffd0320873458b1b5b27ca92f9ff832f19f8f3a5a1aa82df0193158c26b59",
+  "index_identity": {
+    "corpus_sha256": "f34fa1f1faad20a977ccec229483a4209b79d38ea91944abecf0f36d6d52d422",
+    "index_sha256": "22b7e599ab3610297098bc3657531bfbbe52018ac68d2b1ac67d803c03241b1b",
+    "row_map_sha256": "29b827781917e173dd158f2bdde760a54c3b9317580b310c494d30e3de481abc",
+    "filter_sha256": "a31cc5fe54fc2629610dc8398bc89ff16d80fe2928c3de6933074aec50c8d240",
+    "encoder_revision": "e10d47f5691d0454a0fb5d13f46f2199b74cb436"
+  },
+  "index_provenance": "RECONSTRUCTED_D2",
+  "index_review_sha256": null,
+  "artifacts_sha256": {
+    "queries.jsonl": "b34c74c76da22d1f8468cfadf698a545aae4033833b2f245316a74d258c753b0"
+  }
+}

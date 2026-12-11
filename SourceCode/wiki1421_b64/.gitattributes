@@ -1,0 +1,6 @@
+*.py -text whitespace=cr-at-eol
+*.json -text whitespace=cr-at-eol
+kaggle/**/*.py -text !eol whitespace=cr-at-eol
+kaggle/**/*.json -text !eol whitespace=cr-at-eol
+gv/README_GV_V23.md -text !eol whitespace=cr-at-eol
+gv/SourceCode/contracts.py -text !eol whitespace=cr-at-eol

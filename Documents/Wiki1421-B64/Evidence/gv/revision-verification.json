@@ -1,0 +1,155 @@
+{
+  "schema_version": "gv-revision-verification-v1",
+  "status": "LOCKED_LEGACY_OUTPUT_VERIFIED",
+  "branch_id": "SINGLE_MAIN",
+  "evidence_class": "HUB_METADATA_AND_CPU_ARCHIVE_REPLAY",
+  "drive_source": "https://drive.google.com/drive/folders/1DVvWSr3M3hRtAVv_Pxe-u-3Ta9pwWrwp",
+  "partner_revision_attestation": {
+    "basis": "user_provided_partner_revision_urls",
+    "receipt_records_full_revision": false,
+    "historical_loaded_weight_bytes_verified": false
+  },
+  "model_revision_manifest": {
+    "path": "configs/wiki1421-gv-revisions.json",
+    "size": 4134,
+    "sha256": "af57ad350cf8ea0faeef9009dde7539aa4aa9bb5454a6215cd0b04c982a5ad9c"
+  },
+  "models": {
+    "dino": {
+      "repo_id": "IDEA-Research/grounding-dino-base",
+      "revision": "12bdfa3120f3e7ec7b434d90674b3396eccf88eb",
+      "url": "https://huggingface.co/IDEA-Research/grounding-dino-base/tree/12bdfa3120f3e7ec7b434d90674b3396eccf88eb",
+      "license": "apache-2.0",
+      "observed_main_revision": "12bdfa3120f3e7ec7b434d90674b3396eccf88eb",
+      "metadata_matches_main": true,
+      "revision_committed_at": "2024-05-12T09:03:22.000Z"
+    },
+    "qwen": {
+      "repo_id": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "revision": "cc594898137f460bfe9f0759e9844b3ce807cfb5",
+      "url": "https://huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct/tree/cc594898137f460bfe9f0759e9844b3ce807cfb5",
+      "license": "apache-2.0",
+      "observed_main_revision": "cc594898137f460bfe9f0759e9844b3ce807cfb5",
+      "metadata_matches_main": true,
+      "revision_committed_at": "2025-04-06T16:23:01.000Z"
+    }
+  },
+  "producer_bundle": {
+    "path": "GV_v23_curated_code_handoff_pinned.zip",
+    "size": 63609,
+    "sha256": "f1e74478cf3bebc565228025ed5e33e2b80078fefcc6a413cdaf85c5ede3650e"
+  },
+  "legacy_producer_bundle": {
+    "path": "GV_v23_curated_code_handoff.zip",
+    "size": 60497,
+    "sha256": "fba6c065b4eb115bb9f3718648cbd18e61a50a576a1cd9d45accc6021abb399b"
+  },
+  "original_parts": [
+    {
+      "part": 1,
+      "part_archive_sha256": "7ccbb6fb1b690fc009392b464375dd28aaa509e45bd7689b44deacece081c3ef",
+      "step1_receipt_sha256": "f8a80d1c62c03c8010e6824958a3a0db08f8edc03185c00d7628acf487605812",
+      "step2_receipt_sha256": "94a212128b785534bd23d171409dfffc6925a87784706b2a7410ea88f892eb98",
+      "dino_reported": "IDEA-Research/grounding-dino-base@hf_main",
+      "qwen_reported": "Qwen/Qwen2.5-VL-7B-Instruct@hf_main+bfloat16",
+      "siglip_reported": "google/siglip-base-patch16-224@7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed"
+    },
+    {
+      "part": 2,
+      "part_archive_sha256": "86466c3ddab268fbc0657f534155aa533c30dd9d26731ae669544615ab48301a",
+      "step1_receipt_sha256": "587227160cbee1e155e4e315b3be6c97220ecfefb35c678503e76ff3e0275d03",
+      "step2_receipt_sha256": "09eec9dedb2827807ec75cb49cdaa9d1bc34acce3c77a3bfa0b4a661e2c0fae5",
+      "dino_reported": "IDEA-Research/grounding-dino-base@hf_main",
+      "qwen_reported": "Qwen/Qwen2.5-VL-7B-Instruct@hf_main+bfloat16",
+      "siglip_reported": "google/siglip-base-patch16-224@7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed"
+    },
+    {
+      "part": 3,
+      "part_archive_sha256": "632d211e84530b80b2f88c65218e0bf7b672d5144e1edb5b4d1807e1dbb5e920",
+      "step1_receipt_sha256": "f59c967645df507de3cf418b93844e88973a3280bc1b508ece1f229ce3da7dc9",
+      "step2_receipt_sha256": "b2d32ac02f04577b63a70009c58f47f9e229161508359209a19a52095c1b0369",
+      "dino_reported": "IDEA-Research/grounding-dino-base@hf_main",
+      "qwen_reported": "Qwen/Qwen2.5-VL-7B-Instruct@hf_main+bfloat16",
+      "siglip_reported": "google/siglip-base-patch16-224@7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed"
+    },
+    {
+      "part": 4,
+      "part_archive_sha256": "914142a265b288f5e6b69057c0ffc9c0a66f4fae6380e9a99cb4a6e9c2cadbeb",
+      "step1_receipt_sha256": "236b72b855ee6d49ea27dee58786e001f7975794e096d845d382856685645cb1",
+      "step2_receipt_sha256": "24eb8e30e2c0d0150eca15154498d90fa7a12077b57ae07e3cfd88e92049d194",
+      "dino_reported": "IDEA-Research/grounding-dino-base@hf_main",
+      "qwen_reported": "Qwen/Qwen2.5-VL-7B-Instruct@hf_main+bfloat16",
+      "siglip_reported": "google/siglip-base-patch16-224@7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed"
+    }
+  ],
+  "cpu_replay": {
+    "mode": "legacy_hf_main",
+    "compared_with": {
+      "path": "data/Receipts-JSON/SINGLE_MAIN/MISC/wiki1421-graph-entity/steps/006-gv-guarded-selection/gv-curated-cpu-parity-receipt.json",
+      "size": 7565,
+      "sha256": "31155a205c81ee6183c7bf896da0604844d8d365dacbf48a51deacd4d3a6fa1a"
+    },
+    "sha256_match": {
+      "visual_objects.jsonl": "657227e7d9ac3335764d26b75882ef1aacf2b128722e83cca7d07debcd875c32",
+      "visual_relations.jsonl": "02efe013e3260ac8318740c9a5c0fc5807dbfb3dacc614abd35ee8e040c34cca",
+      "embeddings/siglip_roi_row_map.jsonl": "92f03b2c388dec8825a698b639516265e9b5fd3103a2570faca794046b28011b",
+      "embeddings/siglip_vrel_row_map.jsonl": "db81e2a0e817b22c658e425fd993e3c6f32018a4b8b66c2b88881e330aab19ad",
+      "embeddings/siglip_roi_embeddings.npy": "6824ef48e72c4580d45cb9039fb81525a1f766b625f80fccb155fcbc76a87a1e",
+      "embeddings/siglip_vrel_embeddings.npy": "74e441c229bc3b99afbb78ee90a58ad353f6fc92d14741e65b5d299cd0fddc31",
+      "VREL_CURATION_AUDIT.jsonl": "af5768fd30c34763420dc549c6190b5e68dca317dcb5825d8882362f39432a43"
+    },
+    "counts": {
+      "unique_assets_verified": 4369,
+      "usable_assets_total": 4367,
+      "unusable_assets_total": 2,
+      "sql_visual_objects_incl_full": 16726,
+      "fine_grained_rois_total": 12357,
+      "sql_visual_relations_clean": 482,
+      "occurrence_visual_objects_contract_verified": 19565,
+      "occurrence_visual_relations_contract_verified": 581,
+      "unique_occurrences_covered": 5049,
+      "occurrences_with_visual_relations": 326,
+      "sections_with_visual_relations": 266,
+      "docs_with_visual_relations": 184,
+      "unreferenced_canonical_assets": 115,
+      "relations_on_unreferenced_assets": 25
+    },
+    "legacy_part_receipts_match": true
+  },
+  "bundle_offline_checks": [
+    "archive_crc",
+    "python_and_notebook_syntax",
+    "refresh_export_and_legacy_files",
+    "manifest_pin_and_local_model_processor_load",
+    "snapshot_revision_and_digest_checks_with_fixture",
+    "step2_rejects_legacy_roi",
+    "step2_resume_requires_exact_revision",
+    "pinned_merge_rejects_real_legacy_receipt",
+    "invalid_model_argument_rejected"
+  ],
+  "stage2": {
+    "frozen_inputs": {
+      "corpus_sha256": "f34fa1f1faad20a977ccec229483a4209b79d38ea91944abecf0f36d6d52d422",
+      "encoder_revision": "e10d47f5691d0454a0fb5d13f46f2199b74cb436",
+      "filter_sha256": "a31cc5fe54fc2629610dc8398bc89ff16d80fe2928c3de6933074aec50c8d240",
+      "index_sha256": "22b7e599ab3610297098bc3657531bfbbe52018ac68d2b1ac67d803c03241b1b",
+      "row_map_sha256": "29b827781917e173dd158f2bdde760a54c3b9317580b310c494d30e3de481abc",
+      "graph_zip_sha256": "a340d14a7c4420da7a3930e260a25d39444950149585c19f80348eae3c1ec28e"
+    },
+    "b64_receipt": {
+      "path": "data/Receipts-JSON/SINGLE_MAIN/MISC/wiki1421-graph-entity/steps/008-native-b64-vqa/verified-receipt.json",
+      "size": 4563,
+      "sha256": "8cb8375bc6f5d5ce3303a98fcccd95ca14d3276f5c487754fa33934014ac936b"
+    },
+    "all_b64_step_artifact_shas_match": true,
+    "gi_build_signature": "229794693ec08bd4a1d4092159672f8d7abba22004d8703a4a1c106d4547262a",
+    "graph_guard_retained": true
+  },
+  "decision": {
+    "fresh_gpu_visual_extraction": "NOT_REQUIRED",
+    "historical_scope": "existing G_v/G_I artifacts verified by parity; exact model revisions attested by partner",
+    "fresh_snapshot_local_load_verified_on_model_bytes": false,
+    "weights_downloaded": false,
+    "lora_trained": false
+  }
+}

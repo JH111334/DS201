@@ -1,0 +1,24 @@
+{
+  "id": "qh0205/ds201-h1-b64-rtx6000",
+  "title": "DS201 H1 and cache B64 RTX6000",
+  "code_file": "run.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "machine_shape": "NvidiaRtxPro6000",
+  "dataset_sources": [
+    "qh0205/ds201-h1-a96-20261210",
+    "qh0205/ds201-h1-b64-input-20261211",
+    "qh0205/ds201-stage2-a96-code"
+  ],
+  "competition_sources": [
+    "generalist-gaming-agent"
+  ],
+  "kernel_sources": [
+    "qh0205/ds201-h1-a96-offline-assets"
+  ],
+  "model_sources": []
+}

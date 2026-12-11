@@ -25,3 +25,5 @@ Cập nhật 14/10/2026: payload 28.520 file, gồm 28.505 ảnh, đóng 25 ZIP 
 12/11/2026 — PIPELINE-ARCHITECTURE-008: chốt kiến trúc hai phần (Baseline Flat-Hybrid RRF và Full Development Top-K Graph Search mKG-RAG) kế thừa DS335 SemEval v2.2. Xuất bản báo cáo [DS201-Pipeline-Module-Architecture.pdf](../DS201-PIPELINE.pdf) và [PIPELINE-SPECIFICATION.md](Foundation/Module/PIPELINE-SPECIFICATION.md) tại thời điểm đó. Các liên kết trỏ đến bản chuẩn hiện hành. Đồng bộ main.
 
 11/12/2026 — WIKI1421-DEV-A96: bàn giao phạm vi mã đã chạy H1, Entity, Graph và CulturalPangea trên Dev A96 theo yêu cầu chủ repo. Giữ pipeline hiện hữu của nhóm. Biên nhận và báo cáo nằm trong [Documents](Wiki1421-A96/RESULTS.md). B64, Confirm96 và continuation có cổng duyệt riêng.
+
+11/12/2026 — WIKI1421-DEV-B64. Bàn giao mã và biên nhận B64 cùng gói dựng G_v khóa revision theo phạm vi chủ repo duyệt, kế tiếp WIKI1421-DEV-A96. B64 là mốc Dev hiện hành. Giữ snapshot và điểm A96 để đối chiếu. Giữ Graph có guard dưới dạng tùy chọn. Giữ corpus, index, graph, embedding và các cổng Confirm96/continuation. [Runbook và bằng chứng](Wiki1421-B64/RUNBOOK.md).
