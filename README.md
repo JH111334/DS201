@@ -12,7 +12,7 @@ Với một ảnh văn hóa và câu hỏi bằng tiếng Việt, mô hình sinh
 
 ## Kiến trúc và dữ liệu
 
-1. **Truy xuất.** Nhóm so sánh các bộ mã hóa trên Vi-WIT-M2KR với 1.000 truy vấn và 50.000 đoạn. Jina-CLIP v2 đạt MRR@10 bằng 0,10440. Xem [bảng đối chiếu](experiment/retrieval/stage1_viwit_summary.csv) và [báo cáo truy xuất](docs/DS201_Retriever.docx).
+1. **Truy xuất.** Vi-WIT-M2KR dùng dữ liệu WIT tiếng Việt từ Vi-VLM/Vista (nhánh `vi_wit`) và thiết kế bài toán truy xuất theo M2KR. Tập kiểm thử có 1.000 truy vấn trên kho 50.000 đoạn Wikipedia tiếng Việt. Jina-CLIP v2 đạt MRR@10 bằng 0,10440. Xem [bảng đối chiếu](experiment/retrieval/stage1_viwit_summary.csv) và [báo cáo truy xuất](docs/DS201_Retriever.docx).
 2. **Chọn bằng chứng.** B1 kết hợp Jina và BM25. B2 xếp lại các đoạn theo thực thể. B3 sử dụng thêm đồ thị. V6-RAFT kết hợp Q3-ViQM và Jina với trọng số 0,55 và 0,45. Các cấu hình Closed-book chỉ sử dụng ảnh và câu hỏi.
 3. **Sinh đáp án.** Qwen2.5-VL-3B và CulturalPangea-7B được đánh giá trước và sau khi tinh chỉnh LoRA. Các lượt RAG dùng tối đa bốn đoạn nguồn. Đáp án chuẩn chỉ phục vụ đánh giá.
 
