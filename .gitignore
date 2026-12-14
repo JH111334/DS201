@@ -29,3 +29,13 @@ Keys/
 *.onnx
 .DS_Store
 Thumbs.db
+
+# Temporary Office files and local evaluation weights
+~$*
+/SourceCode/ragaware_final/mbert/
+/deploy/NetViet-Inputs.zip
+/deploy/NetViet/inputs/
+/deploy/NetViet/serve.py
+/deploy/NetViet/.modal*
+/deploy/peft/
+!/deploy/best/*.pt

@@ -1,6 +1,6 @@
 # 201FINAL · RAG-aware LoRA trên VietCultureVQA
 
-[Báo cáo Word, PDF và gói đối chiếu trên Drive](https://drive.google.com/drive/folders/11vMwBXski6udeqO9i11A2mI0vn7BUxmn)
+[Báo cáo Word, PDF và gói đối chiếu trên Drive](https://drive.google.com/drive/folders/1i3PARk_xQP-OwTRhp7higQ8rT08-GX1G)
 
 Ba nhánh trả lời cùng 20.418 câu Test thuộc 4.263 nhóm ảnh. Bảng dùng điểm A2 đã chấm lại và BLEU-4 toàn tập.
 
@@ -13,6 +13,24 @@ Ba nhánh trả lời cùng 20.418 câu Test thuộc 4.263 nhóm ảnh. Bảng d
 | B3 · Graph + Entity | 5,55 | 43,99 | 0,2037 |
 
 So với G1 + RAG, B1 tăng 2,81 điểm F1 và có thêm 278 câu đúng hoàn toàn. Mẫu lệnh cũng thay đổi nên mức tăng này phản ánh toàn bộ cấu hình. B2 cao hơn B1 0,03 điểm F1, khoảng tin cậy 95% từ −0,19 đến +0,26 điểm. B3 thấp hơn B2 0,30 điểm. B3 giải mã theo nhóm 32 câu trên Modal, hai nhánh Kaggle giải mã từng câu. Trong 324 câu có cùng văn bản bằng chứng, B2 và B3 trả lời trùng nguyên văn 322 câu.
+
+## ROUGE-L và BERTScore trên tập Test
+
+| Cấu hình | ROUGE-L F1 | BERTScore F1 |
+|---|---:|---:|
+| B1 · Hybrid RAG | 0,4110 | 0,8193 |
+| B2 · RAG + Entity | 0,4117 | 0,8192 |
+| B3 · Graph + Entity | 0,4086 | 0,8184 |
+
+Mỗi giá trị là trung bình F1 của 20.418 câu. Chưa chấm hai chỉ số này cho G1. Ghép theo `query_id` duy nhất. Giữ nguyên văn bản khi đọc CSV UTF-8, kể cả chuỗi như NA.
+
+- `201FINAL_B1_B2_B3.csv` trên Drive chứa mã câu và ba dự đoán nguyên văn.
+- `201FINAL.csv` có thêm đáp án chuẩn `reference` từ [VietCultureVQA](https://huggingface.co/datasets/Dangindev/viet-cultural-vqa). Dữ liệu này chỉ dùng để đánh giá.
+- `201FINAL.scores.csv` chứa sáu điểm F1 mỗi câu. Hai CSV sau nằm trong `results` của gói ZIP và có bản tải riêng trên Drive.
+
+Giải nén gói mã, mở thư mục 201FINAL và chạy `python -B score_semantic.py` để kiểm mã băm, mã câu và sáu điểm trung bình bằng Python 3.12. Để chấm lại từng câu trên CPU, cài `pip install -r requirements-semantic.txt`. Tải bốn tệp liệt kê trong `configs/semantic.json` từ [mBERT đã khóa phiên bản](https://huggingface.co/google-bert/bert-base-multilingual-cased/tree/3f076fdb1ab68d5b2880cb87a0886f315b8146f8) vào thư mục mbert rồi chạy `python -B score_semantic.py --model mbert`.
+
+ROUGE-L dùng dãy con chung dài nhất sau chuẩn hóa A2, giữ dấu tiếng Việt. BERTScore dùng văn bản gốc, tầng 9, không IDF và không hiệu chỉnh theo đường cơ sở. Mỗi cặp trùng chỉ cần chấm một lần. Điểm trung bình vẫn tính đủ số lần xuất hiện của từng cặp.
 
 ## Đối chiếu từng bảng
 

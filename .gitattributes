@@ -1,3 +1,8 @@
 * text=auto eol=lf
 *.gz binary
 /data/raw/*.zip filter=lfs diff=lfs merge=lfs -text
+/SourceCode/ragaware_final/** whitespace=cr-at-eol
+/notebooks/*.ipynb -text -eol whitespace=cr-at-eol
+/experiment/evaluation/*_trainer_state.json -text -eol whitespace=cr-at-eol
+/deploy/NetViet/** -text -eol whitespace=cr-at-eol
+/deploy/best/*.pt binary

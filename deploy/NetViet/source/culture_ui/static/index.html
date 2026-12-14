@@ -1,0 +1,32 @@
+<div class="nv">
+<header><div class="wrap bar">
+<button id="home" class="brand"><svg viewBox="0 0 56 48" fill="currentColor" aria-hidden="true"><path d="M28 1Q10 21 28 36Q46 21 28 1M10 10Q9 30 25 36Q17 24 19 17ZM46 10Q47 30 31 36Q39 24 37 17ZM1 23Q7 42 26 39Q12 34 10 27ZM55 23Q49 42 30 39Q44 34 46 27ZM9 43Q20 39 28 43Q36 39 47 43Q38 43 28 47Q18 43 9 43"/></svg>Nét Việt</button>
+<nav><button id="talk" class="active" data-i="messages-square">Hỏi đáp</button><button id="gallery" data-i="images">Thư viện ảnh</button><button id="history" data-i="history">Lịch sử</button></nav>
+<button id="help" data-i="circle-help" aria-label="Hướng dẫn"><span>Hướng dẫn</span></button>
+</div></header>
+<section class="hero"><div class="wrap"><div class="kicker"><b></b> Khám phá Việt Nam</div><h1>Hỏi đáp văn hóa <em>Việt</em></h1><p>Qua mỗi bức ảnh, tìm hiểu thêm một nét văn hóa Việt Nam.</p></div></section>
+<main class="wrap">
+<section class="card photo">
+<div class="heading"><h2>Hình ảnh</h2><button class="minor" id="upload" data-i="upload">Tải ảnh lên</button></div>
+<input type="file" id="picker" accept="image/png,image/jpeg,image/webp" hidden>
+<div class="scene"><img id="current" alt=""><button class="glass" id="zoom" data-i="expand" aria-label="Phóng to ảnh"></button>
+<div class="overlay"><span id="title"></span><div class="arrows"><button id="prev" class="glass" data-i="chevron-left" aria-label="Ảnh trước"></button><button id="next" class="glass" data-i="chevron-right" aria-label="Ảnh sau"></button></div></div></div>
+<div id="strip"></div></section>
+<section class="card ask">
+<div class="heading"><h2>Chế độ trả lời</h2><button class="bare" id="explain" data-i="info" aria-label="Giải thích các chế độ"></button></div>
+<div id="modes" role="group" aria-label="Chế độ trả lời"></div>
+<p id="detail"></p>
+<button id="rrf" role="switch" aria-checked="false" aria-label="RRF ( Jina + Q3 )" aria-describedby="retrievalHint">
+<span class="toggle-copy"><strong>RRF ( Jina + Q3 )</strong><span id="retrievalHint"></span></span><span class="track" aria-hidden="true"></span>
+</button>
+<div class="heading line"><h2><label for="question">Câu hỏi của bạn</label></h2><button id="suggest" class="minor" data-i="lightbulb">Gợi ý câu hỏi</button></div>
+<div class="field"><textarea maxlength="500" id="question" placeholder="Bạn muốn tìm hiểu điều gì về bức ảnh này?"></textarea><span id="count"></span></div>
+<button class="primary" id="submit"><span>Gửi câu hỏi</span><i data-i="send-horizontal"></i></button>
+<div id="state" role="status"></div>
+<button id="compare" class="minor" hidden></button>
+</section>
+<section id="response" class="card" hidden aria-live="polite"></section>
+</main>
+<footer class="wrap"><span>Nét Việt</span><button id="credits" class="bare">Nguồn ảnh</button><span>DS201</span></footer>
+<dialog aria-labelledby="dlgtitle"><div class="heading"><h2 id="dlgtitle"></h2><button class="bare" id="close" aria-label="Đóng" data-i="x"></button></div><div id="content"></div></dialog>
+</div>

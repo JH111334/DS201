@@ -1,0 +1,133 @@
+"""Nét Việt, cổng web CPU và một worker suy luận GPU theo nhu cầu."""
+import math
+import time
+from pathlib import Path
+
+import modal
+
+app = modal.App("ds201netviet")
+here = Path(__file__).resolve().parent
+ledger = modal.Dict.from_name("ds201netviet-demo-quota-v1", create_if_missing=True)
+front = (modal.Image.debian_slim(python_version="3.13")
+         .pip_install("fastapi", "pillow==11.3.0")
+         .add_local_file(here / "index.html.gz", "/www/index.html.gz"))
+backend = modal.Image.from_id("__BUILT_IMAGE__")
+
+
+@app.cls(image=backend, gpu="L40S", cpu=(3, 5), memory=(12288, 32768),
+         max_containers=1, min_containers=0, scaledown_window=45,
+         timeout=280, retries=0, block_network=True)
+class NetViet:
+    """Một bộ trọng số gốc, hai adapter và hai bộ truy xuất."""
+
+    @modal.enter()
+    def start(self):
+        import sys
+        import os
+        os.environ["OMP_NUM_THREADS"] = "2"
+        os.environ["OPENBLAS_NUM_THREADS"] = "1"
+
+        import torch
+        from culture_ui.live import Engine
+        assert sys.modules["culture_ui.live"].__file__.startswith("/service/")
+
+        torch.set_num_threads(2)
+        self.engine = Engine(Path("/models"))
+        print("Net Viet RRF", torch.cuda.get_device_name(), flush=True)
+
+    @modal.method()
+    def ask(self, payload: dict) -> dict:
+        import torch
+        from culture_ui.live import respond
+        result = respond(self.engine, payload)
+        print("mode", payload["mode"], "ok", "answer" in result, "peak", torch.cuda.max_memory_allocated(), flush=True)
+        return result
+
+    @modal.exit()
+    def stop(self):
+        if self.engine.retriever:
+            self.engine.retriever.close()
+
+
+@app.function(image=front, max_containers=1, min_containers=0, scaledown_window=5,
+              cpu=(0.125, 1), memory=(256, 1024), timeout=320)
+@modal.concurrent(max_inputs=12)
+@modal.asgi_app(label="ds201netviet")
+def website():
+    import asyncio
+    import io
+    import json
+    import base64
+    from fastapi import FastAPI, Request, Response
+    from PIL import Image
+    api = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
+    html = Path("/www/index.html.gz").read_bytes()
+    busy = asyncio.Lock()
+    worker = NetViet()
+
+    @api.get("/")
+    async def index():
+        return Response(html, media_type="text/html", headers={
+            "Content-Encoding":"gzip", "Cache-Control":"public, max-age=0, must-revalidate",
+            "X-Content-Type-Options":"nosniff", "Referrer-Policy":"no-referrer",
+            "Content-Security-Policy":"default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"})
+
+    @api.get("/favicon.ico")
+    async def icon():
+        return Response(status_code=204)
+
+    @api.post("/ask")
+    async def ask(request: Request):
+        err = {"error":"Ảnh hoặc câu hỏi không hợp lệ."}
+        if request.headers.get("content-type","").split(";")[0] != "application/json":
+            return err
+        if request.headers.get("sec-fetch-site","same-origin") != "same-origin":
+            return err
+        if busy.locked():
+            return {"error":"Có người đang hỏi. Bạn hãy gửi lại sau ít giây."}
+        try:
+            raw = bytearray()
+            async for chunk in request.stream():
+                if len(raw)+len(chunk)>17*1024**2:
+                    return err
+                raw.extend(chunk)
+            data = json.loads(raw)
+            if type(data) is not dict or type(data.get("rrf", False)) is not bool:
+                return err
+            rrf = data.pop("rrf", False)
+            if set(data) != {"image","mode","question"} or not all(isinstance(v,str) for v in data.values()):
+                return err
+            if data["mode"] not in ("closed","b1","b2","b3") or not 0 < len(data["question"].strip()) <= 500:
+                return err
+            data["rrf"] = rrf
+            blob=base64.b64decode(data["image"].partition(",")[2],validate=True)
+            if len(blob)>12*1024**2:
+                return err
+            with Image.open(io.BytesIO(blob),formats=["JPEG","PNG","WEBP"]) as im:
+                if im.width*im.height>24000000 or getattr(im,"n_frames",1)!=1:
+                    return err
+                im.verify()
+        except Exception:
+            return err
+        async with busy:
+            balance = await ledger.pop.aio("seconds", None)
+            if balance is None:
+                return {"error":"Phiên trả lời đang tạm dừng."}
+            if balance < 360:
+                await ledger.put.aio("seconds", balance)
+                return {"error":"Đã hết lượt trải nghiệm của đợt này."}
+            start=time.monotonic()
+            spent=360
+            try:
+                last = await ledger.get.aio("last_end", 0)
+                idle = min(55, max(0, math.ceil(time.time() - last)))
+                result = await worker.ask.remote.aio(data)
+                await ledger.put.aio("last_end", time.time())
+                spent = math.ceil(time.monotonic() - start) + idle + 6
+                return result
+            except Exception:
+                return {"error":"Máy chủ chưa thể trả lời. Vui lòng thử lại sau."}
+            finally:
+                await ledger.put.aio("seconds", max(0, balance-spent))
+
+    return api

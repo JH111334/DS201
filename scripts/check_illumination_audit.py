@@ -395,7 +395,7 @@ def run_illumination_audit(
     audit_coverage_matrix = {
         "EXERCISED_PASS": sorted(k for k, v in checks.items() if v),
         "STATIC_READ_ONLY": [
-            "Documents/Foundation/Schema/schema.sql",
+            "data/schema/schema.sql",
             "config/image_policy.yaml",
         ],
         "UNSCANNED_OR_SKIPPED_BRANCHES": (

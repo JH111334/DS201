@@ -1,69 +1,84 @@
-# DS201 — Truy xuất ảnh và VQA văn hóa Việt Nam
+# Hỏi đáp thị giác về văn hóa Việt Nam dựa trên truy hồi đa phương thức, đồ thị tri thức Wiki1421 và mô hình ngôn ngữ thị giác
 
-Truy xuất bằng chứng cho câu hỏi về ảnh văn hóa Việt Nam, rồi trả lời kèm nguồn hoặc từ chối khi thiếu bằng chứng. Repo làm việc chung của **JH111334, khanghl và Minh Phạm**.
+**DS201 · Deep Learning trong Khoa học Dữ liệu · Nhóm 20 · Trường Đại học Công nghệ Thông tin, ĐHQG-HCM**
 
-[Pipeline DS201](DS201-PIPELINE.pdf) · [Kiến trúc](Documents/ARCHITECTURE.md) · [Dữ liệu](data/DATA-CARD.md) · [Tiến độ](Documents/PROGRESS.md)
+[Báo cáo](docs/DS201_Bao_cao.docx) · [Slide PDF](report/DS201_Presentation.pdf) · [PowerPoint](report/DS201_Presentation.pptx) · [Notebook](notebooks/) · [Kết quả CSV](experiment/DS201_VQA_9_Experiments.csv) · [Triển khai](deploy/)
 
 <a id="topic"></a>
 
-## Đề tài và hợp đồng
+## Bài toán
 
-| Thành phần | Phạm vi DS201 |
+Với một ảnh văn hóa và câu hỏi bằng tiếng Việt, mô hình sinh câu trả lời ngắn. Nhóm đo mức thay đổi khi tinh chỉnh mô hình, bổ sung đoạn trích từ Wiki1421 và dùng quan hệ thực thể để chọn bằng chứng.
+
+## Kiến trúc và dữ liệu
+
+1. **Truy xuất.** Nhóm so sánh các bộ mã hóa trên Vi-WIT-M2KR với 1.000 truy vấn và 50.000 đoạn. Jina-CLIP v2 đạt MRR@10 bằng 0,10440. Xem [bảng đối chiếu](experiment/retrieval/stage1_viwit_summary.csv) và [báo cáo truy xuất](docs/DS201_Retriever.docx).
+2. **Chọn bằng chứng.** B1 kết hợp Jina và BM25. B2 xếp lại các đoạn theo thực thể. B3 sử dụng thêm đồ thị. V6-RAFT kết hợp Q3-ViQM và Jina với trọng số 0,55 và 0,45. Các cấu hình Closed-book chỉ sử dụng ảnh và câu hỏi.
+3. **Sinh đáp án.** Qwen2.5-VL-3B và CulturalPangea-7B được đánh giá trước và sau khi tinh chỉnh LoRA. Các lượt RAG dùng tối đa bốn đoạn nguồn. Đáp án chuẩn chỉ phục vụ đánh giá.
+
+[VietCultureVQA](data/) có 28.505 tệp ảnh. Repo lưu 25 gói dữ liệu qua Git LFS. Xem [kế hoạch nghiên cứu](docs/DS201_Research_Plan.docx) và [cấu hình Full Test](SourceCode/ragaware_final/configs/full_test.json).
+
+## Chín thực nghiệm trên VietCultureVQA
+
+Mỗi cấu hình trả lời **20.418 câu Test thuộc 4.263 nhóm ảnh**. Bảng sắp theo BERTScore E5 F1 nhân 100. G1 và V6-RAFT cách nhau chưa tới 0,01 điểm E5. V6-RAFT có EM cao nhất.
+
+| Mã | Cấu hình | E5 F1 × 100 | EM (%) | Token F1 (%) | BLEU-4 | ROUGE-L |
+|---|---|---:|---:|---:|---:|---:|
+| G1 | CulturalPangea-7B + LoRA, không truy hồi | 88,145 | 7,70 | 47,73 | 0,2269 | 0,4452 |
+| V6-RAFT | Q3/Jina 55/45 + LoRA RAG-aware | 88,136 | 7,77 | 47,72 | 0,2264 | 0,4455 |
+| B2 | RAG + Entity | 87,158 | 5,68 | 44,29 | 0,2052 | 0,4117 |
+| B1 | Jina + LoRA RAG-aware | 87,139 | 5,62 | 44,26 | 0,2060 | 0,4110 |
+| B3 | Graph + Entity | 87,071 | 5,55 | 43,99 | 0,2037 | 0,4086 |
+| Q1 | Qwen2.5-VL-3B + LoRA | 87,000 | 5,49 | 42,92 | 0,1946 | 0,3979 |
+| G1+Flat | G1 + tối đa 4 đoạn Wiki1421 | 86,475 | 4,26 | 41,45 | 0,1958 | 0,3831 |
+| G0 | CulturalPangea-7B gốc | 79,438 | 0,00 | 13,44 | 0,0207 | 0,1091 |
+| Q0 | Qwen2.5-VL-3B gốc | 78,226 | 0,41 | 11,07 | 0,0267 | 0,0985 |
+
+[CSV đầy đủ](experiment/DS201_VQA_9_Experiments.csv) giữ số liệu gốc. Bốn cột sau E5 dùng cách chấm A2. [Báo cáo RAG-aware](docs/DS201_RAG_Aware.docx) và [gói đối chiếu B1–B3](SourceCode/ragaware_final/) còn có BERTScore dùng mBERT tầng 9, khác bộ mã hóa và thang điểm E5 ở bảng trên.
+
+## Tra cứu thực nghiệm
+
+- [Bộ mã hóa](notebooks/01_Retriever_Training.ipynb) và [đồ thị thực thể](notebooks/03_Relation_Extraction.ipynb).
+- [CulturalPangea](notebooks/05_Pangea_Inference.ipynb), [Qwen](notebooks/07_Qwen_Inference.ipynb) và [Flat RAG](notebooks/08_Flat_RAG.ipynb). Xem ô cuối của Flat RAG để đối chiếu kết quả theo chủ đề. Khi chạy lại trên Colab, đặt ID thư mục và đường dẫn Drive của bạn ở ô cấu hình.
+- [Biên nhận Dev](experiment/receipts/) lưu cấu hình, mã băm và trạng thái từng lượt A96 và B64. [Biên nhận Full Test](SourceCode/ragaware_final/receipts/) đi cùng mã kiểm tra B1–B3.
+
+## Kiểm tra trên CPU
+
+Từ thư mục gốc, dùng Python 3.12 để kiểm tra gói Full Test. Hai lệnh này chỉ dùng thư viện chuẩn.
+
+~~~sh
+python -B SourceCode/ragaware_final/verify.py
+python -B SourceCode/ragaware_final/score_semantic.py
+~~~
+
+Lệnh đầu kiểm SHA-256, cấu hình LoRA, số câu, biên nhận và chênh lệch điểm. Lệnh sau ghép các dòng theo mã câu và tính lại sáu điểm trung bình từ CSV. Xem [hướng dẫn chấm lại](SourceCode/ragaware_final/) nếu có dự đoán gốc hoặc trọng số mBERT. Gói mã này phục vụ đối chiếu kết quả, cần thêm tài sản bên ngoài để chạy lại mô hình.
+
+Để chạy kiểm thử trong môi trường Python riêng, dùng các lệnh sau.
+
+~~~sh
+python -m pip install -r SourceCode/demo_ui/requirements.txt pytest
+python -m pytest tests -q
+~~~
+
+## Demo và triển khai
+
+[Hướng dẫn triển khai Nét Việt](deploy/) gồm cách kiểm tra dữ liệu, chạy thử trên CPU và dùng [bốn bộ trọng số LoRA](deploy/best/). [Demo Streamlit](SourceCode/demo_ui/) cho phép xem riêng quá trình truy xuất và chọn đoạn nguồn.
+
+![Giao diện Nét Việt](deploy/NetViet/verification/netviet.png)
+
+## Cấu trúc dự án
+
+| Thư mục | Nội dung |
 |---|---|
-| Input | Câu hỏi, ảnh câu hỏi/image ID, gallery và KB/version |
-| Output | Answer hoặc từ chối, image/context IDs và nguồn/evidence |
-| Đánh giá | Retrieval qrels và VQA gold/normalization/evaluator tách riêng |
+| [docs](docs/) | Kế hoạch và báo cáo Word |
+| [report](report/) | Slide trình bày và thư mục dành cho bài IEEE |
+| [notebooks](notebooks/) | Notebook theo thứ tự xử lý |
+| [experiment](experiment/) | Kết quả, bảng đối chiếu và biên nhận Dev |
+| [deploy](deploy/) | Mã Nét Việt và trọng số dùng cho triển khai |
+| [SourceCode](SourceCode/) | Tiền xử lý, truy xuất, đồ thị, sinh đáp án và đánh giá |
+| [data](data/) | Lược đồ, thông tin nguồn và các gói Git LFS |
+| [scripts](scripts/) và [tests](tests/) | Công cụ kiểm tra dữ liệu, chấm điểm và kiểm thử |
 
-1. **Baseline:** Basic RAG truy xuất ảnh/context gắn image ID và nguồn; kết hợp câu hỏi, ảnh và evidence trong VQA model cố định sau gate.
-2. **Development:** adaptation mKG-RAG sau baseline. Truy xuất document → tìm/mở rộng trên graph → cùng VQA model/prompt/decode để so sánh.
-3. **Đánh giá:** giữ cùng split, encoder và evidence budget; chi tiết ở [EXPERIMENTS](Documents/EXPERIMENTS.md).
+## Nguồn và giấy phép
 
-Pipeline mô tả thiết kế và các phép đo theo từng phạm vi. Nhãn VQA dùng với scorer đã ghim và có vai trò riêng với qrels truy xuất. Giữ đáp án validation/test trong bộ chấm.
-
-Đối chứng Wiki1421 gần nhất dùng 64 câu Dev và cùng CulturalPangea G1 cho Closed, Flat, Flat + Entity, Graph gốc và Graph có guard. [Kết quả B64](Documents/Wiki1421-B64/RESULTS.md) · [Runbook và mã](Documents/Wiki1421-B64/RUNBOOK.md) · [Đối chứng A96](Documents/Wiki1421-A96/RESULTS.md).
-
-Chỉ giữ PDF đúng môn, nguyên byte và trình bày đã chốt. Repo đồng hành [CS406](https://github.com/JH111334/CS406) tách riêng; dùng chung quyết định về dữ liệu/protocol khi phù hợp, không gộp output hoặc metric hai môn.
-
-## Kiến trúc thư mục
-
-- SourceCode, scripts và tests chứa mã nguồn, lệnh chạy và kiểm thử.
-- Documents chứa tài liệu và trạng thái. Reference giữ nguồn bên ngoài.
-- configs và data giữ cấu hình, metadata và con trỏ Git LFS. Receipts giữ biên nhận lịch sử.
-
-Nhánh `Khang` bàn giao phần nền tảng trong `SourceCode/preprocessing` và bộ kiểm thử tương ứng. Xem [hướng dẫn và báo cáo](Documents/Foundation/README.md). Các phần downstream tiếp tục theo phân công nhóm.
-
-Báo cáo kỹ thuật nằm trong [Documents](Documents/). [Trạng thái kiểm chứng](Documents/VERIFICATION-STATUS-20261121-R2.md) có lệnh replay, mẫu tạo cục bộ và biên nhận đã lọc. Chỉ tải dữ liệu khi cần chạy kiểm định dữ liệu thật.
-
-<a id="documents"></a>
-
-## Tài liệu project
-
-| Tài liệu | Nội dung |
-|---|---|
-| [ARCHITECTURE](Documents/ARCHITECTURE.md) | Input, xử lý, output theo từng giai đoạn |
-| [DATA](Documents/DATA.md) và [data card](data/DATA-CARD.md) | Vai trò dữ liệu, provenance, split và nhãn cần review |
-| [EXPERIMENTS](Documents/EXPERIMENTS.md) | Baseline/development, phép đánh giá và resource gates |
-| [DECISIONS](Documents/DECISIONS.md) | Quyết định và lịch sử thay đổi |
-| [PROGRESS](Documents/PROGRESS.md) | Phần đã kiểm và bước tiếp theo |
-| [COLLABORATION](Documents/COLLABORATION.md) | Quy tắc làm việc chung và hướng dẫn agent |
-| [THIRD_PARTY_NOTICES](Documents/THIRD_PARTY_NOTICES.md) | Nguồn phương pháp, giấy phép và attribution |
-| [Wiki1421 Dev B64](Documents/Wiki1421-B64/RUNBOOK.md) | Mã và biên nhận hiện hành cho H1, Entity/Graph và năm nhánh VQA. Gói dựng G_v khóa revision. |
-| [Wiki1421 Dev A96](Documents/Wiki1421-A96/RESULTS.md) | Kết quả Closed, Flat, Flat + Entity và Graph + Entity, biên nhận cùng kế hoạch chuẩn bị LoRA |
-
-[mKG-RAG v2](https://arxiv.org/abs/2508.05318v2) và [upstream đã pin](Documents/THIRD_PARTY_NOTICES.md) là căn cứ cho hướng development, chưa là reproduction/implementation hoặc metric của nhóm. Dữ liệu dùng [Viet Cultural VQA](data/DATA-CARD.md) tại revision đã pin; quyền từng ảnh, qrels và các giới hạn giữ theo data card.
-
-<a id="team"></a>
-
-## Thành viên
-
-| Thành viên | GitHub |
-|---|---|
-| JH111334 | [JH111334](https://github.com/JH111334) |
-| khanghl | [khanghl](https://github.com/khanghl) |
-| Minh Phạm | [choeee766](https://github.com/choeee766) |
-
-Cả ba cùng làm dữ liệu, baseline và đánh giá. Phân công người phụ trách/review theo issue; không tự gán nhiệm vụ. Đọc [cách đóng góp](.github/CONTRIBUTING.md) trước khi sửa, giữ provenance và cập nhật quyết định/trạng thái khi cần.
-
-## Giấy phép
-
-[MIT](LICENSE) áp dụng cho phần nhóm sở hữu. Dataset, paper và nguồn bên thứ ba giữ giấy phép riêng trong [data card](data/DATA-CARD.md) và [notices](Documents/THIRD_PARTY_NOTICES.md).
+[Giấy phép mã nguồn](LICENSE) · [Nguồn dữ liệu](data/SOURCE-NOTICE.md) · [Tài liệu tham khảo](data/THIRD_PARTY_NOTICES.md) · [Nguồn ảnh demo](deploy/NetViet/public/credits.json)

@@ -1,0 +1,26 @@
+{
+  "G1": {
+    "e5_f1_x100": 88.14460206059825,
+    "source_sha256": "869d994ebdbb9714faab687e955b72a6df7e5cd553db1bbe3fd5f787f3ff3193",
+    "pt_sha256": "b616fe0b98588683a1ccec8f7cf082cdd19532d801d2461598b759103f564df3",
+    "tensors": 224
+  },
+  "V6-RAFT": {
+    "e5_f1_x100": 88.13584003477445,
+    "source_sha256": "6a0e3d368349391e856a515b9df4a0470a68a0018a744911ba0ef6e1237f4735",
+    "pt_sha256": "15e0b74082322d694eea8f8239feb122205fe5e8b68f390bfe39d9dd33f10244",
+    "tensors": 224
+  },
+  "B2": {
+    "e5_f1_x100": 87.15757965510267,
+    "source_sha256": "ec1115365465c378e71eb689824682cc0365def2d0be4ba4c4ca3114129becf9",
+    "pt_sha256": "23cbf4e11c116974ff6814b28ef17f555d1caf023383cce271a5c7b71c404f72",
+    "tensors": 224
+  },
+  "B1": {
+    "e5_f1_x100": 87.1390748816847,
+    "source_sha256": "ec1115365465c378e71eb689824682cc0365def2d0be4ba4c4ca3114129becf9",
+    "pt_sha256": "23cbf4e11c116974ff6814b28ef17f555d1caf023383cce271a5c7b71c404f72",
+    "tensors": 224
+  }
+}

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 r"""
-BƯỚC 2 ĐỘC LẬP (Đã nâng cấp 100% theo `DS310/feedback.md` — mKG-RAG Visual Relation SGG + BBox_union + SigLIP):
+BƯỚC 2 ĐỘC LẬP (mKG-RAG Visual Relation SGG + BBox_union + SigLIP):
   1. Thống nhất tuyệt đối Prompt & Line-by-Line Parser:
      - Bỏ dấu `< >` gây nhiễu trong mẫu cú pháp, thêm 2 ví dụ thực tế cụ thể ngay trong prompt.
      - Phân tích từng dòng độc lập (nếu dòng cuối bị cắt ở trần 192 token thì các dòng hoàn chỉnh phía trên vẫn giữ nguyên!).

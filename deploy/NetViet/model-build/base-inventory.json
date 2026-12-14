@@ -1,0 +1,21 @@
+{
+  "source": "https://huggingface.co/neulab/CulturalPangea-7B/tree/5df045f3d042a66ee07b340ea1ce8b50e96fa58f",
+  "repo": "neulab/CulturalPangea-7B",
+  "revision": "5df045f3d042a66ee07b340ea1ce8b50e96fa58f",
+  "license": "Apache-2.0",
+  "license_source": "https://huggingface.co/neulab/CulturalPangea-7B/tree/5df045f3d042a66ee07b340ea1ce8b50e96fa58f",
+  "files": {
+    "added_tokens.json": "6a475432c61f8d6154d10d28c37671a36e5717daf3d15002a988968fee54a500",
+    "config.json": "eefed31b999ef01b4a5861d9ebb35303013166cf4f654d9836e500b65d815fb6",
+    "generation_config.json": "eea6735f058019c875227b53de54f34353f01bbdbb0e9d8fc6474567e1334c29",
+    "model-00001-of-00004.safetensors": "d1eb88094dc8c8dfaa22381d77b08c38ab8dc2eede623fabb9caacfeec9b3788",
+    "model-00002-of-00004.safetensors": "c71f2191f2406737fdf3a94990542ca321eb76ca4b88b3a4414084d078974fb3",
+    "model-00003-of-00004.safetensors": "d41468bb67df758776647a450888802ae077635eeb851b24664c339b4a2dccca",
+    "model-00004-of-00004.safetensors": "e6fdf4f7c7c8f179445cc284282fd4463f0a9834ffacb4bab789ede624fee53e",
+    "model.safetensors.index.json": "b96dc539483c8024100bf7a22ca03dc182598380c58c6d73038da6980b97a6f6",
+    "special_tokens_map.json": "f4f79e08d97f4d1c87f8d89264f525c8789da3b73b3bb55d1e12f692f41a7b1b",
+    "tokenizer.json": "f7c9b2dba4a296b1aa76c16a34b8225c0c118978400d4bb66bff0902d702f5b8",
+    "tokenizer_config.json": "b22566a5a31c085f6c4d4462edc352a65e394a052f434c0b64b34527eaeeed7c",
+    "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+  }
+}

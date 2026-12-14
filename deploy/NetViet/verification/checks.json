@@ -1,0 +1,65 @@
+[
+  {
+    "mode": "b2",
+    "rrf": true,
+    "sources": 4,
+    "seconds": 39.08,
+    "answer": "Bánh xèo"
+  },
+  {
+    "mode": "b3",
+    "rrf": true,
+    "sources": 4,
+    "seconds": 4.89,
+    "answer": "Bánh xèo"
+  },
+  {
+    "mode": "b1",
+    "rrf": true,
+    "sources": 4,
+    "seconds": 3.05,
+    "answer": "Bánh xèo"
+  },
+  {
+    "mode": "closed",
+    "rrf": true,
+    "sources": 4,
+    "seconds": 3.09,
+    "answer": "Bánh xèo"
+  },
+  {
+    "mode": "closed",
+    "rrf": false,
+    "sources": 0,
+    "seconds": 2.59,
+    "answer": "Bánh xèo"
+  },
+  {
+    "mode": "b1",
+    "rrf": false,
+    "sources": 4,
+    "seconds": 3.39,
+    "answer": "Bánh xèo"
+  },
+  {
+    "mode": "b2",
+    "rrf": false,
+    "sources": 4,
+    "seconds": 4.78,
+    "answer": "Bánh xèo"
+  },
+  {
+    "mode": "b3",
+    "rrf": false,
+    "sources": 4,
+    "seconds": 3.72,
+    "answer": "Bánh xèo"
+  },
+  {
+    "mode": "b2",
+    "rrf": true,
+    "sources": 4,
+    "seconds": 3.28,
+    "answer": "Bánh xèo"
+  }
+]
