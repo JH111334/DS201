@@ -1,2 +1,2 @@
-* text=auto eol=lf
-results/201FINAL.metrics.json -text -eol
+# Preserve the exact bytes of the Drive release for SHA-256 verification.
+* -text -eol

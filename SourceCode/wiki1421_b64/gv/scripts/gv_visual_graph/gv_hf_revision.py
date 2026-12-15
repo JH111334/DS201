@@ -1,6 +1,7 @@
 """Nạp snapshot Hub đúng revision và kiểm checksum trước khi dùng G_v."""
 
 from dataclasses import dataclass
+from functools import partial
 import hashlib
 import json
 from pathlib import Path
@@ -59,7 +60,7 @@ def verify_snapshot(snapshot: Path, pin: ModelPin) -> None:
         else:
             with path.open("rb") as stream:
                 prefix = f"blob {identity['size']}\0".encode("ascii")
-                digest = hashlib.file_digest(stream, lambda: hashlib.sha1(prefix, usedforsecurity=False))
+                digest = hashlib.file_digest(stream, partial(hashlib.sha1, prefix, usedforsecurity=False))
             valid = digest.hexdigest() == identity["git_blob_sha1"]
         if not valid:
             raise RuntimeError(f"Checksum không khớp snapshot: {name}.")
