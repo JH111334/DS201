@@ -1,0 +1,39 @@
+{
+  "protocol": "vietculture-a2-v1",
+  "split": "test",
+  "source_revision": "cc8be7959e9667e9802053bc7f50677f70ea5730",
+  "queries_sha256": "2d90371b6126b667be4d0c0b7802b44e0ff2148432e801262fc578bf799e004f",
+  "splits_sha256": "9304bc47bff028268c65abf20a5c68a897b2ffcb0e5f200ee666c695e74d098f",
+  "answer_refs_sha256": "e17eebf23521ab19e9418ec679d7a55dc60b01dc1914f737ea0580c353eed392",
+  "scorer_sha256": "63e79fabde6d6198e181273d4868739b072570a3980f0c1c0c98acd5f02fc558",
+  "runs": {
+    "G1_lora_closed": {
+      "em": 0.07699089039083162,
+      "token_f1": 0.4772865376131143,
+      "abstention_rate": 0.0,
+      "n": 20418,
+      "latency_n": 20418,
+      "median_latency_ms": 1846.4,
+      "predictions_sha256": "404c584187bb5ffafc3760002ddb9c8b0982cdacaee67736a28d0fc0cbfaf7ed"
+    },
+    "G1_lora_flat_rag": {
+      "em": 0.04256048584582232,
+      "token_f1": 0.41445198040904524,
+      "abstention_rate": 0.0,
+      "n": 20418,
+      "latency_n": 20418,
+      "median_latency_ms": 2140.9,
+      "predictions_sha256": "8693b5fce1a424d50c120261d42f0352086eed813d72525883403d16c121f66f"
+    }
+  },
+  "paired": [
+    {
+      "from": "G1_lora_closed",
+      "to": "G1_lora_flat_rag",
+      "em_gained": 203,
+      "em_lost": 906,
+      "delta_em": -0.034430404545009306,
+      "delta_token_f1": -0.06283455720406905
+    }
+  ]
+}

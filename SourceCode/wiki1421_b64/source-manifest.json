@@ -6,7 +6,7 @@
     "gv/SourceCode/errors.py": "dc1644f8dbf2d3a45181073523d7229c54c407b2a29d4f49c3fc3deda5e000a5",
     "gv/scripts/gv_visual_graph/NB1_EXTRACT_ENTITIES.ipynb": "cbddff1878a673a5b6e57d506d10760168f26440ee8f7cf75bf0dbb1f8b6d04b",
     "gv/scripts/gv_visual_graph/NB2_EXTRACT_RELATIONS.ipynb": "90fadac4e6f4026252383235b84ea3c3e96dd41cfdbae215b8cc0a360f5ac35b",
-    "gv/scripts/gv_visual_graph/gv_hf_revision.py": "c87ed96e923a071f5f3718c3fa9aaacaf0e3a80f0bcecc6e4bb005e3323ded62",
+    "gv/scripts/gv_visual_graph/gv_hf_revision.py": "c8ba345fa74b9ed634f272a2107002fdfe0d7d591053f8d9b442cf2014bb66b1",
     "gv/scripts/gv_visual_graph/merge_gv_parts.py": "2138672135e8e5897d7e9eadadca0ad0b6c01e96c12a21c2f99fe0c0ee33ef36",
     "gv/scripts/gv_visual_graph/split_images_into_parts_for_team.py": "4bfb83fba6da6f38a2c709e28bfb25d70e2c39522866519702a55767ad2a3850",
     "gv/scripts/gv_visual_graph/step1_extract_image_entities_roi.py": "7cf006773baa3d0d0ec2e39e8fa40c61b9dcf5a66b535dfb7174062578297e8c",

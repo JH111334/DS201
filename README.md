@@ -1,5 +1,16 @@
 # DS201 — Truy xuất ảnh và VQA văn hóa Việt Nam
 
+## DS201 · Deep Learning trong Khoa học Dữ liệu
+
+[Bảng chín cấu hình](experiment/DS201_VQA_9_Experiments.csv) và [kết quả truy xuất](experiment/retrieval/stage1_viwit_summary.csv) lấy từ final_HuynhKhang tại 14d02b1. Tại gốc repo, chạy bằng Python 3.12
+
+~~~text
+python -B scripts/replay_final.py
+python -B SourceCode/ragaware_final/score_semantic.py
+~~~
+
+Lệnh đầu kiểm mã băm và chấm lại EM, Token F1 trên 20.418 câu cho B1–B3. Lệnh sau kiểm các điểm ROUGE-L và BERTScore mBERT đã lưu. Cột E5 trong bảng chín cấu hình dùng bộ mã hóa khác. Không dùng các cột đáp án trong chỉ mục hay prompt.
+
 Truy xuất bằng chứng cho câu hỏi về ảnh văn hóa Việt Nam, rồi trả lời kèm nguồn hoặc từ chối khi thiếu bằng chứng. Repo làm việc chung của **JH111334, khanghl và Minh Phạm**.
 
 [Pipeline DS201](DS201-PIPELINE.pdf) · [Kiến trúc](Documents/ARCHITECTURE.md) · [Dữ liệu](data/DATA-CARD.md) · [Tiến độ](Documents/PROGRESS.md)

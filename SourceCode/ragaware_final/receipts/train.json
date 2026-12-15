@@ -1,0 +1,22 @@
+{
+  "status": "TRAINED",
+  "optimizer_updates": 127,
+  "adapter_reload_verified": true,
+  "child_adapter_sha256": "ec1115365465c378e71eb689824682cc0365def2d0be4ba4c4ca3114129becf9",
+  "gpu_elapsed_seconds_this_process": 946.752885566,
+  "peak_allocated_bytes": 23976886272,
+  "protocol_sha256": "23827153f10fa1db5394766488f8412c2a3d0276249cb2659fa2ec6b10dacd3a",
+  "source_sha256": {
+    "pangea_release.py": "12ca9772aa3f8224fd7d922f4854637c63f012db4fc326c63f06c22303c41804",
+    "pangea_continuation.py": "b4400878e2253f8b94339e7619a25b68bf83539c4fbf34cff8fb59c4e21ae7e9",
+    "pangea_train.py": "17b63dccac2d7d9a9020a1d0da1e526bdc1e30b471b178cd9556011b3f0e5a7f",
+    "pangea_guarded_epoch.py": "f8308056ed717895b7211b266fd0217e6376170fbad359c04b5ec0ff1515cfe8",
+    "pangea_recovery.py": "2fb08358e8a0c82b71358e211d7ddae8094609f443fcd9f891fff8d107eb2c6e",
+    "pangea_curated.py": "6a8780f38a4431a557bf13ca59a11a1fcdc8ead7e87ec1d06d9db17f3dd68838",
+    "pangea_experimental.py": "d61d4930c5e59892e89b962d07f1e281abae29ff985f21d4f4793ada278f7ebc",
+    "pangea_training_rows.py": "d8d37be8d11fb1a5576a86b5350e1e45e5409fcfdebc8f80410d574e99292cc0",
+    "pangea_expansion.py": "6828dad9a78726fae2409c1caa6b935f8227c5a5f17d2a474a14a011703a60d4",
+    "pangea_top20.py": "eb3b753fcd395c45d76d19c2a982455284daa436b93c681c6898a4c5c1a075d4",
+    "pangea_v3_mixture.py": "df969ab30701b7d1c136c6a3cb6606ccf7b7e34a18d6a791f275d77539c08ff6"
+  }
+}
