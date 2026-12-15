@@ -1,11 +1,11 @@
 # Dữ liệu cho truy xuất ảnh
 
-[Đề tài](../README.md#topic) dùng [Viet Cultural VQA](../data/DATA-CARD.md) tại revision đã pin. Payload có 28.520 file, gồm 28.505 ảnh; local checksum khớp nguồn. [25 ZIP shard](../data/BUNDLES.json) đã upload và [kiểm toàn bộ byte remote](../data/MIRROR-RECEIPT.json) ở cả hai repo, 0 mismatch.
+[Đề tài](../README.md#topic) dùng [Viet Cultural VQA](../data/DATA-CARD.md) tại revision đã pin. Payload có 28.520 file, gồm 28.505 ảnh; local checksum khớp nguồn. [25 ZIP shard](../data/BUNDLES.json) đã upload và [kiểm toàn bộ byte remote](../data/MIRROR-RECEIPT.json) trên kho DS201, 0 mismatch.
 
 | Thành phần | Vai trò | Cần review |
 |---|---|---|
 | Ảnh | Gallery truy xuất | Nguồn, quyền và near-duplicate thị giác |
-| Annotations VQA | Query candidates CS406; question-image-answer candidates DS201 | Qrels và VQA gold/aliases review riêng |
+| Annotations VQA | Bộ ba câu hỏi, ảnh và câu trả lời | Qrels và VQA gold/aliases review riêng |
 | Cultural KB | Ngữ cảnh cho RAG | Nội dung, provenance và liên kết thực thể |
 | Qrels truy xuất | Chấm độ liên quan của ảnh | Chưa có gold được review |
 
@@ -13,4 +13,4 @@ Có 27.461 SHA-256 ảnh khác nhau và 1.044 file ảnh trùng byte. Giữ ản
 
 Nhãn VQA không tự là qrels ảnh; không suy mọi ảnh khác là negative. Baseline dùng gallery và truy vấn đánh giá; development chỉ học từ train. Không dùng test để chọn cấu hình. Qrels và split retrieval còn HOLD; bản dữ liệu tạm chưa xóa, cleanup BLOCKED. Xem [tiến độ](PROGRESS.md).
 
-Phân vai 14/10: CS406 chỉ truy xuất ảnh; DS201 truy xuất ảnh kết hợp VQA. QA candidates/aliases cho DS201 được review riêng; answer val/test không vào index/graph. Retrieval qrels và VQA gold là hai contract, còn HOLD.
+Phân vai 14/10: DS201 truy xuất ảnh kết hợp VQA. QA candidates/aliases cho DS201 được review riêng; answer val/test không vào index/graph. Retrieval qrels và VQA gold là hai contract, còn HOLD.

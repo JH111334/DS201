@@ -1,14 +1,14 @@
 # DS201 - Kiến Trúc Pipeline và Đặc Tả Module Hệ Thống
 **Đề tài:** Truy xuất tài nguyên đa phương thức và Trả lời câu hỏi thị giác di sản văn hóa Việt Nam (Multimodal Cultural Retrieval & Evidence-Grounded VQA)  
 **Bộ dữ liệu:** `Viet-Cultural-VQA` (28.505 tệp ảnh trên đĩa; 27.461 tài nguyên ảnh duy nhất)  
-**Hệ quy chiếu chuẩn:** Kế thừa trực tiếp từ đề tài `DS335-VLM-Research` và chuẩn `SemEval 2027` (Lược đồ PostgreSQL `semeval` v2.2, bộ thu thập `semeval_crawl` v0.2.1)  
+**Thành phần dữ liệu** (Lược đồ PostgreSQL `semeval` v2.2, bộ thu thập `semeval_crawl` v0.2.1)
 **Thời gian cập nhật:** Tháng 11/2026
 
 ---
 
 ## PHẦN 1: KIẾN TRÚC PIPELINE — BẢN BASELINE FLAT-HYBRID VÀ FULL DEVELOPMENT TOP-K GRAPH SEARCH
 
-Hệ thống được thiết kế theo nguyên tắc phân tách ranh giới rõ ràng, kế thừa toàn diện các kết quả đã chuẩn hóa của **DS335 / SemEval**, phân định làm 2 giai đoạn phát triển:
+Hệ thống được thiết kế theo nguyên tắc phân tách ranh giới rõ ràng, phân định làm 2 giai đoạn phát triển:
 1. **Pipeline Baseline (Flat-Hybrid Retrieval):** Kết hợp tìm kiếm từ khóa kinh điển (BM25) và vector nhúng đặc trưng phẳng (BGE-M3 + SigLIP/HSV) trên toàn bộ kho tài liệu và hình ảnh; hòa điểm xếp hạng tài liệu bằng Reciprocal Rank Fusion (RRF); chuyển trực tiếp sang khối VQA ban đầu.
 2. **Pipeline Full Development (Top-K Graph Search / mKG-RAG):** Từ danh sách Top-K documents tiềm năng nhất của bộ lọc Flat-Hybrid, khởi tạo đồ thị con đa phương thức cục bộ (local multimodal subgraph) từ các bảng thực thể và quan hệ SemEval; thực hiện thuật toán duyệt đồ thị có giới hạn (Bounded BFS / PPR) để mở rộng ngữ cảnh, đóng gói gói bằng chứng cấu trúc cao (`EvidencePacket`) và cấp cho mô hình VLM trả lời có dẫn chứng, triệt tiêu hiện tượng ảo giác (hallucination).
 
@@ -58,7 +58,7 @@ Hệ thống được thiết kế theo nguyên tắc phân tách ranh giới r�
 
 ## PHẦN 2: BẢNG TỔNG HỢP 6 MODULE HỆ THỐNG KÈM INPUT VÀ OUTPUT
 
-Hệ thống kế thừa cấu trúc phân rã 6 module từ `DS335 / SemEval`, chuẩn hóa các cổng giao tiếp vào/ra:
+Hệ thống gồm 6 module, chuẩn hóa các cổng giao tiếp vào/ra:
 
 | Tên Module | Chức năng cốt lõi | Đầu vào kỹ thuật (Input) | Đầu ra kỹ thuật (Output) |
 | :--- | :--- | :--- | :--- |

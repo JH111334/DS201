@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 r"""
-BƯỚC 1 ĐỘC LẬP (Đã nâng cấp 100% theo `DS310/feedback.md` — mKG-RAG Visual Entity / ROI Extraction V):
+BƯỚC 1 ĐỘC LẬP (mKG-RAG Visual Entity / ROI Extraction V):
   1. Nhãn ở cấp `asset_id` là NHÃN QUAN SÁT THUẦN THỊ GIÁC (`observed_label_vi`), KHÔNG trộn caption theo bài
      vào đối tượng dùng chung nhiều bài (tránh rò rỉ ngữ cảnh liên bài; việc gắn tên riêng bài viết để ở Bước 3 Matching).
   2. Bảo toàn vật thể nhỏ & cặp chồng nhau (người + áo dài / nón / nhạc cụ):

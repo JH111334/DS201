@@ -8,4 +8,4 @@
 
 Nhánh `Khang` chứa [phần nền tảng](../Documents/Foundation/README.md) và kiểm thử offline. Dữ liệu, model và compute theo gate hiện hành. Giữ thông tin xác thực và tài liệu cá nhân ngoài repo.
 
-Đồng bộ quyết định dùng chung về dữ liệu và protocol; giữ pipeline, output và phép đánh giá theo đúng môn ở từng repo. Kiểm liên kết, nội dung và license trước khi merge; không ghi kiểm tra tài liệu thành kết quả nghiên cứu.
+Đồng bộ quyết định dùng chung về dữ liệu và protocol; giữ pipeline, output và phép đánh giá theo phạm vi DS201. Kiểm liên kết, nội dung và license trước khi merge; không ghi kiểm tra tài liệu thành kết quả nghiên cứu.

@@ -20,7 +20,6 @@ PREFLIGHT_ONLY = False
 STAGE2_SOURCE_SHA = 'db36e06e7fa6ed9124e760d6287527f6cf1067ba452082252e148fa437b40ba7'
 INPUT_ROOT = Path("/kaggle/input")
 OUTPUT = Path("/kaggle/working") / "h1-dev-a96"
-NATIVE_NOTEBOOK = "Full_VietCultureVQA_CS406_Best_Flat_RAG_Train_Test.ipynb"
 ROLE = "DEV_A96"
 MAX_QUERIES = 96
 MAX_H1_SECONDS = 480
@@ -50,6 +49,16 @@ WHEELS = (
     ("python_crfsuite-0.9.12-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
      "9f1641b9263c3cd1190711d0383d871b002ad325aa800fcf3c8583ef36f0bb07"),
 )
+
+
+def native_notebook(root: Path) -> Path:
+    """Chọn duy nhất notebook Flat RAG trong gói đầu vào đã kiểm tra."""
+    matches = [p for p in (root / "native").glob(
+        "Full_VietCultureVQA_*Best_Flat_RAG_Train_Test.ipynb"
+    ) if p.is_file() and not p.is_symlink()]
+    if len(matches) != 1:
+        raise ValueError(f"Expected one Flat RAG notebook, found {len(matches)}")
+    return matches[0]
 
 
 def file_sha(path: Path) -> str:
@@ -144,7 +153,7 @@ def native_args(work: Path, payload: Path, snapshot: Path, overlay: Path) -> lis
     return [
         "--role", ROLE,
         "--protocol", str(work / "protocol.json"),
-        "--notebook", str(work / "native" / NATIVE_NOTEBOOK),
+        "--notebook", str(native_notebook(work)),
         "--native", str(work / "native"),
         "--cohorts", str(work / "cohorts.json"),
         "--selection", str(work / "DEV_A96.json"),

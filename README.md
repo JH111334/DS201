@@ -13,7 +13,7 @@ Lệnh đầu kiểm mã băm và chấm lại EM, Token F1 trên 20.418 câu ch
 
 Truy xuất bằng chứng cho câu hỏi về ảnh văn hóa Việt Nam, rồi trả lời kèm nguồn hoặc từ chối khi thiếu bằng chứng. Repo làm việc chung của **JH111334, khanghl và Minh Phạm**.
 
-[Pipeline DS201](DS201-PIPELINE.pdf) · [Kiến trúc](Documents/ARCHITECTURE.md) · [Dữ liệu](data/DATA-CARD.md) · [Tiến độ](Documents/PROGRESS.md)
+[Pipeline DS201](Documents/Pipelines/DS201-PIPELINE.pdf) · [Kiến trúc](Documents/ARCHITECTURE.md) · [Dữ liệu](data/DATA-CARD.md) · [Tiến độ](Documents/PROGRESS.md)
 
 <a id="topic"></a>
 
@@ -33,7 +33,7 @@ Pipeline mô tả thiết kế và các phép đo theo từng phạm vi. Nhãn V
 
 Đối chứng Wiki1421 gần nhất dùng 64 câu Dev và cùng CulturalPangea G1 cho Closed, Flat, Flat + Entity, Graph gốc và Graph có guard. [Kết quả B64](Documents/Wiki1421-B64/RESULTS.md) · [Runbook và mã](Documents/Wiki1421-B64/RUNBOOK.md) · [Đối chứng A96](Documents/Wiki1421-A96/RESULTS.md).
 
-Chỉ giữ PDF đúng môn, nguyên byte và trình bày đã chốt. Repo đồng hành [CS406](https://github.com/JH111334/CS406) tách riêng; dùng chung quyết định về dữ liệu/protocol khi phù hợp, không gộp output hoặc metric hai môn.
+Bản thiết kế truy xuất và hỏi đáp nằm trong [pipeline DS201](Documents/Pipelines/DS201-PIPELINE.pdf).
 
 ## Kiến trúc thư mục
 

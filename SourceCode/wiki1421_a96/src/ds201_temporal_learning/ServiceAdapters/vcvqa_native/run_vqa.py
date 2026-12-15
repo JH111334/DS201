@@ -315,7 +315,7 @@ def main():
     parser.add_argument("--dataset", required=True, type=Path, help="VietCultureVQA root containing images/")
     parser.add_argument("--inference", type=Path, default=ROOT / "inference")
     parser.add_argument("--split", choices=QUESTION_COUNTS)
-    parser.add_argument("--track", choices=("closed", "cs406-flat", "ds201-graph"), default="closed")
+    parser.add_argument("--track", choices=("closed", "ds201-flat", "ds201-graph"), default="closed")
     parser.add_argument("--evidence", type=Path)
     parser.add_argument("--paired-flat-evidence", type=Path, help="For Graph, verify ordered candidate IDs match Flat")
     parser.add_argument("--model-dir", type=Path, help="Compatible local Qwen2.5-VL snapshot; hashes recorded")
@@ -331,7 +331,7 @@ def main():
     if training and (split != "train" or args.adapter or args.track != "closed" or args.dtype == "float16"):
         parser.error("LoRA fits the original train split, in closed-book mode with BF16")
     if (args.track == "closed") == bool(args.evidence):
-        parser.error("Give --evidence for cs406-flat or ds201-graph only")
+        parser.error("Give --evidence for ds201-flat or ds201-graph only")
     if args.paired_flat_evidence and args.track != "ds201-graph":
         parser.error("--paired-flat-evidence is for ds201-graph only")
     if args.action != "check" and args.out is None:

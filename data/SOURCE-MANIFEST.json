@@ -59,7 +59,6 @@
   "local_payload_removed": false,
   "mirror_receipt": "MIRROR-RECEIPT.json",
   "course_roles": {
-    "CS406": "image_retrieval_only",
     "DS201": "image_retrieval_and_vqa"
   },
   "evaluation_roles": {
@@ -68,8 +67,8 @@
   },
   "pipeline_pdfs": [
     {
-      "file": "../DS201-PIPELINE.pdf",
-      "sha256": "73e18e05c9d14409edc7917183f589457c9565e86a09a6d5e799a69510e15e26",
+      "file": "../Documents/Pipelines/DS201-PIPELINE.pdf",
+      "sha256": "afe29bab138e87fbe3bbf8f1fda06a7e23e46b6908a568254ed6800a75e77799",
       "status": "PROPOSED_DESIGN"
     }
   ]

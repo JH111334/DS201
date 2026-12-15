@@ -17,7 +17,7 @@ Biên nhận R2 ghi hash theo [snapshot d058375](https://github.com/JH111334/DS2
 - **Fixture CPU.** [Mẫu canonical tổng hợp](Verification-R2/canonical-sample.json), [trace CLI và output mẫu](Verification-R2/fixture-trace.json). Script tạo MPO, EXIF, RGB và bộ chấm A2 một câu, chạy ingest/verify-only/scorer thật. Các phản chứng gồm sai canonical SHA, metadata-only, sai manifest SHA và query ID trùng.
 - **Dữ liệu thật.** [Receipt có SHA đầu vào, nguồn và output](Verification-R2/replay-receipt.json), [log đã lọc](Verification-R2/replay-log.txt). Unit test 18/18, Illumination 15/15, đường dẫn 19/19. Đối chiếu lại 5.032 ảnh bổ sung và 7.694 liên kết, kiểm artifact A2 và chấm lại từ split đã ghim. Kết quả pilot vẫn như R1.
 
-Từ root repo, chạy fixture vào thư mục mới. Để kiểm liên repo, dùng bundle và SHA manifest vừa sinh theo [trạng thái CS406](https://github.com/JH111334/CS406/blob/3ea370fccb1270c0784f4ad5712c1701b6869dcb/Documents/VERIFICATION-STATUS-20261121-R2.md).
+Từ root repo, chạy fixture vào thư mục mới.
 
 ~~~powershell
 $env:PYTHONPATH = "SourceCode"

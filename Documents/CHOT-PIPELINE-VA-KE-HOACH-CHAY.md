@@ -2,11 +2,11 @@
 
 Phạm vi triển khai đầu tiên là **Wiki40**. Nhóm đã chốt bài toán, dữ liệu vào, phân công module và cách so sánh. Index Wiki40 đã dựng từ cache bàn giao và kiểm replay. Hai mục còn chờ trước khi host là **truy vấn ảnh mới qua B2** và **runner Online Stage 2 cho Flat RAG và Graph RAG**. [Giao thức đánh giá](EXPERIMENTS.md) · [Trạng thái dự án](PROGRESS.md)
 
-## Bài toán và kiến trúc kế thừa từ DS335
+## Bài toán và kiến trúc
 
 Người dùng đưa ảnh và câu hỏi tiếng Việt, có thể chưa biết ảnh nói về lễ hội, địa danh hay thực hành văn hóa nào. DS201 dùng ảnh để tìm bằng chứng trong kho bài văn hóa Việt Nam, rồi trả câu trả lời kèm nguồn hoặc từ chối khi bằng chứng thiếu. Câu hỏi cho biết điều người dùng muốn hỏi và hỗ trợ chọn đoạn khi có manh mối. [Quyết định phạm vi](DECISIONS.md)
 
-Từ **DS335/SemEval v2.2**, DS201 giữ schema canonical theo bài, revision, section và block, cùng cách tách truy xuất top-K, tìm bằng chứng trên graph và đóng gói cho generator. DS201 dùng corpus Wiki40 và Viet Cultural VQA, với ảnh làm tín hiệu xếp hạng chính. Flat RAG là baseline triển khai trước. Graph RAG dùng lại cùng danh sách ứng viên để đo đóng góp của graph. [Kiến trúc nhóm kế thừa DS335](https://github.com/JH111334/DS201/blob/ae38165c108088a873b1cc3abfb7e83f8e07df8a/Documents/Foundation/Module/PIPELINE-SPECIFICATION.md)
+DS201 dùng schema canonical theo bài, revision, section và block, cùng cách tách truy xuất top-K, tìm bằng chứng trên graph và đóng gói cho generator. DS201 dùng corpus Wiki40 và Viet Cultural VQA, với ảnh làm tín hiệu xếp hạng chính. Flat RAG là baseline triển khai trước. Graph RAG dùng lại cùng danh sách ứng viên để đo đóng góp của graph. [Kiến trúc DS201](Foundation/Module/PIPELINE-SPECIFICATION.md)
 
 ## Luồng và module đã chốt
 

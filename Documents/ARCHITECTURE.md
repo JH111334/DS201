@@ -1,6 +1,6 @@
 # Tiền xử lý — Modeling — Metrics của DS201
 
-Tiền đề: [TOPIC](../README.md#topic), [dữ liệu](DATA.md) và [đánh giá](EXPERIMENTS.md). [Pipeline DS201](../DS201-PIPELINE.pdf) là PDF gốc, giữ nguyên nội dung và trình bày; chưa có code hoặc benchmark.
+Tiền đề: [TOPIC](../README.md#topic), [dữ liệu](DATA.md) và [đánh giá](EXPERIMENTS.md). [Pipeline DS201](Pipelines/DS201-PIPELINE.pdf) mô tả thiết kế hệ thống.
 
 | Giai đoạn | Input | Xử lý | Output |
 |---|---|---|---|
@@ -9,7 +9,7 @@ Tiền đề: [TOPIC](../README.md#topic), [dữ liệu](DATA.md) và [đánh gi
 | mKG-RAG + VQA | Cùng question/image/gallery/train | Graph theo document và alignment → document recall → graph search/expansion → cùng VQA model | Answer/support, ranked evidence và nguồn |
 | Metrics | Retrieval hits + answers + held-out qrels/VQA gold/config | Retrieval và VQA metrics tách riêng; oracle image/evidence; paired cases/resources | Metric table, lỗi retrieval/answer, CI và resources |
 
-Giữ gallery/split/encoder/K/evidence budget và VQA model/prompt/decode giữa baseline/development. Kd=10/Kg=10/l=1 là PAPER_REPORTED, chưa FINAL_USED. QM/SGG/model/resource HOLD; không cam kết VLM vừa 4 GB. Repo [CS406](https://github.com/JH111334/CS406) giữ pipeline retrieval-only riêng.
+Giữ gallery/split/encoder/K/evidence budget và VQA model/prompt/decode giữa baseline/development. Kd=10/Kg=10/l=1 là PAPER_REPORTED, chưa FINAL_USED. QM/SGG/model/resource HOLD; không cam kết VLM vừa 4 GB.
 
 
 ## Khung triển khai dự kiến

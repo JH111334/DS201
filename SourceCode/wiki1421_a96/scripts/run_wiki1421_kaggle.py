@@ -32,6 +32,16 @@ class StageInputs:
     cached_components: Path | None = None
 
 
+def native_notebook(root: Path) -> Path:
+    """Chọn duy nhất notebook Flat RAG trong gói đầu vào đã kiểm tra."""
+    matches = [p for p in (root / "native").glob(
+        "Full_VietCultureVQA_*Best_Flat_RAG_Train_Test.ipynb"
+    ) if p.is_file() and not p.is_symlink()]
+    if len(matches) != 1:
+        raise ValueError(f"Expected one Flat RAG notebook, found {len(matches)}")
+    return matches[0]
+
+
 def invoke(script: Path, operation: str, options: Mapping[str, object],
            env: dict[str, str], timeout: int) -> None:
     """Giữ ranh giới interpreter và thời gian của từng bước."""
@@ -124,7 +134,7 @@ def encode(paths: StageInputs, script: Path, env: dict[str, str]) -> Path:
         "out": components, "release": release, "dataset": paths.h1_input / "selected-A96",
         "encoder": paths.h1_input / "encoder" / jina,
         "encoder-receipt": paths.h1_input / "DEV_A96-run-input.json",
-        "notebook": paths.h1_input / "native/Full_VietCultureVQA_CS406_Best_Flat_RAG_Train_Test.ipynb",
+        "notebook": native_notebook(paths.h1_input),
         "native": paths.h1_input / "native", "hf-cache": paths.h1_input / "hub",
         "transformers-dir": paths.h1_input / "transformers451",
     }, env, 600)
