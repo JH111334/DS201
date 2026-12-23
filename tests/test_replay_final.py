@@ -4,11 +4,38 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts.replay_final import FINAL, MODELS, _read_reference, _read_summary, replay
+from scripts.replay_final import FINAL, MODELS, _read_reference, _read_summary, replay, paired_counts
 
 
 class ReplayTest(unittest.TestCase):
+    """Kiểm tra hợp đồng điểm số và đối chiếu dự đoán gốc."""
+
+    def test_paired_export(self) -> None:
+        """Tính lại toàn bộ sáu hàng so sánh, gồm cả trường hợp hai nhánh cùng sai."""
+        import csv
+        path = FINAL.parents[1] / "results/vqa/paired_counts.csv"
+        with path.open(encoding="utf8", newline="") as stream:
+            expected = list(csv.DictReader(stream))
+        actual = paired_counts(FINAL / "results/201FINAL.csv", 20418)
+        self.assertEqual([{k: str(v) for k, v in row.items()} for row in actual], expected)
+
+    def test_reversed_predictions(self) -> None:
+        """Đảo thứ tự câu không làm đổi thống kê, giữ nguyên dấu và chuỗi NA."""
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "pairs.csv"
+            header = "query_id,reference,B1,B2,B3\n"
+            rows = ["a,Xe bò,Xe bò,Xe lam,Xe bò\n", "b,NA,Nam,NA,NA\n", "c,Tuồng,Tuong,Sai,Tuồng\n"]
+            for order in (rows, rows[::-1]):
+                path.write_text(header + "".join(order), encoding="utf8")
+                first = paired_counts(path, 3)[0]
+                self.assertEqual((first["wins"], first["ties"], first["losses"]), (1, 1, 1))
+            for bad in [" a,Tuồng,A,B,C", "a,Tuồng,A,B", "a,Tuồng,A,B,C,D"]:
+                path.write_text(header + bad, encoding="utf8")
+                with self.assertRaises(ValueError):
+                    paired_counts(path, 1)
+
     def test_alias_and_duplicates(self) -> None:
+        """Phân biệt chữ hoa, dấu tiếng Việt và mã câu trùng."""
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "a.csv"
             header = "query_id,reference,B1,B2,B3\n"

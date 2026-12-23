@@ -12,8 +12,8 @@ import unittest
 from pathlib import Path
 from PIL import Image
 
-from preprocessing.section_ingest.__main__ import export_bundle
-from preprocessing.section_ingest.load import verify_bundle
+from SourceCode.preprocessing.section_ingest.__main__ import export_bundle
+from SourceCode.preprocessing.section_ingest.load import verify_bundle
 from scripts._section_ingest_fixture import _doc_with_asset, _make_jpeg_bytes, _make_mpo_bytes, canonical
 
 

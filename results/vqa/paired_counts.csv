@@ -1,0 +1,7 @@
+left,right,metric,wins,ties,losses
+B1,B2,em,181,20043,194
+B1,B2,token_f1,3923,12608,3887
+B1,B3,em,295,19841,282
+B1,B3,token_f1,5910,8920,5588
+B2,B3,em,297,19850,271
+B2,B3,token_f1,5797,9058,5563

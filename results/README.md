@@ -29,6 +29,7 @@
 
 | Bảng | Cách đọc |
 |---|---|
+| [Thắng, hòa, thua](vqa/paired_counts.csv) · [Cách tính](../notebooks/05_a2_replay.ipynb) | Theo nhánh bên trái, cùng 20.418 câu mỗi cặp. Hai câu trả lời khác nhau có thể cùng điểm. |
 | [Chín cấu hình](vqa/models.csv) | Mỗi hàng 20.418 câu. EM và Token F1 A2 theo %, E5 nhân 100. BLEU-4, ROUGE-L và TokenF1_UTS theo thang 0–1. |
 | [G0, G1 và Flat](vqa/flat_rag_vs_g0_g1_full_test.csv) | Độ dài, độ trễ, tỷ lệ từ chối và mức chạm giới hạn 128 token. |
 | [12 chủ đề](vqa/topics.csv) · [Chi tiết G1 và Flat](vqa/g1_vs_flat_12_categories.csv) | G1, Flat, V6 theo bảng đã làm tròn trong báo cáo. B1–B3 lấy từ kết quả theo nhóm. Tính trung bình có trọng số theo số câu. |
