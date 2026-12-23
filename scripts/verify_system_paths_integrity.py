@@ -43,7 +43,76 @@ def _sha256(path: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def _check_paths_and_pointers(package_dir: Path, asset_root: Path, processor: DataProcessor) -> dict[str, Any]:
+def _asset_entries(canon_docs, doc_quality_by_id):
+    """Giữ thứ tự tài liệu và phân biệt ảnh chính với tài liệu bổ sung."""
+    for doc in canon_docs:
+        did = str(doc.get("doc_id") or "")
+        doc_quality_by_id[did] = str(doc.get("quality_status") or "UNKNOWN")
+        for bucket in ("image_assets", "untyped_image_assets", "supplemental_references"):
+            for entry in doc.get(bucket, []):
+                yield bucket, entry
+
+
+def _inspect_local_file(path: Path, bucket: str, entry: dict[str, Any]) -> tuple[int, int]:
+    """Phân biệt tệp bị thiếu với ảnh đủ điều kiện nhưng rỗng."""
+    if not path.is_file():
+        return 1, 0
+    eligible = bucket == "image_assets" and evaluate_image_hold_reason(entry) is None
+    return 0, int(eligible and path.stat().st_size == 0)
+
+
+def _inspect_asset_paths(canon_docs, asset_root, resolved_asset_root):
+    """Đếm tệp nguồn và bản dẫn xuất thiếu hoặc ngoài phạm vi."""
+    escapes = 0
+    missing_local_files = 0
+    missing_derived_files = 0
+    zero_byte_eligible = 0
+    checked_local = 0
+    checked_derived = 0
+    cohort_asset_shas: set[str] = set()
+    doc_quality_by_id: dict[str, str] = {}
+
+    for bucket, entry in _asset_entries(canon_docs, doc_quality_by_id):
+        if entry.get("sha256"):
+            cohort_asset_shas.add(str(entry["sha256"]).lower())
+        lp = entry.get("local_path")
+        if lp:
+            checked_local += 1
+            p = (asset_root / str(lp)).resolve()
+            if not p.is_relative_to(resolved_asset_root):
+                escapes += 1
+            else:
+                missing, empty = _inspect_local_file(p, bucket, entry)
+                missing_local_files += missing
+                zero_byte_eligible += empty
+        dp = entry.get("derived_path")
+        if dp:
+            checked_derived += 1
+            dp_path = (asset_root / str(dp)).resolve()
+            if not dp_path.is_relative_to(resolved_asset_root):
+                escapes += 1
+            elif not dp_path.is_file():
+                missing_derived_files += 1
+    return escapes, missing_local_files, missing_derived_files, zero_byte_eligible, checked_local, checked_derived, cohort_asset_shas, doc_quality_by_id
+
+def _verify_knowledge_links(package_dir, cohort_asset_shas, asset_root, resolved_asset_root):
+    """Đối chiếu ảnh trong bản đồ tri thức với tập nguồn."""
+    kb_map = json.loads((package_dir / "04_mkg_export" / "kb_images_map.json").read_text(encoding="utf-8"))
+    kb_map_cohort_checked = 0
+    kb_map_cohort_missing = 0
+    for val in kb_map.values():
+        if not isinstance(val, str) or not val.strip():
+            continue
+        stem = Path(val).stem.lower()
+        if stem in cohort_asset_shas:
+            kb_map_cohort_checked += 1
+            p = (asset_root / val).resolve()
+            if not p.is_relative_to(resolved_asset_root) or not p.is_file():
+                kb_map_cohort_missing += 1
+    return kb_map_cohort_checked, kb_map_cohort_missing
+
+def _verify_required_paths(package_dir, asset_root, processor):
+    """Kiểm tra thành phần bắt buộc và mã băm gói."""
     required_pkg_files = [
         package_dir / "03_normalized" / "canonical_docs.jsonl",
         package_dir / "04_mkg_export" / "vicultural_kb_wiki_all.jsonl",
@@ -66,56 +135,29 @@ def _check_paths_and_pointers(package_dir: Path, asset_root: Path, processor: Da
 
     pkg_verified, pkg_mismatches = processor.verify_package_sha256sums(package_dir)
     asset_verified, asset_mismatches = processor.verify_package_sha256sums(asset_root)
+    return missing_required, pkg_verified, pkg_mismatches, asset_verified, asset_mismatches
+
+def _check_paths_and_pointers(package_dir: Path, asset_root: Path, processor: DataProcessor) -> dict[str, Any]:
+    missing_required, pkg_verified, pkg_mismatches, asset_verified, asset_mismatches = _verify_required_paths(
+        package_dir,
+        asset_root,
+        processor,
+    )
 
     canon_docs = _read_jsonl(package_dir / "03_normalized" / "canonical_docs.jsonl")
     resolved_asset_root = asset_root.resolve()
-    escapes = 0
-    missing_local_files = 0
-    missing_derived_files = 0
-    zero_byte_eligible = 0
-    checked_local = 0
-    checked_derived = 0
-    cohort_asset_shas: set[str] = set()
-    doc_quality_by_id: dict[str, str] = {}
+    escapes, missing_local_files, missing_derived_files, zero_byte_eligible, checked_local, checked_derived, cohort_asset_shas, doc_quality_by_id = _inspect_asset_paths(
+        canon_docs,
+        asset_root,
+        resolved_asset_root,
+    )
 
-    for doc in canon_docs:
-        did = str(doc.get("doc_id") or "")
-        doc_quality_by_id[did] = str(doc.get("quality_status") or "UNKNOWN")
-        for bucket in ("image_assets", "untyped_image_assets", "supplemental_references"):
-            for entry in doc.get(bucket, []):
-                if entry.get("sha256"):
-                    cohort_asset_shas.add(str(entry["sha256"]).lower())
-                lp = entry.get("local_path")
-                if lp:
-                    checked_local += 1
-                    p = (asset_root / str(lp)).resolve()
-                    if not p.is_relative_to(resolved_asset_root):
-                        escapes += 1
-                    elif not p.is_file():
-                        missing_local_files += 1
-                    elif bucket == "image_assets" and evaluate_image_hold_reason(entry) is None and p.stat().st_size == 0:
-                        zero_byte_eligible += 1
-                dp = entry.get("derived_path")
-                if dp:
-                    checked_derived += 1
-                    dp_path = (asset_root / str(dp)).resolve()
-                    if not dp_path.is_relative_to(resolved_asset_root):
-                        escapes += 1
-                    elif not dp_path.is_file():
-                        missing_derived_files += 1
-
-    kb_map = json.loads((package_dir / "04_mkg_export" / "kb_images_map.json").read_text(encoding="utf-8"))
-    kb_map_cohort_checked = 0
-    kb_map_cohort_missing = 0
-    for val in kb_map.values():
-        if not isinstance(val, str) or not val.strip():
-            continue
-        stem = Path(val).stem.lower()
-        if stem in cohort_asset_shas:
-            kb_map_cohort_checked += 1
-            p = (asset_root / val).resolve()
-            if not p.is_relative_to(resolved_asset_root) or not p.is_file():
-                kb_map_cohort_missing += 1
+    kb_map_cohort_checked, kb_map_cohort_missing = _verify_knowledge_links(
+        package_dir,
+        cohort_asset_shas,
+        asset_root,
+        resolved_asset_root,
+    )
 
     return {
         "checks": {
@@ -141,44 +183,8 @@ def _check_paths_and_pointers(package_dir: Path, asset_root: Path, processor: Da
     }
 
 
-def _check_bundle_and_tail_units(bundle_dir: Path, doc_quality_by_id: dict[str, str], manifest_sha256: str) -> dict[str, Any]:
-    counts = verify_bundle(bundle_dir, manifest_sha256, require_byte_verified=True)
-    manifest = json.loads((bundle_dir / "MANIFEST.json").read_text(encoding="utf-8"))
-
-    with (bundle_dir / "image_assets.csv").open("r", encoding="utf-8", newline="") as f:
-        header = next(csv.reader(f))
-    sql_columns_exact = header == EXPECTED_SQL_IMAGE_ASSETS_COLUMNS
-
-    docs = _read_jsonl(bundle_dir / "documents.jsonl")
-    sections = _read_jsonl(bundle_dir / "document_sections.jsonl")
-    blocks = _read_jsonl(bundle_dir / "document_blocks.jsonl")
-    assets = _read_jsonl(bundle_dir / "image_assets.jsonl")
-    doc_images = _read_jsonl(bundle_dir / "document_images.jsonl")
-    text_units = _read_jsonl(bundle_dir / "text_units.jsonl")
-
-    doc_ids = {d["doc_id"] for d in docs}
-    section_keys = {(s["doc_id"], s["section_key"]) for s in sections}
-    blocks_map = {(b["doc_id"], b["block_id"]): b for b in blocks}
-    asset_ids = {a["asset_id"] for a in assets}
-
-    orphan_fks = 0
-    for occ in doc_images:
-        did = occ["doc_id"]
-        sk = occ["section_key"]
-        bid = occ["source_block_id"]
-        aid = occ["asset_id"]
-        blk = blocks_map.get((did, bid))
-        if (
-            did not in doc_ids
-            or (did, sk) not in section_keys
-            or aid not in asset_ids
-            or blk is None
-            or blk["block_type"] != "image"
-            or blk["section_key"] != sk
-        ):
-            orphan_fks += 1
-
-    # Phase 4: 100% worst-case tail & stratified text_units check (no [:k] truncation)
+def _measure_text_units(text_units, doc_quality_by_id):
+    """Tổng hợp độ dài, mã hóa và biên đoạn văn."""
     non_nfc = 0
     bad_spans = 0
     blank_units = 0
@@ -203,6 +209,55 @@ def _check_bundle_and_tail_units(bundle_dir: Path, doc_quality_by_id: dict[str, 
     p99_idx = min(len(lengths_sorted) - 1, int(0.99 * len(lengths_sorted))) if lengths_sorted else 0
     max_chars = lengths_sorted[-1] if lengths_sorted else 0
     p99_chars = lengths_sorted[p99_idx] if lengths_sorted else 0
+    return non_nfc, bad_spans, blank_units, max_whitespace_tokens, unit_quality_buckets, max_chars, p99_chars
+
+def _count_orphan_links(docs, sections, blocks, assets, doc_images):
+    """Đếm các khóa ngoại thiếu bản ghi đích."""
+    doc_ids = {d["doc_id"] for d in docs}
+    section_keys = {(s["doc_id"], s["section_key"]) for s in sections}
+    blocks_map = {(b["doc_id"], b["block_id"]): b for b in blocks}
+    asset_ids = {a["asset_id"] for a in assets}
+
+    orphan_fks = 0
+    for occ in doc_images:
+        did = occ["doc_id"]
+        sk = occ["section_key"]
+        bid = occ["source_block_id"]
+        aid = occ["asset_id"]
+        blk = blocks_map.get((did, bid))
+        if (
+            did not in doc_ids
+            or (did, sk) not in section_keys
+            or aid not in asset_ids
+            or blk is None
+            or blk["block_type"] != "image"
+            or blk["section_key"] != sk
+        ):
+            orphan_fks += 1
+    return orphan_fks
+
+def _check_bundle_and_tail_units(bundle_dir: Path, doc_quality_by_id: dict[str, str], manifest_sha256: str) -> dict[str, Any]:
+    counts = verify_bundle(bundle_dir, manifest_sha256, require_byte_verified=True)
+    manifest = json.loads((bundle_dir / "MANIFEST.json").read_text(encoding="utf-8"))
+
+    with (bundle_dir / "image_assets.csv").open("r", encoding="utf-8", newline="") as f:
+        header = next(csv.reader(f))
+    sql_columns_exact = header == EXPECTED_SQL_IMAGE_ASSETS_COLUMNS
+
+    docs = _read_jsonl(bundle_dir / "documents.jsonl")
+    sections = _read_jsonl(bundle_dir / "document_sections.jsonl")
+    blocks = _read_jsonl(bundle_dir / "document_blocks.jsonl")
+    assets = _read_jsonl(bundle_dir / "image_assets.jsonl")
+    doc_images = _read_jsonl(bundle_dir / "document_images.jsonl")
+    text_units = _read_jsonl(bundle_dir / "text_units.jsonl")
+
+    orphan_fks = _count_orphan_links(docs, sections, blocks, assets, doc_images)
+
+    # Phase 4: 100% worst-case tail & stratified text_units check (no [:k] truncation)
+    non_nfc, bad_spans, blank_units, max_whitespace_tokens, unit_quality_buckets, max_chars, p99_chars = _measure_text_units(
+        text_units,
+        doc_quality_by_id,
+    )
 
     summary = manifest.get("asset_verification_summary") or {}
     return {
@@ -236,24 +291,50 @@ def _check_bundle_and_tail_units(bundle_dir: Path, doc_quality_by_id: dict[str, 
     }
 
 
-def _check_downstream_activation_and_mode_transitions(
-    bundle_dir: Path, package_dir: Path, processor: DataProcessor
-) -> dict[str, Any]:
-    pipeline = processor.load_bundle_into_pipeline(bundle_dir)
-    all_assets_exist_on_disk = len(pipeline.image_assets) > 0 and all(
-        Path(a.file_path).is_file() for a in pipeline.image_assets
-    )
+def _probe_full_corpus(bundle_dir, package_dir, processor, pipeline):
+    """Kiểm tra đường nạp đồ thị và ảnh của kho đầy đủ."""
+    mkg_activated = False
+    mkg_units_count = 0
+    full_corpus_visual_objects = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        corpus_dir = Path(tmp) / "ds201_full_corpus"
+        corpus_dir.mkdir()
+        for fname in ("documents.jsonl", "text_units.jsonl", "image_assets.jsonl", "document_images.jsonl"):
+            (corpus_dir / fname).write_bytes((bundle_dir / fname).read_bytes())
+        # Dùng đúng blob đã kiểm khi tải lại từ layout corpus khác.
+        for row in _read_jsonl(bundle_dir / "image_assets.jsonl"):
+            relative = Path(row["blob_uri"])
+            source = (bundle_dir / relative).resolve()
+            if relative.anchor or ".." in relative.parts or not source.is_relative_to(bundle_dir.resolve()):
+                raise ValueError("INVALID_CORPUS_BLOB_PATH")
+            target = corpus_dir / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if not target.exists():
+                try:
+                    os.link(source, target)
+                except OSError:
+                    shutil.copyfile(source, target)
+        mkg_dir = corpus_dir / "mkg"
+        mkg_dir.mkdir()
+        (mkg_dir / "vicultural_kb_wiki_all.jsonl").write_bytes(
+            (package_dir / "04_mkg_export" / "vicultural_kb_wiki_all.jsonl").read_bytes()
+        )
+        full_pipe = processor.load_ds201_full_corpus(corpus_dir)
+        mkg_units = [u for u in full_pipe.text_units if u.unit_id.startswith("mkg_")]
+        mkg_units_count = len(mkg_units)
+        full_corpus_visual_objects = len(full_pipe.visual_objects)
+        full_assets_on_disk = sum(
+            Path(asset.file_path).is_file() and Path(asset.file_path).is_relative_to(corpus_dir)
+            for asset in full_pipe.image_assets
+        )
+        mkg_activated = (
+            mkg_units_count > 0 and full_corpus_visual_objects == len(pipeline.visual_objects) > 0
+            and full_assets_on_disk == len(full_pipe.image_assets) == len(pipeline.image_assets) > 0
+        )
+    return mkg_activated, mkg_units_count, full_corpus_visual_objects, full_assets_on_disk
 
-    doc_ids_with_relations = {r.doc_id for r in pipeline.relations if r.doc_id}
-    ent_to_doc = {e.entity_id: set(e.doc_ids) for e in pipeline.entities}
-    doc_ids_with_visual = {
-        did
-        for al in pipeline.alignments
-        for did in ent_to_doc.get(al.entity_id, ())
-        if did in pipeline.doc_map
-    }
-    eligible_doc_ids = sorted(doc_ids_with_relations & doc_ids_with_visual)
-
+def _probe_pipeline_modes(eligible_doc_ids, pipeline):
+    """Đối chiếu chuyển chế độ trên một tài liệu đủ bằng chứng."""
     probe_title = ""
     mode_transition_idempotent = False
     full_dev_graph_and_visual_active = False
@@ -323,46 +404,38 @@ def _check_downstream_activation_and_mode_transitions(
             "full_dev_visual_evidence": len(res_dev.evidence_packet.visual_evidence),
             "full_dev_confidence": res_dev.confidence,
         }
+    return mode_transition_idempotent, full_dev_graph_and_visual_active, baseline_has_zero_graph_and_visual, abstain_gate_active, probe_stats
+
+def _check_downstream_activation_and_mode_transitions(
+    bundle_dir: Path, package_dir: Path, processor: DataProcessor
+) -> dict[str, Any]:
+    pipeline = processor.load_bundle_into_pipeline(bundle_dir)
+    all_assets_exist_on_disk = len(pipeline.image_assets) > 0 and all(
+        Path(a.file_path).is_file() for a in pipeline.image_assets
+    )
+
+    doc_ids_with_relations = {r.doc_id for r in pipeline.relations if r.doc_id}
+    ent_to_doc = {e.entity_id: set(e.doc_ids) for e in pipeline.entities}
+    doc_ids_with_visual = {
+        did
+        for al in pipeline.alignments
+        for did in ent_to_doc.get(al.entity_id, ())
+        if did in pipeline.doc_map
+    }
+    eligible_doc_ids = sorted(doc_ids_with_relations & doc_ids_with_visual)
+
+    mode_transition_idempotent, full_dev_graph_and_visual_active, baseline_has_zero_graph_and_visual, abstain_gate_active, probe_stats = _probe_pipeline_modes(
+        eligible_doc_ids,
+        pipeline,
+    )
 
     # Verify load_ds201_full_corpus on combined bundle + 04_mkg_export
-    mkg_activated = False
-    mkg_units_count = 0
-    full_corpus_visual_objects = 0
-    with tempfile.TemporaryDirectory() as tmp:
-        corpus_dir = Path(tmp) / "ds201_full_corpus"
-        corpus_dir.mkdir()
-        for fname in ("documents.jsonl", "text_units.jsonl", "image_assets.jsonl", "document_images.jsonl"):
-            (corpus_dir / fname).write_bytes((bundle_dir / fname).read_bytes())
-        # Dùng đúng blob đã kiểm khi tải lại từ layout corpus khác.
-        for row in _read_jsonl(bundle_dir / "image_assets.jsonl"):
-            relative = Path(row["blob_uri"])
-            source = (bundle_dir / relative).resolve()
-            if relative.anchor or ".." in relative.parts or not source.is_relative_to(bundle_dir.resolve()):
-                raise ValueError("INVALID_CORPUS_BLOB_PATH")
-            target = corpus_dir / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            if not target.exists():
-                try:
-                    os.link(source, target)
-                except OSError:
-                    shutil.copyfile(source, target)
-        mkg_dir = corpus_dir / "mkg"
-        mkg_dir.mkdir()
-        (mkg_dir / "vicultural_kb_wiki_all.jsonl").write_bytes(
-            (package_dir / "04_mkg_export" / "vicultural_kb_wiki_all.jsonl").read_bytes()
-        )
-        full_pipe = processor.load_ds201_full_corpus(corpus_dir)
-        mkg_units = [u for u in full_pipe.text_units if u.unit_id.startswith("mkg_")]
-        mkg_units_count = len(mkg_units)
-        full_corpus_visual_objects = len(full_pipe.visual_objects)
-        full_assets_on_disk = sum(
-            Path(asset.file_path).is_file() and Path(asset.file_path).is_relative_to(corpus_dir)
-            for asset in full_pipe.image_assets
-        )
-        mkg_activated = (
-            mkg_units_count > 0 and full_corpus_visual_objects == len(pipeline.visual_objects) > 0
-            and full_assets_on_disk == len(full_pipe.image_assets) == len(pipeline.image_assets) > 0
-        )
+    mkg_activated, mkg_units_count, full_corpus_visual_objects, full_assets_on_disk = _probe_full_corpus(
+        bundle_dir,
+        package_dir,
+        processor,
+        pipeline,
+    )
 
     return {
         "checks": {
@@ -399,6 +472,27 @@ def require_canonical_input(bundle_dir: Path, input_sha256: str) -> str:
     return hashlib.sha256(payload).hexdigest()
 
 
+def _collect_checks(phase1, phase2, phase3):
+    """Gộp kiểm tra ba pha và nhận diện bản mã nguồn."""
+    checks: dict[str, bool] = {}
+    checks["bundle_bound_to_canonical_input_sha256"] = True
+    checks.update(phase1["checks"])
+    checks.update(phase2["checks"])
+    checks.update(phase3["checks"])
+
+    source_files = [
+        Path(__file__).resolve(),
+        ROOT_DIR / "SourceCode" / "preprocessing" / "data_processor.py",
+        ROOT_DIR / "SourceCode" / "preprocessing" / "corpus_readers.py",
+        ROOT_DIR / "SourceCode" / "preprocessing" / "section_ingest" / "assets.py",
+        ROOT_DIR / "SourceCode" / "preprocessing" / "section_ingest" / "__main__.py",
+        ROOT_DIR / "SourceCode" / "pipeline_orchestrator.py",
+        ROOT_DIR / "SourceCode" / "development" / "topk_graph_search.py",
+    ]
+    source_sha256 = {str(p.relative_to(ROOT_DIR).as_posix()): _sha256(p) for p in source_files}
+    all_pass = all(checks.values())
+    return checks, source_sha256, all_pass
+
 def run_verification(
     package_dir: Path,
     asset_root: Path,
@@ -432,22 +526,7 @@ def run_verification(
         phase2 = _check_bundle_and_tail_units(active_bundle, phase1["doc_quality_by_id"], bundle_manifest_sha256)
         phase3 = _check_downstream_activation_and_mode_transitions(active_bundle, package_dir, processor)
 
-    checks: dict[str, bool] = {}
-    checks["bundle_bound_to_canonical_input_sha256"] = True
-    checks.update(phase1["checks"])
-    checks.update(phase2["checks"])
-    checks.update(phase3["checks"])
-
-    source_files = [
-        Path(__file__).resolve(),
-        ROOT_DIR / "SourceCode" / "preprocessing" / "data_processor.py",
-        ROOT_DIR / "SourceCode" / "preprocessing" / "section_ingest" / "assets.py",
-        ROOT_DIR / "SourceCode" / "preprocessing" / "section_ingest" / "__main__.py",
-        ROOT_DIR / "SourceCode" / "pipeline_orchestrator.py",
-        ROOT_DIR / "SourceCode" / "development" / "topk_graph_search.py",
-    ]
-    source_sha256 = {str(p.relative_to(ROOT_DIR).as_posix()): _sha256(p) for p in source_files}
-    all_pass = all(checks.values())
+    checks, source_sha256, all_pass = _collect_checks(phase1, phase2, phase3)
 
     report = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),

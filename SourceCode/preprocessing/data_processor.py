@@ -38,6 +38,14 @@ try:
     from pipeline_orchestrator import CulturalRetrievalPipeline
 except (ImportError, ValueError):
     from SourceCode.pipeline_orchestrator import CulturalRetrievalPipeline
+from .corpus_readers import (
+    _read_jsonl,
+    _register_document_entities,
+    _load_corpus_images,
+    _load_corpus_text,
+    _append_topic_assignments,
+    _detect_dynasties,
+)
 from .section_ingest.__main__ import export_bundle
 from .section_ingest.assets import evaluate_image_hold_reason
 from .section_ingest.load import verify_bundle
@@ -82,21 +90,94 @@ class DataProcessingReport:
     quarantined_files: tuple[str, ...]
 
 
-def _read_jsonl(path: Path) -> list[dict[str, Any]]:
-    rows: list[dict[str, Any]] = []
-    with path.open("r", encoding="utf-8-sig") as handle:
-        for line in handle:
-            if line.strip():
-                rows.append(json.loads(line))
-    return rows
-
-
 def _classify_manifest_image_hold(row: dict[str, Any]) -> str | None:
     """Classify hold reasons for metadata rows where local bytes may be absent."""
     if row.get("placement_status") == "SUPPLEMENTAL_REFERENCE_OUTSIDE_TARGET_ARTICLE_DOM":
         return "SUPPLEMENTAL_OUTSIDE_ARTICLE_DOM"
     return evaluate_image_hold_reason(row)
 
+
+def _append_section_units(doc_data, entry_key, url_to_doc, extra_units) -> None:
+    """Đọc các cặp tiêu đề và văn bản theo chỉ số của mục."""
+    url = str(doc_data.get("url") or entry_key)
+    doc_obj = url_to_doc.get(url)
+    if not doc_obj:
+        return
+    for s_idx, (s_title, s_text) in enumerate(
+        zip(doc_data.get("section_titles", []), doc_data.get("section_texts", []))
+    ):
+        clean_text = normalize_vietnamese_text(f"{s_title}: {s_text}")
+        if clean_text:
+            extra_units.append(
+                SemEvalTextUnit(
+                    unit_id=f"mkg_{doc_obj.doc_id}_{s_idx}",
+                    block_id=f"sec_{s_idx}",
+                    doc_id=doc_obj.doc_id,
+                    text=clean_text,
+                    token_count=len(clean_text.split()),
+                )
+            )
+
+
+def _export_canonical_records(root, bundle_out_dir, asset_root, ingest_mode):
+    """Ghi nhận lỗi xuất gói cùng số hàng đã xử lý."""
+    canonical_counts: dict[str, int] = {}
+    asset_verification_summary: dict[str, Any] = {}
+    errors: list[str] = []
+    canon_path = root / "03_normalized" / "canonical_docs.jsonl"
+    if canon_path.is_file() and bundle_out_dir is not None:
+        out_dir = Path(bundle_out_dir)
+        if out_dir.exists():
+            shutil.rmtree(out_dir)
+        resolved_asset_root = Path(asset_root) if asset_root is not None else None
+        manifest = export_bundle(
+            canon_path,
+            resolved_asset_root,
+            out_dir,
+            ingest_mode=ingest_mode,
+            preserve_source_doc_id=True,
+        )
+        canonical_counts = verify_bundle(
+            out_dir,
+            require_byte_verified=(ingest_mode == "byte_verified"),
+        )
+        if canonical_counts != manifest["counts"]:
+            errors.append("VERIFY_BUNDLE_COUNTS_MISMATCH")
+        asset_verification_summary = dict(manifest.get("asset_verification_summary", {}))
+    return canonical_counts, asset_verification_summary, errors
+
+def _audit_asset_links(assets_path, orphan_links, img_rows, doc_images_path, valid_doc_ids):
+    """Đối chiếu mã tài sản và liên kết tới tài liệu."""
+    unique_assets: set[str] = set()
+    if assets_path is not None and Path(assets_path).is_file():
+        for row in _read_jsonl(Path(assets_path)):
+            aid = str(row.get("asset_id") or "")
+            sha = str(row.get("sha256") or "")
+            if sha:
+                expected_aid = canonical_asset_id(sha)
+                if aid and aid != expected_aid:
+                    orphan_links.append(f"ASSET_ID_HASH_MISMATCH: {aid} vs {expected_aid}")
+                unique_assets.add(aid or expected_aid)
+    else:
+        for row in img_rows:
+            if row.get("sha256"):
+                unique_assets.add(canonical_asset_id(str(row["sha256"])))
+
+    asset_to_docs: dict[str, set[str]] = {}
+    doc_img_count = 0
+    if doc_images_path is not None and Path(doc_images_path).is_file():
+        doc_img_rows = _read_jsonl(Path(doc_images_path))
+        doc_img_count = len(doc_img_rows)
+        for row in doc_img_rows:
+            pid = str(row.get("parent_doc_id") or row.get("doc_id") or "")
+            aid = str(row.get("asset_id") or "")
+            if valid_doc_ids is not None and pid not in valid_doc_ids:
+                orphan_links.append(f"ORPHAN_DOC_FK: {pid}")
+            if unique_assets and aid not in unique_assets:
+                orphan_links.append(f"ORPHAN_ASSET_FK: {aid}")
+            if aid and pid:
+                asset_to_docs.setdefault(aid, set()).add(pid)
+    return unique_assets, asset_to_docs, doc_img_count
 
 class DataProcessor:
     """Full-featured data processor for Wikipedia Cultural VQA raw ingest and metadata audits."""
@@ -279,35 +360,13 @@ class DataProcessor:
             if reason is not None:
                 hold_reasons[reason] += 1
 
-        unique_assets: set[str] = set()
-        if assets_path is not None and Path(assets_path).is_file():
-            for row in _read_jsonl(Path(assets_path)):
-                aid = str(row.get("asset_id") or "")
-                sha = str(row.get("sha256") or "")
-                if sha:
-                    expected_aid = canonical_asset_id(sha)
-                    if aid and aid != expected_aid:
-                        orphan_links.append(f"ASSET_ID_HASH_MISMATCH: {aid} vs {expected_aid}")
-                    unique_assets.add(aid or expected_aid)
-        else:
-            for row in img_rows:
-                if row.get("sha256"):
-                    unique_assets.add(canonical_asset_id(str(row["sha256"])))
-
-        asset_to_docs: dict[str, set[str]] = {}
-        doc_img_count = 0
-        if doc_images_path is not None and Path(doc_images_path).is_file():
-            doc_img_rows = _read_jsonl(Path(doc_images_path))
-            doc_img_count = len(doc_img_rows)
-            for row in doc_img_rows:
-                pid = str(row.get("parent_doc_id") or row.get("doc_id") or "")
-                aid = str(row.get("asset_id") or "")
-                if valid_doc_ids is not None and pid not in valid_doc_ids:
-                    orphan_links.append(f"ORPHAN_DOC_FK: {pid}")
-                if unique_assets and aid not in unique_assets:
-                    orphan_links.append(f"ORPHAN_ASSET_FK: {aid}")
-                if aid and pid:
-                    asset_to_docs.setdefault(aid, set()).add(pid)
+        unique_assets, asset_to_docs, doc_img_count = _audit_asset_links(
+            assets_path,
+            orphan_links,
+            img_rows,
+            doc_images_path,
+            valid_doc_ids,
+        )
 
         source_hold_rows = 0
         if holds_path is not None and Path(holds_path).is_file():
@@ -375,29 +434,12 @@ class DataProcessor:
             if (asset_root_path / "SHA256SUMS.txt").is_file():
                 asset_sha_verified, asset_sha_mismatches = self.verify_package_sha256sums(asset_root_path)
 
-        canonical_counts: dict[str, int] = {}
-        asset_verification_summary: dict[str, Any] = {}
-        errors: list[str] = []
-        canon_path = root / "03_normalized" / "canonical_docs.jsonl"
-        if canon_path.is_file() and bundle_out_dir is not None:
-            out_dir = Path(bundle_out_dir)
-            if out_dir.exists():
-                shutil.rmtree(out_dir)
-            resolved_asset_root = Path(asset_root) if asset_root is not None else None
-            manifest = export_bundle(
-                canon_path,
-                resolved_asset_root,
-                out_dir,
-                ingest_mode=ingest_mode,
-                preserve_source_doc_id=True,
-            )
-            canonical_counts = verify_bundle(
-                out_dir,
-                require_byte_verified=(ingest_mode == "byte_verified"),
-            )
-            if canonical_counts != manifest["counts"]:
-                errors.append("VERIFY_BUNDLE_COUNTS_MISMATCH")
-            asset_verification_summary = dict(manifest.get("asset_verification_summary", {}))
+        canonical_counts, asset_verification_summary, errors = _export_canonical_records(
+            root,
+            bundle_out_dir,
+            asset_root,
+            ingest_mode,
+        )
 
         mkg_path = root / "04_mkg_export" / "vicultural_kb_wiki_all.jsonl"
         mkg_rows = len(_read_jsonl(mkg_path)) if mkg_path.is_file() else 0
@@ -471,21 +513,7 @@ class DataProcessor:
             norm_text = normalize_vietnamese_text(unit.text)
             lower_text = norm_text.lower()
 
-            detected_dynasties: list[str] = []
-            for d_name, p_list in dynasty_patterns.items():
-                for pat in p_list:
-                    if re.search(r"\b" + pat + r"\b", lower_text):
-                        e_id = f"e_{d_name.lower().replace(' ', '_')}"
-                        if e_id not in entities:
-                            entities[e_id] = KGEntity(
-                                entity_id=e_id,
-                                canonical_name=d_name,
-                                entity_type="Triều đại",
-                                aliases=(pat,),
-                                doc_ids=(unit.doc_id,),
-                            )
-                        detected_dynasties.append(d_name)
-                        break
+            detected_dynasties = _detect_dynasties(dynasty_patterns, lower_text, entities, unit)
 
             height_match = re.search(r"(\d+[\.,]\d+|\d+)\s*(mét|m)\b", lower_text)
             if height_match:
@@ -661,54 +689,14 @@ class DataProcessor:
                 if not isinstance(doc_data, dict):
                     continue
                 if "assignments" in doc_data:
-                    doc_id = doc_data.get("document_id")
-                    e_doc_id = f"e_{doc_id}"
-                    for assignment in doc_data.get("assignments", []):
-                        topic_id = assignment.get("topic_id", "")
-                        category = assignment.get("category_id", "Văn hóa")
-                        for ev in assignment.get("topic_evidence", []):
-                            quote = ev.get("support_quote", "")
-                            rel_kind = ev.get("relation_kind", "LIÊN_QUAN")
-                            if quote and topic_id:
-                                t_entity_id = f"e_topic_{topic_id}"
-                                if t_entity_id not in entities_dict:
-                                    entities_dict[t_entity_id] = KGEntity(
-                                        entity_id=t_entity_id,
-                                        canonical_name=topic_id.replace("_", " "),
-                                        entity_type=category,
-                                        aliases=(topic_id,),
-                                        doc_ids=(doc_id,) if doc_id else (),
-                                    )
-                                rel_counter += 1
-                                relations_list.append(
-                                    KGRelation(
-                                        relation_id=f"rel_{rel_counter:05d}",
-                                        subject_id=e_doc_id,
-                                        predicate=rel_kind,
-                                        object_id=t_entity_id,
-                                        evidence_quote=quote,
-                                        doc_id=doc_id,
-                                    )
-                                )
+                    rel_counter = _append_topic_assignments(
+                        doc_data,
+                        entities_dict,
+                        rel_counter,
+                        relations_list,
+                    )
                 elif "section_texts" in doc_data:
-                    url = str(doc_data.get("url") or entry_key)
-                    doc_obj = url_to_doc.get(url)
-                    if not doc_obj:
-                        continue
-                    for s_idx, (s_title, s_text) in enumerate(
-                        zip(doc_data.get("section_titles", []), doc_data.get("section_texts", []))
-                    ):
-                        clean_text = normalize_vietnamese_text(f"{s_title}: {s_text}")
-                        if clean_text:
-                            extra_units.append(
-                                SemEvalTextUnit(
-                                    unit_id=f"mkg_{doc_obj.doc_id}_{s_idx}",
-                                    block_id=f"sec_{s_idx}",
-                                    doc_id=doc_obj.doc_id,
-                                    text=clean_text,
-                                    token_count=len(clean_text.split()),
-                                )
-                            )
+                    _append_section_units(doc_data, entry_key, url_to_doc, extra_units)
         return extra_units
 
     def load_ds201_full_corpus(self, ds201_dir: Path | str) -> CulturalRetrievalPipeline:
@@ -717,80 +705,15 @@ class DataProcessor:
         if not root.is_dir():
             raise ProjectContractError(f"DS201 directory not found: {root}")
 
-        docs: list[SemEvalDocument] = []
-        for item in _read_jsonl(root / "documents.jsonl"):
-            docs.append(
-                SemEvalDocument(
-                    doc_id=item.get("document_id") or item["doc_id"],
-                    source_revision=str(item.get("revision_id") or item.get("source_revision") or ""),
-                    title=item["title"],
-                    url=item.get("source_url") or item.get("canonical_url") or item.get("source_uri") or "",
-                    lang=item.get("language") or item.get("lang") or "vi",
-                )
-            )
-        url_to_doc = {d.url: d for d in docs if d.url}
+        docs, url_to_doc, units = _load_corpus_text(root)
 
-        units: list[SemEvalTextUnit] = []
-        unit_path = root / "knowledge_units.jsonl"
-        if not unit_path.is_file():
-            unit_path = root / "text_units.jsonl"
-        if unit_path.is_file():
-            for item in _read_jsonl(unit_path):
-                text_content = item.get("text", "")
-                units.append(
-                    SemEvalTextUnit(
-                        unit_id=item["unit_id"],
-                        block_id=item.get("section_key") or item.get("source_block_id") or item["unit_id"],
-                        doc_id=item.get("document_id") or item["doc_id"],
-                        text=text_content,
-                        token_count=len(text_content.split()),
-                    )
-                )
-
-        assets: list[SemEvalImageAsset] = []
-        img_path = root / "images.jsonl"
-        if not img_path.is_file():
-            img_path = root / "image_assets.jsonl"
-        img_dir = root / "mkg" / "kb_images_640"
-        if img_path.is_file():
-            for item in _read_jsonl(img_path):
-                sha = item.get("source_sha256") or item.get("sha256") or ""
-                rel_p = (
-                    item.get("relative_path")
-                    or item.get("local_path")
-                    or item.get("blob_uri")
-                    or item.get("source_uri")
-                    or f"sha256://{sha}"
-                )
-                full_p = img_dir / rel_p if (img_dir / rel_p).is_file() else (root / rel_p if (root / rel_p).is_file() else Path(rel_p))
-                assets.append(
-                    SemEvalImageAsset(
-                        asset_id=item.get("asset_id") or (canonical_asset_id(sha) if len(sha) == 64 else f"asset_{sha[:16]}"),
-                        sha256=sha,
-                        file_path=str(full_p.resolve() if full_p.is_file() else full_p),
-                        width=int(item.get("width") or 0),
-                        height=int(item.get("height") or 0),
-                        mime_type=item.get("mime_type", "image/jpeg"),
-                    )
-                )
+        assets = _load_corpus_images(root)
 
         visual_objects, alignments = self._load_document_image_alignments(root, assets)
 
         entities_dict: dict[str, KGEntity] = {}
         relations_list: list[KGRelation] = []
-        for d in docs:
-            e_id = f"e_{d.doc_id}"
-            clean_title = normalize_vietnamese_text(d.title)
-            aliases = [clean_title]
-            if "–" in clean_title or "-" in clean_title:
-                aliases.extend([part.strip() for part in re.split(r"[–-]", clean_title) if part.strip()])
-            entities_dict[e_id] = KGEntity(
-                entity_id=e_id,
-                canonical_name=clean_title,
-                entity_type="Di tích",
-                aliases=tuple(aliases),
-                doc_ids=(d.doc_id,),
-            )
+        _register_document_entities(docs, entities_dict)
 
         mkg_file = root / "mkg" / "vicultural_kb_wiki_all.jsonl"
         if not mkg_file.is_file():

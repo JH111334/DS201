@@ -19,8 +19,8 @@ from urllib.parse import urlsplit
 
 NATIVE_ROOT = Path(__file__).with_name("vcvqa_native")
 NATIVE_PINS = {
-    "score_vqa": "63e79fabde6d6198e181273d4868739b072570a3980f0c1c0c98acd5f02fc558",
-    "run_vqa": "e712055e99370887a1d2167ea2af49f7e28868ed0cad9b25173118c9a4b8d1f3",
+    "score_vqa": "de0c2f654d44b70d4d5c07d3271321c80e963ccaeb758845d89f3459cad4ae95",
+    "run_vqa": "bb30d01559295ca74794ffb6401649d447ea2cccb87cb4e7351464c863062b96",
     "pangea": "f13781a49b530987b9d318335e86d2e17f42d964b37505281ad216041d6db3e4",
 }
 _NATIVE_LOCK = RLock()

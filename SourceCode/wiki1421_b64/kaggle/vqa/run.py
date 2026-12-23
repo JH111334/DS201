@@ -146,30 +146,8 @@ def input_mounts(work: Path, manifest: dict) -> tuple[Path, Path, Path, Path]:
     return metadata, images, graph, generator
 
 
-def run(work: Path, status: dict) -> None:
-    ensure_gpu(status)
-    status["phase"] = "verify_inputs"
-    packet, h1, project, evidence, manifest = materialize(work)
-    metadata, images, graph, generator = input_mounts(work, manifest)
-    sys.path[:0] = [str(project / "scripts"), str(project / "src")]
-    from run_wiki1421_kaggle import StageInputs, invoke, prepare_generator
-
-    offline = dict(os.environ, USE_TF="0", HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1",
-                   HF_DATASETS_OFFLINE="1", PYTHONDONTWRITEBYTECODE="1")
-    status["phase"] = "prepare_generator"
-    env, model = prepare_generator(StageInputs(project, work, h1, work / "unused-corpus",
-                                               graph, generator, OUT, offline))
-    model.update(dataset=images, inference=metadata)
-    planner = project / "scripts/run_pangea_rag_experiments.py"
-    inference = project / "scripts/run_pangea_rag_inference.py"
-    protocol = project / "configs/pangea-rag-continuation.json"
-    scorer = project / "src/ds201_temporal_learning/ServiceAdapters/vcvqa_native/score_vqa.py"
-    runtime = OUT / "runtime.json"
-    invoke(inference, "describe-runtime", {"out": runtime}, env, 90)
-    runtime_info = read(runtime)
-    expected = read(packet / "a96-runtime.json")
-    expected["inference_sha256"] = sha(inference)
-    check(runtime_info == expected, "Runtime khác A96 ngoài cập nhật wrapper cho B64")
+def _validate_plan(*, status, invoke, planner, protocol, runtime, metadata, packet, h1, env, manifest):
+    """Kiểm tra ngân sách và mã băm gói trước suy luận."""
     plan_folder = OUT / "plan"
     status["phase"] = "validate_b64_plan"
     invoke(planner, "plan", {
@@ -185,22 +163,37 @@ def run(work: Path, status: dict) -> None:
     expected_packets = manifest["plan_packet_shas"]
     check({arm["name"]: arm["packets_sha256"] for arm in plan["arms"]} == expected_packets,
           "Gói GPU khác CPU preflight")
-    release = plan_folder / "release.json"
-    write(release, {
-        "schema_version": "ds201-pangea-diagnostics-release-v1", "decision": "APPROVED",
-        "reviewer": "DS201 owner authorized five B64 G1 inference arms in this chat",
-        "plan_sha256": sha(plan_path), "runtime_sha256": plan["identity"]["runtime_sha256"],
-        "arm_cache_keys": {arm["name"]: arm["cache_key"] for arm in plan["arms"]},
-        "generation_calls_max": 320, "arm_gpu_seconds_max": dict.fromkeys(ARMS, 240),
-        "base_inventory_sha256": sha(model["base-inventory"]),
-        "vision_inventory_sha256": sha(model["vision-inventory"]),
-    })
-    status.update(phase="native_generation", input_manifest_sha256=sha(packet / "manifest.json"),
-                  evidence_receipt_sha256=sha(evidence), plan_sha256=sha(plan_path),
-                  model_revision=runtime_info["model_signature"], release_sha256=sha(release))
-    runs = OUT / "runs"
-    invoke(inference, "infer-arm", model | {"plan": plan_path, "release": release,
-                                             "arm": "all", "out": runs}, env, 1_350)
+    return plan_path, plan
+
+def _prepare_environment(*, project, status, work, h1, graph, generator, images, metadata):
+    """Chuẩn bị bộ sinh với các đường dẫn tài nguyên đã kiểm."""
+    sys.path[:0] = [str(project / "scripts"), str(project / "src")]
+    from run_wiki1421_kaggle import StageInputs, invoke, prepare_generator
+
+    offline = dict(os.environ, USE_TF="0", HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1",
+                   HF_DATASETS_OFFLINE="1", PYTHONDONTWRITEBYTECODE="1")
+    status["phase"] = "prepare_generator"
+    env, model = prepare_generator(StageInputs(project, work, h1, work / "unused-corpus",
+                                               graph, generator, OUT, offline))
+    model.update(dataset=images, inference=metadata)
+    return invoke, env, model
+
+def _describe_runtime(project, invoke, env, packet):
+    """Đối chiếu môi trường suy luận với bản đã phê duyệt."""
+    planner = project / "scripts/run_pangea_rag_experiments.py"
+    inference = project / "scripts/run_pangea_rag_inference.py"
+    protocol = project / "configs/pangea-rag-continuation.json"
+    scorer = project / "src/ds201_temporal_learning/ServiceAdapters/vcvqa_native/score_vqa.py"
+    runtime = OUT / "runtime.json"
+    invoke(inference, "describe-runtime", {"out": runtime}, env, 90)
+    runtime_info = read(runtime)
+    expected = read(packet / "a96-runtime.json")
+    expected["inference_sha256"] = sha(inference)
+    check(runtime_info == expected, "Runtime khác A96 ngoài cập nhật wrapper cho B64")
+    return planner, inference, protocol, scorer, runtime, runtime_info
+
+def _score_generation(status, invoke, planner, plan_path, runs, *, scorer, metadata, graph, env, runtime):
+    """Chấm và kiểm tra số lượt sinh của từng nhánh."""
     status["phase"] = "score_a2"
     scores = OUT / "scores.json"
     invoke(planner, "evaluate", {"plan": plan_path, "runs": runs, "scorer": scorer,
@@ -213,6 +206,68 @@ def run(work: Path, status: dict) -> None:
                   generation_calls=320, prompt="P1", k=1, scores_sha256=sha(scores),
                   arm_receipts_sha256={arm: sha(runs / arm / "receipt.json") for arm in ARMS},
                   runtime_sha256=sha(runtime))
+
+
+def _write_release(plan_path, plan, model):
+    """Ghi ngân sách đã duyệt cho từng nhánh."""
+    release = plan_path.parent / "release.json"
+    write(release, {
+        "schema_version": "ds201-pangea-diagnostics-release-v1", "decision": "APPROVED",
+        "reviewer": "DS201 owner authorized five B64 G1 inference arms in this chat",
+        "plan_sha256": sha(plan_path), "runtime_sha256": plan["identity"]["runtime_sha256"],
+        "arm_cache_keys": {arm["name"]: arm["cache_key"] for arm in plan["arms"]},
+        "generation_calls_max": 320, "arm_gpu_seconds_max": dict.fromkeys(ARMS, 240),
+        "base_inventory_sha256": sha(model["base-inventory"]),
+        "vision_inventory_sha256": sha(model["vision-inventory"]),
+    })
+    return release
+
+
+def run(work: Path, status: dict) -> None:
+    ensure_gpu(status)
+    status["phase"] = "verify_inputs"
+    packet, h1, project, evidence, manifest = materialize(work)
+    metadata, images, graph, generator = input_mounts(work, manifest)
+    invoke, env, model = _prepare_environment(
+        project=project,
+        status=status,
+        work=work,
+        h1=h1,
+        graph=graph,
+        generator=generator,
+        images=images,
+        metadata=metadata,
+    )
+    planner, inference, protocol, scorer, runtime, runtime_info = _describe_runtime(
+        project,
+        invoke,
+        env,
+        packet,
+    )
+    plan_path, plan = _validate_plan(
+        status=status,
+        invoke=invoke,
+        planner=planner,
+        protocol=protocol,
+        runtime=runtime,
+        metadata=metadata,
+        packet=packet,
+        h1=h1,
+        env=env,
+        manifest=manifest,
+    )
+    release = _write_release(plan_path, plan, model)
+    status.update(phase="native_generation", input_manifest_sha256=sha(packet / "manifest.json"),
+                  evidence_receipt_sha256=sha(evidence), plan_sha256=sha(plan_path),
+                  model_revision=runtime_info["model_signature"], release_sha256=sha(release))
+    runs = OUT / "runs"
+    invoke(inference, "infer-arm", model | {"plan": plan_path, "release": release,
+                                             "arm": "all", "out": runs}, env, 1_350)
+    _score_generation(
+        status, invoke, planner, plan_path, runs, scorer=scorer, metadata=metadata,
+        graph=graph, env=env, runtime=runtime,
+    )
+
 
 
 def main() -> None:

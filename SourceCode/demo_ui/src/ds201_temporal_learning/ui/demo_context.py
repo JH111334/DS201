@@ -6,6 +6,7 @@ import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..retrieval.b2_index import Catalog
 from .live_retrieval import ImageRanking, LiveRetrievalWorkspace
 
 
@@ -69,6 +70,21 @@ def linked_edge(edges: list[dict], docs: dict, sections: set, terms: set[str]) -
     return max(ranked, key=lambda pair: pair[0])[1] if ranked else None
 
 
+def _section_sentences(
+    cat: Catalog, sections: dict[tuple[str, str, str], int], terms: set[str],
+) -> list[tuple[tuple[int, int, int], str, str]]:
+    """Xếp ưu tiên theo từ trùng, hạng ảnh rồi độ ngắn của câu."""
+    choices = []
+    for key, rank in sections.items():
+        for chunk_id in cat.by_section.get(key, ()):
+            for sentence in re.split(r"(?<=[.!?])\s+|\n+", cat.chunks[chunk_id]["text"]):
+                if len(sentence) < 38:
+                    continue
+                score = (len(words(sentence) & terms), -rank, -len(sentence))
+                choices.append((score, chunk_id, sentence))
+    return choices
+
+
 def select_context(ws: LiveRetrievalWorkspace, ranking: ImageRanking, question: str,
                    edges: list[dict], expanded: bool) -> QuestionContext | None:
     """Ưu tiên câu khớp trong mục chứa ảnh, giữ nguồn khi không có cạnh."""
@@ -87,14 +103,7 @@ def select_context(ws: LiveRetrievalWorkspace, ranking: ImageRanking, question: 
     if edge:
         cid, quote = edge["chunk"], edge["quote"]
     else:
-        choices = []
-        for key, rank in sections.items():
-            for chunk_id in cat.by_section.get(key, ()):
-                for sentence in re.split(r"(?<=[.!?])\s+|\n+", cat.chunks[chunk_id]["text"]):
-                    if len(sentence) < 38:
-                        continue
-                    score = (len(words(sentence) & terms), -rank, -len(sentence))
-                    choices.append((score, chunk_id, sentence))
+        choices = _section_sentences(cat, sections, terms)
         if not choices:
             return None
         best, cid, quote = max(choices, key=lambda item: item[0])

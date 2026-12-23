@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections import deque
-from typing import Sequence
+from typing import NamedTuple, Sequence
 
 try:
     from contracts import (
@@ -34,10 +34,12 @@ except (ImportError, ValueError):
         VisualEvidence,
         VisualObject,
     )
-try:
-    from errors import ProjectContractError
-except (ImportError, ValueError):
-    from SourceCode.errors import ProjectContractError
+class _SearchOptions(NamedTuple):
+    """Giới hạn duyệt đồ thị theo thứ tự tham số của API cũ."""
+
+    max_hops: int = 2
+    max_nodes: int = 15
+    max_triplets: int = 10
 
 
 class TopKGraphSearchEngine:
@@ -50,18 +52,18 @@ class TopKGraphSearchEngine:
         visual_objects: Sequence[VisualObject] = (),
         alignments: Sequence[EvidenceAlignment] = (),
         image_assets: Sequence[SemEvalImageAsset] = (),
-        max_hops: int = 2,
-        max_nodes: int = 15,
-        max_triplets: int = 10,
+        *limits: int,
+        **options: int,
     ) -> None:
+        bounds = _SearchOptions(*limits, **options)
         self.entities = {e.entity_id: e for e in entities}
         self.relations = tuple(relations)
         self.visual_objects = {vo.object_id: vo for vo in visual_objects}
         self.alignments = tuple(alignments)
         self.image_assets = {ia.asset_id: ia for ia in image_assets}
-        self.max_hops = max_hops
-        self.max_nodes = max_nodes
-        self.max_triplets = max_triplets
+        self.max_hops = bounds.max_hops
+        self.max_nodes = bounds.max_nodes
+        self.max_triplets = bounds.max_triplets
 
     def _find_seed_entities(self, query_text: str, candidate_doc_ids: set[str]) -> list[str]:
         """Identify seed entities present in the question text or candidate documents."""
@@ -95,7 +97,58 @@ class TopKGraphSearchEngine:
             return empty_graph, ()
 
         candidate_doc_ids = {c.doc_id for c in top_k_candidates}
+        adj, entity_to_vo = self._scope_edges(candidate_doc_ids)
+        seeds = self._find_seed_entities(query.question_text, candidate_doc_ids)
+        visited_nodes: set[str] = set()
+        selected_triplets: list[KGRelation] = []
+        selected_visual: list[VisualEvidence] = []
 
+        queue: deque[tuple[str, int]] = deque([(s, 0) for s in seeds])
+        for s in seeds:
+            visited_nodes.add(s)
+
+        while queue and len(visited_nodes) < self.max_nodes:
+            curr_node, hop = queue.popleft()
+
+            # Align with visual objects
+            self._append_visual(entity_to_vo.get(curr_node, ()), selected_visual)
+
+            if hop >= self.max_hops:
+                continue
+
+            for rel in adj.get(curr_node, []):
+                if rel not in selected_triplets and len(selected_triplets) < self.max_triplets:
+                    selected_triplets.append(rel)
+
+                neighbor = rel.object_id if rel.subject_id == curr_node else rel.subject_id
+                if neighbor not in visited_nodes:
+                    visited_nodes.add(neighbor)
+                    queue.append((neighbor, hop + 1))
+
+        graph_evidence = self._format_graph(visited_nodes, selected_triplets)
+        return graph_evidence, tuple(selected_visual[:5])
+
+    def _append_visual(
+        self, matches: Sequence[tuple[VisualObject, float]], selected_visual: list[VisualEvidence]
+    ) -> None:
+        """Giữ thứ tự phát hiện và dùng mã băm ảnh nếu có."""
+        for vo, conf in matches:
+            asset = self.image_assets.get(vo.asset_id)
+            digest = asset.sha256 if asset else "unknown"
+            selected_visual.append(
+                VisualEvidence(
+                    asset_id=vo.asset_id,
+                    sha256=digest,
+                    bbox=vo.bbox,
+                    object_label=vo.label,
+                    alignment_confidence=conf,
+                )
+            )
+
+    def _scope_edges(
+        self, candidate_doc_ids: set[str]
+    ) -> tuple[dict[str, list[KGRelation]], dict[str, list[tuple[VisualObject, float]]]]:
+        """Giữ thứ tự cạnh gốc để phép duyệt theo chiều rộng ổn định."""
         # Filter relations restricted to candidate documents
         active_relations = [r for r in self.relations if r.doc_id in candidate_doc_ids]
 
@@ -113,46 +166,12 @@ class TopKGraphSearchEngine:
                 vo = self.visual_objects[al.object_id]
                 entity_to_vo.setdefault(al.entity_id, []).append((vo, al.confidence))
 
-        # BFS Traversal
-        seeds = self._find_seed_entities(query.question_text, candidate_doc_ids)
-        visited_nodes: set[str] = set()
-        selected_triplets: list[KGRelation] = []
-        selected_visual: list[VisualEvidence] = []
+        return adj, entity_to_vo
 
-        queue: deque[tuple[str, int]] = deque([(s, 0) for s in seeds])
-        for s in seeds:
-            visited_nodes.add(s)
-
-        while queue and len(visited_nodes) < self.max_nodes:
-            curr_node, hop = queue.popleft()
-
-            # Align with visual objects
-            if curr_node in entity_to_vo:
-                for vo, conf in entity_to_vo[curr_node]:
-                    asset = self.image_assets.get(vo.asset_id)
-                    digest = asset.sha256 if asset else "unknown"
-                    selected_visual.append(
-                        VisualEvidence(
-                            asset_id=vo.asset_id,
-                            sha256=digest,
-                            bbox=vo.bbox,
-                            object_label=vo.label,
-                            alignment_confidence=conf,
-                        )
-                    )
-
-            if hop >= self.max_hops:
-                continue
-
-            for rel in adj.get(curr_node, []):
-                if rel not in selected_triplets and len(selected_triplets) < self.max_triplets:
-                    selected_triplets.append(rel)
-
-                neighbor = rel.object_id if rel.subject_id == curr_node else rel.subject_id
-                if neighbor not in visited_nodes:
-                    visited_nodes.add(neighbor)
-                    queue.append((neighbor, hop + 1))
-
+    def _format_graph(
+        self, visited_nodes: set[str], selected_triplets: list[KGRelation]
+    ) -> GraphEvidence:
+        """Chuyển mã thực thể sang tên hiển thị nếu có trong từ điển."""
         # Format GraphEvidence nodes
         node_evidences: list[GraphNodeEvidence] = []
         for n_id in visited_nodes:
@@ -180,9 +199,7 @@ class TopKGraphSearchEngine:
                 )
             )
 
-        graph_evidence = GraphEvidence(
+        return GraphEvidence(
             subgraph_nodes=tuple(node_evidences),
             subgraph_triplets=tuple(triplet_evidences),
         )
-
-        return graph_evidence, tuple(selected_visual[:5])

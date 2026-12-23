@@ -8,13 +8,13 @@ import unicodedata
 from collections import defaultdict
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypeAlias
 
 if TYPE_CHECKING:
     import numpy as np
     from numpy.typing import NDArray
 
-    FloatArray = NDArray[np.float32]
+    _float_array: TypeAlias = NDArray[np.float32]
 
 _WORDS = re.compile(r"[^\W_]+", re.UNICODE)
 
@@ -151,7 +151,7 @@ def _validate_rows(rows: Sequence[int], size: int) -> None:
         raise ValueError("Row map của index Stage 2 ngoài phạm vi hoặc trùng dòng")
 
 
-def _query_vector(vector: FloatArray, dimension: int) -> FloatArray:
+def _query_vector(vector: _float_array, dimension: int) -> _float_array:
     import numpy as np
 
     value = np.asarray(vector, dtype=np.float32)
@@ -181,8 +181,8 @@ class RetrievalIndex:
         self,
         entities: Sequence[Entity],
         edges: Sequence[Edge],
-        entity_vectors: FloatArray,
-        relation_vectors: FloatArray,
+        entity_vectors: _float_array,
+        relation_vectors: _float_array,
     ) -> None:
         """Lập bảng tra scope, alias và cạnh kề một lần trên CPU."""
         if (
@@ -263,7 +263,7 @@ class RetrievalIndex:
         scopes: Sequence[Scope],
         question: str,
         aliases: Sequence[str],
-        query: FloatArray,
+        query: _float_array,
         config: Stage2Config,
         local_mentions: Mapping[Scope, set[str]],
     ) -> tuple[ScopedSeed, ...]:
@@ -315,7 +315,7 @@ class RetrievalIndex:
         self,
         seeds: Sequence[ScopedSeed],
         doc_ranks: Mapping[str, int],
-        query: FloatArray,
+        query: _float_array,
         config: Stage2Config,
         blocked_units: Collection[str],
     ) -> tuple[RankedEdge, ...]:
@@ -355,8 +355,8 @@ class RetrievalIndex:
         self,
         candidates: Sequence[Candidate],
         question: str,
-        entity_query: FloatArray,
-        relation_query: FloatArray,
+        entity_query: _float_array,
+        relation_query: _float_array,
         *,
         aliases: Sequence[str] = (),
         unit_entities: Mapping[str, Collection[str]] | None = None,

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import Any, NamedTuple
 import argparse
 import json
 import os
@@ -227,10 +228,10 @@ def read_components(folder: Path, queries: list[dict], config: dict, anchor_sha:
     return arrays
 
 
-def encode(args: argparse.Namespace, config: dict) -> None:
-    """Chạy worker Jina offline đã ghim, chỉ khi có release query riêng."""
-    receipt, queries, _, _ = anchor(args.h1_run, args.cohorts, config)
-    anchor_sha = file_sha256(args.h1_run / "receipt.json")
+def _encoder_inputs(
+    *, anchor_sha: str, args: argparse.Namespace, config: Any, queries: Any, receipt: Any,
+) -> tuple[int, Any, Any, Any]:
+    """Kiểm tra quyết định cấp GPU, thời hạn và phiên bản encoder."""
     release = load_json(args.release)
     limit = release.get("max_gpu_seconds")
     require(
@@ -259,6 +260,71 @@ def encode(args: argparse.Namespace, config: dict) -> None:
     )
     _snapshot_verified(args.encoder.resolve(strict=True), source["encoder_files"])
     _check_hf_cache(args.hf_cache, source["hf_dependencies"])
+    return limit, gpu_name, pins, source
+
+
+def _run_encoder(
+    *, args: argparse.Namespace, dataset: Path, env: Any, limit: int, pins: Any, queries: Any,
+    root: Path, source: Any, worker: str,
+) -> tuple[Any, Any]:
+    """Tạo truy vấn native và chạy worker offline trong thời hạn được cấp."""
+    program = root / "encode.py"
+    program.write_text(component_worker(worker), encoding="utf-8")
+    core_path = str(args.native.resolve())
+    code = (
+        "import json, sys; sys.path.insert(0, sys.argv[1]); "
+        "from vcvqa_core import raw_text_vi; from pathlib import Path; "
+        "lines = Path(sys.argv[2]).read_text(encoding='utf8').splitlines(); "
+        "q = [json.loads(s) for s in lines]; "
+        "Path(sys.argv[3]).write_text(json.dumps(raw_text_vi(q,'query')), encoding='utf8')"
+    )
+    text_path = root / "native-questions.json"
+    subprocess.run(
+        [
+            sys.executable,
+            "-B",
+            "-c",
+            code,
+            core_path,
+            str(args.h1_run / "queries.jsonl"),
+            str(text_path),
+        ],
+        env=env,
+        check=True,
+        stdin=subprocess.DEVNULL,
+        timeout=90,
+    )
+    job = native_query_job(queries, json.loads(text_path.read_bytes()))
+    payload = root / "cache"
+    job.update(
+        tf451_dir=str(args.transformers_dir.resolve(strict=True)),
+        transformers_version=pins["transformers"],
+        encoder_path=str(args.encoder.resolve()),
+        encoder_code_revision=source["hf_dependencies"]["jinaai/jina-clip-implementation"][
+            "revision"
+        ],
+        dataset_root=str(dataset),
+        components_out=str(payload),
+    )
+    job_path = root / "job.json"
+    job_path.write_bytes(json_bytes(job))
+    subprocess.run(
+        [sys.executable, "-B", str(program), str(job_path)],
+        env=env,
+        check=True,
+        stdin=subprocess.DEVNULL,
+        timeout=limit,
+    )
+    return program, payload
+
+
+def encode(args: argparse.Namespace, config: dict) -> None:
+    """Chạy worker Jina offline đã ghim, chỉ khi có release query riêng."""
+    receipt, queries, _, _ = anchor(args.h1_run, args.cohorts, config)
+    anchor_sha = file_sha256(args.h1_run / "receipt.json")
+    limit, gpu_name, pins, source = _encoder_inputs(
+        anchor_sha=anchor_sha, args=args, config=config, queries=queries, receipt=receipt,
+    )
     dataset = args.dataset.resolve(strict=True)
     paths: dict[Path, str] = {}
     for row in queries:
@@ -281,52 +347,9 @@ def encode(args: argparse.Namespace, config: dict) -> None:
     with TemporaryDirectory(dir=args.out.parent) as tmp:
         root = Path(tmp)
         env["HF_MODULES_CACHE"] = str(root / "hf_modules")
-        program = root / "encode.py"
-        program.write_text(component_worker(worker), encoding="utf-8")
-        core_path = str(args.native.resolve())
-        code = (
-            "import json, sys; sys.path.insert(0, sys.argv[1]); "
-            "from vcvqa_core import raw_text_vi; from pathlib import Path; "
-            "lines = Path(sys.argv[2]).read_text(encoding='utf8').splitlines(); "
-            "q = [json.loads(s) for s in lines]; "
-            "Path(sys.argv[3]).write_text(json.dumps(raw_text_vi(q,'query')), encoding='utf8')"
-        )
-        text_path = root / "native-questions.json"
-        subprocess.run(
-            [
-                sys.executable,
-                "-B",
-                "-c",
-                code,
-                core_path,
-                str(args.h1_run / "queries.jsonl"),
-                str(text_path),
-            ],
-            env=env,
-            check=True,
-            stdin=subprocess.DEVNULL,
-            timeout=90,
-        )
-        job = native_query_job(queries, json.loads(text_path.read_bytes()))
-        payload = root / "cache"
-        job.update(
-            tf451_dir=str(args.transformers_dir.resolve(strict=True)),
-            transformers_version=pins["transformers"],
-            encoder_path=str(args.encoder.resolve()),
-            encoder_code_revision=source["hf_dependencies"]["jinaai/jina-clip-implementation"][
-                "revision"
-            ],
-            dataset_root=str(dataset),
-            components_out=str(payload),
-        )
-        job_path = root / "job.json"
-        job_path.write_bytes(json_bytes(job))
-        subprocess.run(
-            [sys.executable, "-B", str(program), str(job_path)],
-            env=env,
-            check=True,
-            stdin=subprocess.DEVNULL,
-            timeout=limit,
+        program, payload = _run_encoder(
+            args=args, dataset=dataset, env=env, limit=limit, pins=pins, queries=queries,
+            root=root, source=source, worker=worker,
         )
         (payload / "receipt.json").write_bytes(
             json_bytes(
@@ -369,40 +392,41 @@ def routing_policy(path: Path | None, config: dict, identity: dict) -> float | N
     return float(threshold)
 
 
-def retrieve(args: argparse.Namespace, config: dict) -> None:
-    """Replay CPU dựa trên H1, ma trận A4 đã ghim và cache modality."""
-    source_receipt, queries, rankings, packets = anchor(args.h1_run, args.cohorts, config)
-    identity = source_receipt["index_identity"]
-    require(identity["corpus_sha256"] == file_sha256(args.corpus), "Corpus replay khác H1")
-    require(not args.out.exists(), "Cần thư mục kết quả mới")
-    require(
-        args.ablation == "none" or source_receipt["role"] == "DEV_A96",
-        "Chỉ A96 được thay một yếu tố",
-    )
-    anchor_sha = file_sha256(args.h1_run / "receipt.json")
-    image, text = read_components(args.components, queries, config, anchor_sha)
-    fusion, settings = replay_settings(args.ablation, config)
-    gate = routing_policy(args.routing_policy, config, identity)
-    vectors = fuse_queries(image, text, **fusion)
+def _index_corpus(args: argparse.Namespace) -> tuple[Any, Any]:
+    """Lập tập đoạn cần chặn theo mã băm ảnh truy vấn."""
     corpus = indexed(read_jsonl(args.corpus), "id")
     image_units: dict[str, set[str]] = {}
     for uid, unit in corpus.items():
         if image_sha := unit.get("image_sha256"):
             image_units.setdefault(image_sha, set()).add(uid)
-    bundle = checked_loader(args, config)
-    selection = selection_identity(args, config, bundle)
-    require(
-        selection is None
-        or (args.k == 1 and args.ablation == "none" and args.routing_policy is None),
-        "Guard dùng K=1, không ghép với ablation hoặc Closed routing",
-    )
+    return corpus, image_units
+
+
+def _evidence_renderer(args: argparse.Namespace, config: Any) -> Any:
+    """Gắn bộ tách token đã kiểm tra vào hàm hiển thị bằng chứng."""
     runner, _, _ = native_modules()
     tokenizer = verified_tokenizer(args.tokenizer, config)
     require(runner.EVIDENCE_TOKENS == config["evidence_tokens"], "Renderer token cap khác protocol")
 
     def render(passages):
         return render_evidence(runner, tokenizer, passages)
+    return render
 
+
+class _ReplayIndex(NamedTuple):
+    """Kho đoạn và chỉ mục đồ thị dùng chung cho toàn bộ truy vấn."""
+
+    bundle: Any
+    corpus: dict[str, Any]
+    image_units: dict[str, set[str]]
+
+
+def _rank_queries(
+    *, args: argparse.Namespace, index: _ReplayIndex, gate: Any, packets: Any, queries: Any,
+    rankings: Any, render: Any, selection: Any, settings: Any, vectors: Any,
+) -> tuple[Any, Any]:
+    """Chấm từng truy vấn và lưu trạng thái xếp hạng cùng các bằng chứng."""
+    bundle, corpus, image_units = index
     results = {name: [] for name in ("B0", "B1", "B2", "B3")}
     traces = []
     for i, query in enumerate(queries):
@@ -455,6 +479,47 @@ def retrieve(args: argparse.Namespace, config: dict) -> None:
                 "total_ms": (perf_counter() - started) * 1000,
             }
         )
+    return results, traces
+
+
+def _query_vectors(
+    args: argparse.Namespace, config: Any, identity: Any, queries: Any,
+) -> tuple[str, Any, Any, Any, Any]:
+    """Tính vector truy vấn sau khi kiểm định cache."""
+    anchor_sha = file_sha256(args.h1_run / "receipt.json")
+    image, text = read_components(args.components, queries, config, anchor_sha)
+    fusion, settings = replay_settings(args.ablation, config)
+    gate = routing_policy(args.routing_policy, config, identity)
+    vectors = fuse_queries(image, text, **fusion)
+    return anchor_sha, fusion, settings, gate, vectors
+
+
+def retrieve(args: argparse.Namespace, config: dict) -> None:
+    """Replay CPU dựa trên H1, ma trận A4 đã ghim và cache modality."""
+    source_receipt, queries, rankings, packets = anchor(args.h1_run, args.cohorts, config)
+    identity = source_receipt["index_identity"]
+    require(identity["corpus_sha256"] == file_sha256(args.corpus), "Corpus replay khác H1")
+    require(not args.out.exists(), "Cần thư mục kết quả mới")
+    require(
+        args.ablation == "none" or source_receipt["role"] == "DEV_A96",
+        "Chỉ A96 được thay một yếu tố",
+    )
+    anchor_sha, fusion, settings, gate, vectors = _query_vectors(args, config, identity, queries)
+    corpus, image_units = _index_corpus(args)
+    bundle = checked_loader(args, config)
+    selection = selection_identity(args, config, bundle)
+    require(
+        selection is None
+        or (args.k == 1 and args.ablation == "none" and args.routing_policy is None),
+        "Guard dùng K=1, không ghép với ablation hoặc Closed routing",
+    )
+    render = _evidence_renderer(args, config)
+
+    results, traces = _rank_queries(
+        args=args, index=_ReplayIndex(bundle, corpus, image_units), gate=gate, packets=packets,
+        queries=queries, rankings=rankings, render=render, selection=selection,
+        settings=settings, vectors=vectors,
+    )
     write_replay(
         args.out,
         results,

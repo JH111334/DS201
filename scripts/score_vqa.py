@@ -111,6 +111,20 @@ def review_cases(ids, names, details):
     return selected[:12]
 
 
+def _compare_adjacent_runs(details, comparisons, ids, summaries):
+    """So sánh các lượt liên tiếp trên cùng tập câu hỏi."""
+    names = list(details)
+    for left, right in zip(names, names[1:]):
+        a, b = details[left], details[right]
+        comparisons.append({
+            "from": left, "to": right,
+            "em_gained": sum(b[k]["em"] > a[k]["em"] for k in ids),
+            "em_lost": sum(b[k]["em"] < a[k]["em"] for k in ids),
+            "delta_em": summaries[right]["em"] - summaries[left]["em"],
+            "delta_token_f1": summaries[right]["token_f1"] - summaries[left]["token_f1"],
+        })
+    return names
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--inference", required=True, type=Path)
@@ -126,16 +140,7 @@ def main():
         if not sep or not name.strip() or not filename or name in details:
             parser.error("Each --run needs a unique NAME and a file path")
         details[name], summaries[name] = score_run(Path(filename), ids, refs)
-    names = list(details)
-    for left, right in zip(names, names[1:]):
-        a, b = details[left], details[right]
-        comparisons.append({
-            "from": left, "to": right,
-            "em_gained": sum(b[k]["em"] > a[k]["em"] for k in ids),
-            "em_lost": sum(b[k]["em"] < a[k]["em"] for k in ids),
-            "delta_em": summaries[right]["em"] - summaries[left]["em"],
-            "delta_token_f1": summaries[right]["token_f1"] - summaries[left]["token_f1"],
-        })
+    names = _compare_adjacent_runs(details, comparisons, ids, summaries)
     report = dict(protocol="vietculture-a2-v1", split=args.split, source_revision=scope["source_revision"],
                   queries_sha256=scope["queries_sha256"], splits_sha256=scope["splits_sha256"],
                   answer_refs_sha256=sha256(args.evaluator / "answer_refs.jsonl"),

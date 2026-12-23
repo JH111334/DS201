@@ -12,6 +12,11 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+JsonScalar = str | int | float | bool | None
+JsonValue = JsonScalar | list["JsonValue"] | dict[str, "JsonValue"]
+JsonRecord = dict[str, JsonValue]
+JsonView = Mapping[str, JsonValue]
+
 PLAN_SCHEMA = "ds201-pangea-rag-experiment-v1"
 RUN_SCHEMA = "ds201-pangea-rag-arm-receipt-v1"
 ROLE_CAPS = {"DEV_A96": 96, "DEV_B64": 64, "DEV_PROMPT32": 32, "DEV_CONFIRM96": 96}
@@ -71,7 +76,7 @@ def require(condition: Any, message: str) -> None:
         raise ValueError(message)
 
 
-def read_jsonl(path: Path) -> list[dict[str, Any]]:
+def read_jsonl(path: Path) -> list[JsonRecord]:
     """Đọc JSONL thành danh sách object."""
     rows = []
     with path.open(encoding="utf-8-sig") as stream:
@@ -82,9 +87,9 @@ def read_jsonl(path: Path) -> list[dict[str, Any]]:
     return rows
 
 
-def indexed(rows: Iterable[dict[str, Any]], key: str = "query_id") -> dict[str, dict[str, Any]]:
+def indexed(rows: Iterable[JsonRecord], key: str = "query_id") -> dict[str, JsonRecord]:
     """Lập bảng ánh xạ khóa duy nhất và có thứ tự."""
-    result: dict[str, dict[str, Any]] = {}
+    result: dict[str, JsonRecord] = {}
     for row in rows:
         identifier = row.get(key)
         require(isinstance(identifier, str) and identifier.strip(), f"Thiếu khóa {key}")
@@ -93,7 +98,7 @@ def indexed(rows: Iterable[dict[str, Any]], key: str = "query_id") -> dict[str, 
     return result
 
 
-def normalize_roles(raw: Mapping[str, Any]) -> dict[str, list[dict[str, str]]]:
+def normalize_roles(raw: JsonView) -> dict[str, list[dict[str, str]]]:
     """Kiểm membership và tách nhóm ảnh giữa các vai trò Dev."""
     roles = {}
     for role, limit in ROLE_CAPS.items():
@@ -126,7 +131,7 @@ def normalize_roles(raw: Mapping[str, Any]) -> dict[str, list[dict[str, str]]]:
     return roles
 
 
-def limit_packet(row: Mapping[str, Any], k: int) -> dict[str, Any]:
+def limit_packet(row: JsonView, k: int) -> JsonRecord:
     """Giữ thứ tự candidate và chỉ truyền các trường evidence native."""
     require(k in (0, 1, 2, 4), "K ngoài cấu hình đăng ký")
     require(set(row) == {"query_id", "candidate_doc_ids", "passages"}, "Sai schema packet")
@@ -193,7 +198,7 @@ def arms_for(phase: str, k: int | None, prompt: str, control: bool) -> list[Arm]
     ]
 
 
-def arm_cache_key(common: Mapping[str, Any], arm: Mapping[str, Any]) -> str:
+def arm_cache_key(common: JsonView, arm: JsonView) -> str:
     """Định danh theo artifact thực và input hiệu dụng, không theo tên arm."""
     return fingerprint(
         {
@@ -211,30 +216,8 @@ def arm_cache_key(common: Mapping[str, Any], arm: Mapping[str, Any]) -> str:
     )
 
 
-def validate_plan(plan: Mapping[str, Any]) -> list[str]:
-    """Kiểm lại plan trước khi chạy hoặc đọc cache."""
-    require(
-        plan.get("schema_version") == PLAN_SCHEMA and plan.get("split") == "validation",
-        "Chỉ nhận plan Dev đã định danh",
-    )
-    phase = plan.get("phase")
-    require(phase in ROLES and plan.get("role") == ROLES[phase], "Vai trò plan sai")
-    rows = plan["queries"]
-    ids = list(indexed(rows))
-    require(0 < len(ids) <= ROLE_CAPS[plan["role"]], "Số câu ngoài giới hạn")
-    require(
-        all(
-            row.get("split") == "validation"
-            and valid_sha(row.get("image_sha256"))
-            and row.get("image_group_id")
-            for row in rows
-        ),
-        "Hỏng lineage query hoặc ảnh",
-    )
-    expected = arms_for(phase, plan.get("k_star"), plan["selected_prompt"], plan["include_control"])
-    arms = plan["arms"]
-    new_arms = 1 if phase == "ORACLE" else len(expected)
-    require(len(arms) == len(expected) and new_arms * len(ids) <= CAPS[phase], "Vượt ngân sách")
+def _validate_oracle(ids: list[str], phase: str, plan: Any) -> None:
+    """Xác nhận nguồn duyệt và các giới hạn sử dụng cache."""
     if phase == "ORACLE":
         review = plan["oracle_provenance"]
         require(
@@ -262,6 +245,68 @@ def validate_plan(plan: Mapping[str, Any]) -> list[str]:
             review["corpus_sha256"] == plan["index_identity"].get("corpus_sha256"),
             "Corpus Oracle khác corpus H1 EXP-A",
         )
+
+
+def _validate_arms(*, arms: Any, common: dict[str, str], expected: Any, phase: str, plan: Any) -> None:
+    """Kiểm tra ma trận nhánh, khóa cache và đường dẫn packet."""
+    for raw, item in zip(arms, expected, strict=True):
+        require(
+            all(
+                raw.get(key) == val
+                for key, val in (
+                    ("name", item.name),
+                    ("adapter", item.adapter),
+                    ("k", item.k),
+                    ("prompt", item.prompt),
+                )
+            ),
+            "Sai ma trận arm",
+        )
+        require(
+            all(
+                valid_sha(raw.get(key))
+                for key in (
+                    "packets_sha256",
+                    "adapter_sha256",
+                    "adapter_config_sha256",
+                    "prompt_sha256",
+                )
+            ),
+            "Sai digest của arm",
+        )
+        require(
+            raw["prompt_sha256"] == text_sha256(plan["prompts"][item.prompt]), "Prompt hash sai"
+        )
+        require(raw.get("cache_key") == arm_cache_key(common, raw), "Sai cache key của arm")
+        if phase in STAGE2_PHASES:
+            require(raw.get("packet_file") == f"{item.name}.jsonl", "Packet Stage 2 sai đường dẫn")
+
+
+def validate_plan(plan: JsonView) -> list[str]:
+    """Kiểm lại plan trước khi chạy hoặc đọc cache."""
+    require(
+        plan.get("schema_version") == PLAN_SCHEMA and plan.get("split") == "validation",
+        "Chỉ nhận plan Dev đã định danh",
+    )
+    phase = plan.get("phase")
+    require(phase in ROLES and plan.get("role") == ROLES[phase], "Vai trò plan sai")
+    rows = plan["queries"]
+    ids = list(indexed(rows))
+    require(0 < len(ids) <= ROLE_CAPS[plan["role"]], "Số câu ngoài giới hạn")
+    require(
+        all(
+            row.get("split") == "validation"
+            and valid_sha(row.get("image_sha256"))
+            and row.get("image_group_id")
+            for row in rows
+        ),
+        "Hỏng lineage query hoặc ảnh",
+    )
+    expected = arms_for(phase, plan.get("k_star"), plan["selected_prompt"], plan["include_control"])
+    arms = plan["arms"]
+    new_arms = 1 if phase == "ORACLE" else len(expected)
+    require(len(arms) == len(expected) and new_arms * len(ids) <= CAPS[phase], "Vượt ngân sách")
+    _validate_oracle(ids, phase, plan)
     common = plan["identity"]
     if phase in STAGE2_PHASES:
         require(
@@ -306,43 +351,13 @@ def validate_plan(plan: Mapping[str, Any]) -> list[str]:
         ),
         "Thiếu các runtime/source pin",
     )
-    for raw, item in zip(arms, expected, strict=True):
-        require(
-            all(
-                raw.get(key) == val
-                for key, val in (
-                    ("name", item.name),
-                    ("adapter", item.adapter),
-                    ("k", item.k),
-                    ("prompt", item.prompt),
-                )
-            ),
-            "Sai ma trận arm",
-        )
-        require(
-            all(
-                valid_sha(raw.get(key))
-                for key in (
-                    "packets_sha256",
-                    "adapter_sha256",
-                    "adapter_config_sha256",
-                    "prompt_sha256",
-                )
-            ),
-            "Sai digest của arm",
-        )
-        require(
-            raw["prompt_sha256"] == text_sha256(plan["prompts"][item.prompt]), "Prompt hash sai"
-        )
-        require(raw.get("cache_key") == arm_cache_key(common, raw), "Sai cache key của arm")
-        if phase in STAGE2_PHASES:
-            require(raw.get("packet_file") == f"{item.name}.jsonl", "Packet Stage 2 sai đường dẫn")
+    _validate_arms(arms=arms, common=common, expected=expected, phase=phase, plan=plan)
     return ids
 
 
 def load_arm_packets(
-    folder: Path, arm: Mapping[str, Any], ids: Sequence[str]
-) -> list[dict[str, Any]]:
+    folder: Path, arm: JsonView, ids: Sequence[str]
+) -> list[JsonRecord]:
     """Đọc packet đã băm và kiểm lại đúng thứ tự ID trước khi gọi runner."""
     name = arm.get("packet_file", f"packets-K{arm['k']}.jsonl")
     path = folder / name
@@ -354,7 +369,7 @@ def load_arm_packets(
     return rows
 
 
-def scope_score(rows: Mapping[str, Any], ids: Sequence[str]) -> float:
+def scope_score(rows: JsonView, ids: Sequence[str]) -> float:
     """Điểm mean F1 theo đúng tập query đã đóng băng."""
     require(set(rows) == set(ids) and ids, "Scores thiếu/thừa ID")
     values = [rows[qid]["token_f1"] for qid in ids]

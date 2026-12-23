@@ -23,6 +23,10 @@ from .pangea_continuation import (
     verify_snapshot_path,
 )
 
+JsonScalar = str | int | float | bool | None
+JsonValue = JsonScalar | list["JsonValue"] | dict[str, "JsonValue"]
+JsonRecord = dict[str, JsonValue]
+
 RELEASE_V1 = "ds201-pangea-continuation-release-v1"
 _HASH = re.compile(r"[a-f0-9]{64}")
 _PARENT_FILES = {
@@ -40,14 +44,14 @@ _REFERENCE_PINS = {
 }
 
 
-def object_json(path: Path) -> dict[str, Any]:
+def object_json(path: Path) -> JsonRecord:
     value = json.loads(path.read_text(encoding="utf-8-sig"))
     if not isinstance(value, dict):
         raise ValueError(f"Expected JSON object: {path.name}")
     return value
 
 
-def jsonl_rows(path: Path) -> list[dict[str, Any]]:
+def jsonl_rows(path: Path) -> list[JsonRecord]:
     with path.open(encoding="utf-8-sig") as stream:
         rows = [json.loads(line) for line in stream if line.strip()]
     if not rows or any(not isinstance(row, dict) for row in rows):
@@ -63,9 +67,9 @@ class ReleasedInput:
 
 @dataclass(frozen=True)
 class Release:
-    protocol: dict[str, Any]
+    protocol: JsonRecord
     protocol_sha256: str
-    value: dict[str, Any]
+    value: JsonRecord
     root: Path
 
     def path(self, name: str) -> Path:
@@ -138,8 +142,8 @@ def snapshot_manifest(path: Path, manifest: Path) -> None:
 
 
 def validate_parent_config(
-    adapter: Path, run: dict[str, Any], backend: ModuleType
-) -> dict[str, Any]:
+    adapter: Path, run: JsonRecord, backend: ModuleType
+) -> JsonRecord:
     """Bind checkpoint architecture and task to the original Pangea Train run."""
     config = object_json(adapter)
     approved = run["lora"]
@@ -163,7 +167,7 @@ def validate_parent_config(
 
 
 def validate_training_rows(
-    entries: list[dict[str, Any]],
+    entries: list[JsonRecord],
     queries: MappingLike,
     answers: MappingLike,
     dataset: Path,
@@ -171,11 +175,11 @@ def validate_training_rows(
     k: int,
     prompt_sha: str,
     renderer_sha: str,
-) -> tuple[list[dict[str, Any]], dict[str, int]]:
+) -> tuple[list[JsonRecord], dict[str, int]]:
     """Join canonical Train data while checking evidence, identity and image SHA."""
     by_image: dict[Path, str] = {}
     occurrences: Counter[str] = Counter()
-    rows: list[dict[str, Any]] = []
+    rows: list[JsonRecord] = []
     seen: set[str] = set()
     for entry in entries:
         qid, row_id = entry["query_id"], entry["training_row_id"]
@@ -214,7 +218,7 @@ def validate_training_rows(
     return rows, dict(Counter(row["variant"] for row in rows))
 
 
-MappingLike = dict[str, dict[str, Any]]
+MappingLike = dict[str, JsonRecord]
 
 
 @dataclass(frozen=True)
@@ -224,9 +228,25 @@ class TrainInputs:
     llava_source: Path
     dataset: Path
     adapter: Path
-    rows: list[dict[str, Any]]
+    rows: list[JsonRecord]
     optimizer_steps: int
-    identity: dict[str, Any]
+    identity: JsonRecord
+
+
+def _checked_parent(backend: Any, files: Any) -> Any:
+    """Verify the adapter layout and its training labels."""
+    parent = files["parent_config"].path.parent
+    if (
+        any(files[key].path != parent / filename for key, filename in _PARENT_FILES.items())
+        or ({p.name for p in parent.glob("*.safetensors")} != {"adapter_model.safetensors"})
+        or (parent / "adapter_model.bin").exists()
+    ):
+        raise ValueError("The adapter directory does not hold exactly the pinned parent files")
+    parent_config = object_json(files["parent_run_config"].path)
+    validate_parent_config(files["parent_config"].path, parent_config, backend)
+    if parent_config["labels_sha256"] != files["train_answers"].sha256:
+        raise ValueError("Original Train labels differ from parent adapter training labels")
+    return parent
 
 
 def prepare_gpu_inputs(release: Release, arm: str) -> TrainInputs:
@@ -249,17 +269,7 @@ def prepare_gpu_inputs(release: Release, arm: str) -> TrainInputs:
     dataset, llava = release.path("dataset"), release.path("llava_source")
     base = verify_snapshot_path(release.path("model_snapshot"), backend.MODEL_REV)
     vision = verify_snapshot_path(release.path("vision_snapshot"), backend.VISION_REV)
-    parent = files["parent_config"].path.parent
-    if (
-        any(files[key].path != parent / filename for key, filename in _PARENT_FILES.items())
-        or ({p.name for p in parent.glob("*.safetensors")} != {"adapter_model.safetensors"})
-        or (parent / "adapter_model.bin").exists()
-    ):
-        raise ValueError("The adapter directory does not hold exactly the pinned parent files")
-    parent_config = object_json(files["parent_run_config"].path)
-    validate_parent_config(files["parent_config"].path, parent_config, backend)
-    if parent_config["labels_sha256"] != files["train_answers"].sha256:
-        raise ValueError("Original Train labels differ from parent adapter training labels")
+    parent = _checked_parent(backend, files)
     inference = files["queries"].path.parent
     if (
         files["queries"].path.name != "queries.jsonl"
@@ -300,13 +310,8 @@ def _source_fingerprints() -> dict[str, str]:
     return {path.name: file_sha256(path) for path in files}
 
 
-def _release_rows(
-    release: Release,
-    files: dict[str, ReleasedInput],
-    queries: MappingLike,
-    answers: MappingLike,
-    dataset: Path,
-) -> tuple[list[dict[str, Any]], dict[str, int]]:
+def _frozen_training_spec(files: Any, release: Release) -> tuple[Any, Any, int, Any]:
+    """Check all dependencies before reading training examples."""
     manifest = object_json(files["train_manifest"].path)
     human = object_json(files["human_review"].path)
     prompt = object_json(files["prompt_selection"].path)
@@ -373,6 +378,17 @@ def _release_rows(
         raise ValueError(
             "Human review, evidence diagnosis, prompt, index or Train freeze is incomplete"
         )
+    return manifest, prompt_sha, k, proposal
+
+
+def _release_rows(
+    release: Release,
+    files: dict[str, ReleasedInput],
+    queries: MappingLike,
+    answers: MappingLike,
+    dataset: Path,
+) -> tuple[list[JsonRecord], dict[str, int]]:
+    manifest, prompt_sha, k, proposal = _frozen_training_spec(files, release)
     entries = jsonl_rows(files["training_rows"].path)
     batch = proposal["effective_batch_size"]
     if not 2 <= k <= release.protocol["inference_reference"]["max_evidence_passages"] or (
@@ -398,7 +414,7 @@ def _release_rows(
 
 
 def _bind_render_review(
-    rows: list[dict[str, Any]], artifact: ReleasedInput, prompt_sha: str
+    rows: list[JsonRecord], artifact: ReleasedInput, prompt_sha: str
 ) -> None:
     reviewed = jsonl_rows(artifact.path)
     packets = {row["packet_id"]: row for row in reviewed}

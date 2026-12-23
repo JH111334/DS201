@@ -241,20 +241,67 @@ def _materialized_rows(rows: Iterable[Row], field: str) -> dict[str, Row]:
     return result
 
 
-def build_mapping(
-    corpus: Sequence[Row],
-    evidence: Iterable[Row],
-    *,
-    canonical_sections: Iterable[Row] = (),
-    graph_units: Iterable[Row] = (),
-) -> tuple[list[dict[str, Any]], dict[str, int]]:
-    """Nối toàn bộ evidence với span H1, ưu tiên offset canonical có kiểm chứng.
+def _classify_match(segments, by_id, raw_quote, direct, canonical_matches, resolution):
+    """Phân biệt khớp nguyên văn, khớp chuẩn hóa và trích dẫn qua nhiều đoạn."""
+    if len(segments) > 1:
+        status = "cross_unit"
+    elif segments:
+        first = segments[0]
+        raw = by_id[first["unit_id"]].text[first["start"] : first["end"]]
+        status = "exact" if raw == raw_quote else "normalized"
+    else:
+        status = "ambiguous" if len(direct) > 1 or len(canonical_matches) > 1 else "unmapped"
+        resolution = {
+            "ambiguous": "multiple_unit_or_source_spans",
+            "unmapped": "missing_source_coverage",
+        }[status]
+    return status, resolution
 
-    Sections đọc từ artifact đã ghim, dùng text và source_spans theo codepoint.
-    Graph units tùy chọn cung cấp char_start/end theo section; evidence có offset
-    cục bộ trong graph unit. Chỉ khôi phục xuyên unit khi các neo hợp lệ phủ đủ
-    span theo thứ tự nguồn và khoảng hở chỉ chứa khoảng trắng đã được chứng thực.
-    """
+
+def _resolve_quote(
+    *,
+    graph_by_id,
+    row,
+    text,
+    normalized,
+    anchors,
+    units,
+    canon_normalized,
+    by_id,
+    raw_quote,
+):
+    """Ưu tiên vị trí nguồn trước khi dò trích dẫn theo văn bản."""
+    graph_unit = graph_by_id.get(row.get("unit_id"))
+    source_span = (
+        _anchored_graph_quote(graph_unit, row, text, normalized)
+        if graph_unit and text
+        else None
+    )
+    segments = _cover_span(text, anchors, source_span) if source_span else []
+    resolution = "source_span" if segments else ""
+    direct = [] if segments or not normalized else list(_direct_segments(units, normalized))
+    canonical_matches: list[Interval] = []
+    if len(direct) == 1:
+        canonical_matches = (
+            _section_hits(text, canon_normalized, normalized) if source_span else []
+        )
+        if source_span is None or canonical_matches == [source_span]:
+            segments, resolution = direct, "single_unit_match"
+    if not segments and normalized and text:
+        canonical_matches = canonical_matches or _section_hits(
+            text, canon_normalized, normalized
+        )
+        candidates = [source_span] if source_span else canonical_matches
+        if len(candidates) == 1:
+            source_span = candidates[0]
+            segments = _cover_span(text, anchors, source_span)
+            if segments:
+                resolution = "canonical_section_match"
+    status, resolution = _classify_match(segments, by_id, raw_quote, direct, canonical_matches, resolution)
+    return source_span, segments, resolution, status
+
+def _index_sections(corpus, canonical_sections, graph_units):
+    """Lập chỉ mục đoạn và lưu kết quả đối chiếu theo mục."""
     by_scope: defaultdict[Scope, list[H1Unit]] = defaultdict(list)
     by_id: dict[str, H1Unit] = {}
     for row in _materialized_rows(corpus, "unit_id").values():
@@ -287,6 +334,27 @@ def build_mapping(
             _normalize(text),
             tuple(sorted(anchors, key=lambda a: (a.start, a.end, a.unit.unit_id))),
         )
+    return by_scope, by_id, graph_by_id, section_index
+
+def build_mapping(
+    corpus: Sequence[Row],
+    evidence: Iterable[Row],
+    *,
+    canonical_sections: Iterable[Row] = (),
+    graph_units: Iterable[Row] = (),
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    """Nối toàn bộ evidence với span H1, ưu tiên offset canonical có kiểm chứng.
+
+    Sections đọc từ artifact đã ghim, dùng text và source_spans theo codepoint.
+    Graph units tùy chọn cung cấp char_start/end theo section; evidence có offset
+    cục bộ trong graph unit. Chỉ khôi phục xuyên unit khi các neo hợp lệ phủ đủ
+    span theo thứ tự nguồn và khoảng hở chỉ chứa khoảng trắng đã được chứng thực.
+    """
+    by_scope, by_id, graph_by_id, section_index = _index_sections(
+        corpus,
+        canonical_sections,
+        graph_units,
+    )
 
     results: list[dict[str, Any]] = []
     counts: Counter[str] = Counter()
@@ -298,44 +366,17 @@ def build_mapping(
         normalized = _normalize(raw_quote)
         units = by_scope[scope]
         text, canon_normalized, anchors = section_index(scope)
-        graph_unit = graph_by_id.get(row.get("unit_id"))
-        source_span = (
-            _anchored_graph_quote(graph_unit, row, text, normalized)
-            if graph_unit and text
-            else None
+        source_span, segments, resolution, status = _resolve_quote(
+            graph_by_id=graph_by_id,
+            row=row,
+            text=text,
+            normalized=normalized,
+            anchors=anchors,
+            units=units,
+            canon_normalized=canon_normalized,
+            by_id=by_id,
+            raw_quote=raw_quote,
         )
-        segments = _cover_span(text, anchors, source_span) if source_span else []
-        resolution = "source_span" if segments else ""
-        direct = [] if segments or not normalized else list(_direct_segments(units, normalized))
-        canonical_matches: list[Interval] = []
-        if len(direct) == 1:
-            canonical_matches = (
-                _section_hits(text, canon_normalized, normalized) if source_span else []
-            )
-            if source_span is None or canonical_matches == [source_span]:
-                segments, resolution = direct, "single_unit_match"
-        if not segments and normalized and text:
-            canonical_matches = canonical_matches or _section_hits(
-                text, canon_normalized, normalized
-            )
-            candidates = [source_span] if source_span else canonical_matches
-            if len(candidates) == 1:
-                source_span = candidates[0]
-                segments = _cover_span(text, anchors, source_span)
-                if segments:
-                    resolution = "canonical_section_match"
-        if len(segments) > 1:
-            status = "cross_unit"
-        elif segments:
-            first = segments[0]
-            raw = by_id[first["unit_id"]].text[first["start"] : first["end"]]
-            status = "exact" if raw == raw_quote else "normalized"
-        else:
-            status = "ambiguous" if len(direct) > 1 or len(canonical_matches) > 1 else "unmapped"
-            resolution = {
-                "ambiguous": "multiple_unit_or_source_spans",
-                "unmapped": "missing_source_coverage",
-            }[status]
         counts[status] += 1
         result: dict[str, Any] = {
             "evidence_id": evidence_id,

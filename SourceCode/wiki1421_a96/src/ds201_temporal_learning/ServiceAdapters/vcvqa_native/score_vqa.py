@@ -1,5 +1,6 @@
 """Score one or more complete VietCultureVQA prediction files on the same A2 split."""
 
+from typing import Any
 import argparse
 import hashlib
 import json
@@ -111,15 +112,8 @@ def review_cases(ids, names, details):
     return selected[:12]
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--inference", required=True, type=Path)
-    parser.add_argument("--evaluator", required=True, type=Path)
-    parser.add_argument("--split", choices=["train", "validation", "test"], required=True)
-    parser.add_argument("--run", action="append", required=True, metavar="NAME=predictions.jsonl")
-    parser.add_argument("--out", type=Path, required=True, help="New directory for evaluator results")
-    args = parser.parse_args()
-    ids, refs, scope = evaluation_scope(args.inference, args.evaluator, args.split)
+def _compare_runs(args: argparse.Namespace, ids: list[str], parser: argparse.ArgumentParser, refs: Any) -> tuple[Any, Any, Any, Any]:
+    """Compare adjacent prediction files on the same evaluation IDs."""
     details, summaries, comparisons = {}, {}, []
     for value in args.run:
         name, sep, filename = value.partition("=")
@@ -136,6 +130,19 @@ def main():
             "delta_em": summaries[right]["em"] - summaries[left]["em"],
             "delta_token_f1": summaries[right]["token_f1"] - summaries[left]["token_f1"],
         })
+    return details, summaries, comparisons, names
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--inference", required=True, type=Path)
+    parser.add_argument("--evaluator", required=True, type=Path)
+    parser.add_argument("--split", choices=["train", "validation", "test"], required=True)
+    parser.add_argument("--run", action="append", required=True, metavar="NAME=predictions.jsonl")
+    parser.add_argument("--out", type=Path, required=True, help="New directory for evaluator results")
+    args = parser.parse_args()
+    ids, refs, scope = evaluation_scope(args.inference, args.evaluator, args.split)
+    details, summaries, comparisons, names = _compare_runs(args, ids, parser, refs)
     report = dict(protocol="vietculture-a2-v1", split=args.split, source_revision=scope["source_revision"],
                   queries_sha256=scope["queries_sha256"], splits_sha256=scope["splits_sha256"],
                   answer_refs_sha256=sha256(args.evaluator / "answer_refs.jsonl"),

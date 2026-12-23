@@ -287,14 +287,15 @@ class CanonicalSection(BaseModel):
             self.section_level = self.heading_level
         if self.section_id is not None and self.blocks:
             for blk in self.blocks:
-                if isinstance(blk, ImageBlock):
-                    if blk.associated_section_id is None:
-                        blk.associated_section_id = self.section_id
-                    elif blk.associated_section_id != self.section_id:
-                        raise ValueError(
-                            f"ImageBlock {blk.block_id!r} associated_section_id {blk.associated_section_id!r} "
-                            f"does not match containing section_id {self.section_id!r}"
-                        )
+                if not isinstance(blk, ImageBlock):
+                    continue
+                if blk.associated_section_id is None:
+                    blk.associated_section_id = self.section_id
+                elif blk.associated_section_id != self.section_id:
+                    raise ValueError(
+                        f"ImageBlock {blk.block_id!r} associated_section_id {blk.associated_section_id!r} "
+                        f"does not match containing section_id {self.section_id!r}"
+                    )
         return self
 
 

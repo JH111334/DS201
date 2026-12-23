@@ -11,6 +11,80 @@ from SourceCode.pipeline_orchestrator import build_sample_pipeline
 from SourceCode.preprocessing.data_processor import DataProcessor, compute_sha256
 
 
+def _sample_image_document():
+    """Tạo tài liệu mẫu cùng byte ảnh và mã băm tương ứng."""
+    import hashlib
+    import io
+    from PIL import Image
+
+    img_buf = io.BytesIO()
+    Image.new("RGB", (64, 48), (40, 80, 120)).save(img_buf, format="JPEG")
+    jpg_bytes = img_buf.getvalue()
+    jpg_sha = hashlib.sha256(jpg_bytes).hexdigest()
+
+    doc = {
+        "doc_id": "doc:" + ("d" * 64),
+        "canonical_url": "https://vi.wikipedia.org/wiki/Van_Mieu_Test",
+        "original_source_url": "https://vi.wikipedia.org/wiki/Van_Mieu_Test",
+        "title": "Văn Miếu Hà Nội",
+        "language": "vi",
+        "revision_id": 101,
+        "content_hash_sha256": "e" * 64,
+        "provenance": {
+            "run_id": "unit_test",
+            "source_type": "SYNTHETIC",
+            "source_record_checksum": "f" * 64,
+            "created_at": "2026-11-21T00:00:00+00:00",
+            "pipeline_version": "0.2.1",
+        },
+        "sections": [
+            {
+                "index": 0,
+                "section_id": "sec_000",
+                "title": "Lịch sử",
+                "text": "Văn Miếu Hà Nội được xây dựng vào thời Nhà Lý năm 1070.",
+                "blocks": [
+                    {
+                        "block_id": "p0",
+                        "block_type": "paragraph",
+                        "block_order": 0,
+                        "paragraph_id": "p0",
+                        "text": "Văn Miếu Hà Nội được xây dựng vào thời Nhà Lý năm 1070.",
+                    },
+                    {
+                        "block_id": "img0",
+                        "block_type": "image",
+                        "block_order": 1,
+                        "image_id": "occ_0",
+                        "association_type": "section_level",
+                        "association_evidence": "ARTICLE_DOM_BLOCK",
+                        "associated_section_id": "sec_000",
+                    },
+                ],
+            }
+        ],
+        "image_assets": [
+            {
+                "image_id": "occ_0",
+                "sha256": jpg_sha,
+                "local_path": f"images/_assets/{jpg_sha}.jpg",
+                "filename": f"{jpg_sha}.jpg",
+                "original_url": "https://upload.wikimedia.org/van_mieu.jpg",
+                "file_page_url": "https://commons.wikimedia.org/wiki/File:Van_Mieu.jpg",
+                "download_url": "https://upload.wikimedia.org/van_mieu.jpg",
+                "mime_type": "image/jpeg",
+                "width": 64,
+                "height": 48,
+                "file_size_bytes": len(jpg_bytes),
+                "association_type": "section_level",
+                "association_evidence": "ARTICLE_DOM_BLOCK",
+                "associated_section_id": "sec_000",
+                "rights_status": "LICENSE_VERIFIED",
+            }
+        ],
+    }
+    return jpg_bytes, jpg_sha, doc
+
 class PipelineAndProcessorTest(unittest.TestCase):
     """Verify dual-mode pipeline and data processing contracts."""
 
@@ -70,7 +144,6 @@ class PipelineAndProcessorTest(unittest.TestCase):
             self.assertEqual(len(digest), 64)
 
 
-
     def test_data_processor_recursive_dedup_and_manifest_fixtures(self) -> None:
         import json
         with tempfile.TemporaryDirectory() as tmp_dir:
@@ -107,80 +180,11 @@ class PipelineAndProcessorTest(unittest.TestCase):
             self.assertEqual(len(res_conflict["conflicting_revisions"]), 1)
 
 
-
     def test_load_byte_verified_bundle_activates_visual_alignments_and_mode_transition(self) -> None:
-        import hashlib
-        import io
         import json
-        from PIL import Image
         from SourceCode.preprocessing.section_ingest.__main__ import export_bundle
 
-        img_buf = io.BytesIO()
-        Image.new("RGB", (64, 48), (40, 80, 120)).save(img_buf, format="JPEG")
-        jpg_bytes = img_buf.getvalue()
-        jpg_sha = hashlib.sha256(jpg_bytes).hexdigest()
-
-        doc = {
-            "doc_id": "doc:" + ("d" * 64),
-            "canonical_url": "https://vi.wikipedia.org/wiki/Van_Mieu_Test",
-            "original_source_url": "https://vi.wikipedia.org/wiki/Van_Mieu_Test",
-            "title": "Văn Miếu Hà Nội",
-            "language": "vi",
-            "revision_id": 101,
-            "content_hash_sha256": "e" * 64,
-            "provenance": {
-                "run_id": "unit_test",
-                "source_type": "SYNTHETIC",
-                "source_record_checksum": "f" * 64,
-                "created_at": "2026-11-21T00:00:00+00:00",
-                "pipeline_version": "0.2.1",
-            },
-            "sections": [
-                {
-                    "index": 0,
-                    "section_id": "sec_000",
-                    "title": "Lịch sử",
-                    "text": "Văn Miếu Hà Nội được xây dựng vào thời Nhà Lý năm 1070.",
-                    "blocks": [
-                        {
-                            "block_id": "p0",
-                            "block_type": "paragraph",
-                            "block_order": 0,
-                            "paragraph_id": "p0",
-                            "text": "Văn Miếu Hà Nội được xây dựng vào thời Nhà Lý năm 1070.",
-                        },
-                        {
-                            "block_id": "img0",
-                            "block_type": "image",
-                            "block_order": 1,
-                            "image_id": "occ_0",
-                            "association_type": "section_level",
-                            "association_evidence": "ARTICLE_DOM_BLOCK",
-                            "associated_section_id": "sec_000",
-                        },
-                    ],
-                }
-            ],
-            "image_assets": [
-                {
-                    "image_id": "occ_0",
-                    "sha256": jpg_sha,
-                    "local_path": f"images/_assets/{jpg_sha}.jpg",
-                    "filename": f"{jpg_sha}.jpg",
-                    "original_url": "https://upload.wikimedia.org/van_mieu.jpg",
-                    "file_page_url": "https://commons.wikimedia.org/wiki/File:Van_Mieu.jpg",
-                    "download_url": "https://upload.wikimedia.org/van_mieu.jpg",
-                    "mime_type": "image/jpeg",
-                    "width": 64,
-                    "height": 48,
-                    "file_size_bytes": len(jpg_bytes),
-                    "association_type": "section_level",
-                    "association_evidence": "ARTICLE_DOM_BLOCK",
-                    "associated_section_id": "sec_000",
-                    "rights_status": "LICENSE_VERIFIED",
-                }
-            ],
-        }
+        jpg_bytes, jpg_sha, doc = _sample_image_document()
 
         with tempfile.TemporaryDirectory() as tmp_dir:
             root = Path(tmp_dir)

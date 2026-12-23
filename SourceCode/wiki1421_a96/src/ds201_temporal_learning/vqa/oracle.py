@@ -9,6 +9,40 @@ from typing import Any
 
 from .experiments import ORACLE_CAP, indexed, limit_packet, require, text_sha256, valid_sha
 
+from typing import TypedDict
+
+
+class OracleReview(TypedDict):
+    """Bản duyệt quyết định đoạn hỗ trợ của từng câu."""
+
+    schema_version: str
+    status: str
+    reviewer: str
+    reviewed_at_utc: str
+    review_protocol_sha256: str
+    source_plan_sha256: str
+    corpus_sha256: str
+    cases: list[dict[str, Any]]
+
+
+class OracleCase(TypedDict):
+    """Các khoảng byte được duyệt theo mã câu."""
+
+    query_id: str
+    supports: list[dict[str, Any]]
+
+class RenderTrace(TypedDict):
+    """Dấu vết đoạn đã kết xuất cho từng câu."""
+
+    evidence_trace: list[dict[str, Any]]
+
+
+class EvidencePacket(TypedDict):
+    """Các đoạn cung cấp cho bộ sinh."""
+
+    passages: list[dict[str, Any]]
+
+
 ORACLE_REVIEW_SCHEMA = "ds201-pangea-oracle-review-v1"
 REVIEW_KEYS = {
     "schema_version",
@@ -25,8 +59,8 @@ SPAN_KEYS = {"unit_id", "start_utf8", "end_utf8", "span_sha256"}
 
 
 def review_cases(
-    review: Mapping[str, Any], source_ids: Sequence[str], source_sha: str, corpus_sha: str
-) -> dict[str, dict[str, Any]]:
+    review: OracleReview, source_ids: Sequence[str], source_sha: str, corpus_sha: str
+) -> dict[str, OracleCase]:
     """Ràng buộc quyết định người duyệt với đúng subset của plan EXP-A."""
     require(
         set(review) == REVIEW_KEYS and review.get("schema_version") == ORACLE_REVIEW_SCHEMA,
@@ -109,7 +143,7 @@ def _source_passage(span: Mapping[str, Any], source: Mapping[str, Any]) -> dict[
 
 
 def oracle_packets(
-    cases: Mapping[str, dict[str, Any]], corpus: Sequence[dict[str, Any]]
+    cases: Mapping[str, OracleCase], corpus: Sequence[dict[str, Any]]
 ) -> list[dict[str, Any]]:
     """Trích đúng byte từ corpus đã ghim, giữ review nằm ngoài input mô hình."""
     sources = indexed(corpus, "id")
@@ -127,7 +161,7 @@ def oracle_packets(
     return packets
 
 
-def supports_rendered_intact(row: Mapping[str, Any], packet: Mapping[str, Any]) -> bool:
+def supports_rendered_intact(row: RenderTrace, packet: EvidencePacket) -> bool:
     """Chỉ công nhận đoạn duyệt còn nguyên khi trace xác nhận chính xác byte."""
     trace, passages = row.get("evidence_trace"), packet["passages"]
     if not isinstance(trace, list) or not passages or len(trace) != len(passages):

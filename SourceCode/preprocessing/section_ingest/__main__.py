@@ -44,6 +44,131 @@ def _csv_row(row: Mapping[str, Any]) -> str:
     return ",".join(fields) + "\n"
 
 
+def _write_loader(columns, output):
+    """Xuất lệnh nạp bảng theo thứ tự phụ thuộc và ghi nhận SHA-256."""
+    commands = [r"\set ON_ERROR_STOP on", "BEGIN;"]
+    for table in TABLE_KEYS:
+        if table in columns:
+            names = ",".join(columns[table])
+            commands.append(
+                rf"\copy semeval.{table} ({names}) FROM '{table}.csv' "
+                r"WITH (FORMAT csv, HEADER true, NULL '\N')"
+            )
+    commands += [
+        "CALL semeval.assert_integrity();",
+        "CALL semeval.assert_section_integrity();",
+        "COMMIT;",
+    ]
+    (output / "load_semeval.sql").write_text("\n".join(commands) + "\n", encoding="utf8")
+    files = {
+        file.relative_to(output).as_posix(): {"bytes": file.stat().st_size, "sha256": file_sha(file)}
+        for file in sorted(output.rglob("*")) if file.is_file()
+    }
+    return files
+
+def _write_row(*, table, row, seen, output, media, columns, counts) -> None:
+    """Từ chối khóa trùng có nội dung khác trước khi ghi CSV."""
+    identity = (table, *(row.get(k) for k in TABLE_KEYS[table]))
+    encoded = _json(row)
+    row_hash = hashlib.sha256(encoded.encode()).hexdigest()
+    if identity in seen:
+        if seen[identity] != row_hash:
+            raise ValueError(f"CONFLICTING_DUPLICATE_ROW {identity}")
+        return
+    seen[identity] = row_hash
+    with (output / (table + ".jsonl")).open("a", encoding="utf8") as stream:
+        stream.write(encoded + "\n")
+    media.record(table, row)
+    if table != "holds":
+        path = output / (table + ".csv")
+        with path.open("a", encoding="utf8", newline="") as stream:
+            if table not in columns:
+                columns[table] = tuple(row)
+                csv.writer(stream, lineterminator="\n").writerow(row)
+            if columns[table] != tuple(row):
+                raise ValueError(f"ROW_COLUMNS_CHANGED {table}")
+            stream.write(_csv_row(row))
+    counts[table] += 1
+
+class _MediaSummary:
+    """Tách số lần xuất hiện khỏi số ảnh phân biệt theo mã tài sản."""
+
+    def __init__(self) -> None:
+        self.byte_verified_occ = 0
+        self.metadata_only_occ = 0
+        self.mpo_occ = 0
+        self.mpo_assets: set[str] = set()
+        self.exif_occ = 0
+        self.exif_assets: set[str] = set()
+        self.derived_occ = 0
+        self.derived_assets: set[str] = set()
+        self.aux_frame_warnings = 0
+        self.holds_by_reason: dict[str, int] = {}
+
+    def record(self, table: str, row: Mapping[str, Any]) -> None:
+        if table == "document_images":
+            meta = row.get("metadata") or {}
+            if meta.get("verification_tier") == "BYTES_VERIFIED":
+                self.byte_verified_occ += 1
+            else:
+                self.metadata_only_occ += 1
+            src_media = meta.get("source_media") or {}
+            aid = str(row.get("asset_id") or "")
+            if src_media.get("mpo_normalized"):
+                self.mpo_occ += 1
+                self.mpo_assets.add(aid)
+            if src_media.get("exif_transposed"):
+                self.exif_occ += 1
+                self.exif_assets.add(aid)
+            if src_media.get("auxiliary_frame_warning"):
+                self.aux_frame_warnings += 1
+            deriv = meta.get("normalized_derivative")
+            if isinstance(deriv, dict) and deriv.get("verified"):
+                self.derived_occ += 1
+                self.derived_assets.add(aid)
+        elif table == "holds":
+            reason_key = str(row.get("reason") or "UNKNOWN")
+            self.holds_by_reason[reason_key] = self.holds_by_reason.get(reason_key, 0) + 1
+
+    def summary(self, asset_count: int) -> dict[str, Any]:
+        return {
+            "byte_verified_occurrences": self.byte_verified_occ,
+            "metadata_only_occurrences": self.metadata_only_occ,
+            "unique_verified_assets": asset_count,
+            "mpo_normalized_occurrences": self.mpo_occ,
+            "mpo_normalized_unique_assets": len(self.mpo_assets),
+            "exif_transposed_occurrences": self.exif_occ,
+            "exif_transposed_unique_assets": len(self.exif_assets),
+            "derived_rgb_verified_occurrences": self.derived_occ,
+            "derived_rgb_verified_unique_assets": len(self.derived_assets),
+            "auxiliary_frame_warnings_count": self.aux_frame_warnings,
+            "holds_by_reason": dict(sorted(self.holds_by_reason.items())),
+        }
+
+def _write_document(line: bytes, digest, asset_root, output, ingest_mode, *, preserve_source_doc_id, seen, media, columns, counts) -> None:
+    """Cập nhật mã băm kể cả khi dòng dữ liệu rỗng."""
+    digest.update(line)
+    if not line.strip():
+        return
+    for table, rows in map_document(
+        json.loads(line.decode("utf-8-sig")),
+        asset_root,
+        output,
+        ingest_mode=ingest_mode,
+        preserve_source_doc_id=preserve_source_doc_id,
+    ).items():
+        for row in rows:
+            _write_row(
+                table=table,
+                row=row,
+                seen=seen,
+                output=output,
+                media=media,
+                columns=columns,
+                counts=counts,
+            )
+
+
 def export_bundle(
     source: Path,
     asset_root: Path | None,
@@ -66,108 +191,21 @@ def export_bundle(
     columns: dict[str, tuple[str, ...]] = {}
     seen: dict[tuple[Any, ...], str] = {}
     digest = hashlib.sha256()
-    byte_verified_occ = 0
-    metadata_only_occ = 0
-    mpo_occ = 0
-    mpo_assets: set[str] = set()
-    exif_occ = 0
-    exif_assets: set[str] = set()
-    derived_occ = 0
-    derived_assets: set[str] = set()
-    aux_frame_warnings = 0
-    holds_by_reason: dict[str, int] = {}
+    media = _MediaSummary()
     try:
         with source.open("rb") as raw:
             for line in raw:
-                digest.update(line)
-                if not line.strip():
-                    continue
-                for table, rows in map_document(
-                    json.loads(line.decode("utf-8-sig")),
-                    asset_root,
-                    output,
-                    ingest_mode=ingest_mode,
+                _write_document(
+                    line, digest, asset_root, output, ingest_mode,
                     preserve_source_doc_id=preserve_source_doc_id,
-                ).items():
-                    for row in rows:
-                        identity = (table, *(row.get(k) for k in TABLE_KEYS[table]))
-                        encoded = _json(row)
-                        row_hash = hashlib.sha256(encoded.encode()).hexdigest()
-                        if identity in seen:
-                            if seen[identity] != row_hash:
-                                raise ValueError(f"CONFLICTING_DUPLICATE_ROW {identity}")
-                            continue
-                        seen[identity] = row_hash
-                        with (output / (table + ".jsonl")).open("a", encoding="utf8") as stream:
-                            stream.write(encoded + "\n")
-                        if table == "document_images":
-                            meta = row.get("metadata") or {}
-                            if meta.get("verification_tier") == "BYTES_VERIFIED":
-                                byte_verified_occ += 1
-                            else:
-                                metadata_only_occ += 1
-                            src_media = meta.get("source_media") or {}
-                            aid = str(row.get("asset_id") or "")
-                            if src_media.get("mpo_normalized"):
-                                mpo_occ += 1
-                                mpo_assets.add(aid)
-                            if src_media.get("exif_transposed"):
-                                exif_occ += 1
-                                exif_assets.add(aid)
-                            if src_media.get("auxiliary_frame_warning"):
-                                aux_frame_warnings += 1
-                            deriv = meta.get("normalized_derivative")
-                            if isinstance(deriv, dict) and deriv.get("verified"):
-                                derived_occ += 1
-                                derived_assets.add(aid)
-                        elif table == "holds":
-                            reason_key = str(row.get("reason") or "UNKNOWN")
-                            holds_by_reason[reason_key] = holds_by_reason.get(reason_key, 0) + 1
-                        if table != "holds":
-                            path = output / (table + ".csv")
-                            with path.open("a", encoding="utf8", newline="") as stream:
-                                if table not in columns:
-                                    columns[table] = tuple(row)
-                                    csv.writer(stream, lineterminator="\n").writerow(row)
-                                if columns[table] != tuple(row):
-                                    raise ValueError(f"ROW_COLUMNS_CHANGED {table}")
-                                stream.write(_csv_row(row))
-                        counts[table] += 1
+                    seen=seen, media=media, columns=columns, counts=counts,
+                )
         if digest.hexdigest() != expected or file_sha(source) != expected:
             raise ValueError("CANONICAL_INPUT_CHANGED")
         if not counts["documents"]:
             raise ValueError("EMPTY_CANONICAL_INPUT")
-        commands = [r"\set ON_ERROR_STOP on", "BEGIN;"]
-        for table in TABLE_KEYS:
-            if table in columns:
-                names = ",".join(columns[table])
-                commands.append(
-                    rf"\copy semeval.{table} ({names}) FROM '{table}.csv' "
-                    r"WITH (FORMAT csv, HEADER true, NULL '\N')"
-                )
-        commands += [
-            "CALL semeval.assert_integrity();",
-            "CALL semeval.assert_section_integrity();",
-            "COMMIT;",
-        ]
-        (output / "load_semeval.sql").write_text("\n".join(commands) + "\n", encoding="utf8")
-        files = {
-            file.relative_to(output).as_posix(): {"bytes": file.stat().st_size, "sha256": file_sha(file)}
-            for file in sorted(output.rglob("*")) if file.is_file()
-        }
-        asset_verification_summary = {
-            "byte_verified_occurrences": byte_verified_occ,
-            "metadata_only_occurrences": metadata_only_occ,
-            "unique_verified_assets": counts["image_assets"],
-            "mpo_normalized_occurrences": mpo_occ,
-            "mpo_normalized_unique_assets": len(mpo_assets),
-            "exif_transposed_occurrences": exif_occ,
-            "exif_transposed_unique_assets": len(exif_assets),
-            "derived_rgb_verified_occurrences": derived_occ,
-            "derived_rgb_verified_unique_assets": len(derived_assets),
-            "auxiliary_frame_warnings_count": aux_frame_warnings,
-            "holds_by_reason": dict(sorted(holds_by_reason.items())),
-        }
+        files = _write_loader(columns, output)
+        asset_verification_summary = media.summary(counts["image_assets"])
         manifest = {
             "schema_version": "semeval-v2.2",
             "producer": "ds201-section-ingest",

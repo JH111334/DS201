@@ -23,24 +23,33 @@ def query_id(revision: str, image: str, question: str | int) -> str:
     return "vqa:" + hashlib.sha256(key.encode("utf-8")).hexdigest()
 
 
-def verify(
-    inference: Path, results: Path, split_dir: Path, verified_files: Path
-) -> dict:
-    split = json.loads((inference / "splits.json").read_bytes())
-    summary = json.loads((results / "summary.json").read_bytes())
-    revision = split["source_revision"]
-    require(summary["source_revision"] == revision and summary["split"] == "validation"
-            and summary["queries_sha256"] == sha256(inference / "queries.jsonl")
-            and summary["splits_sha256"] == sha256(inference / "splits.json")
-            and summary["scorer_sha256"] == sha256(Path(score_vqa.__file__)), "GOLD_PROTOCOL_MISMATCH")
-    queries = read_rows(inference / "queries.jsonl")
-    ids = split["query_ids"]["validation"]
-    require(len(ids) == 60 and list(queries) == ids, "PILOT_SCOPE_MISMATCH")
-    with gzip.open(verified_files, "rt", encoding="utf-8") as stream:
-        source = json.load(stream)
-    require(source["revision"] == revision, "SOURCE_MANIFEST_REVISION_MISMATCH")
-    image_hash = {row["path"]: row["sha256"] for row in source["files"] if row["path"].startswith("images/")}
+def _verify_pilot_scores(results, ids, pilot_refs, summary):
+    """Tính lại điểm theo câu và loại câu hỏi."""
+    details = read_rows(results / "per_query.jsonl")
+    runs = {}
+    for name in ("closed", "wiki40"):
+        scored, metrics = score_run(results / name / "predictions.jsonl", ids, pilot_refs)
+        require(details.keys() == scored.keys(), "RESCORE_SCOPE_MISMATCH")
+        for qid, row in scored.items():
+            require(all(math.isclose(row[k], details[qid]["runs"][name][k], abs_tol=1e-12)
+                        for k in ("em", "token_f1")), "RESCORED_QUERY_MISMATCH")
+        given = summary["runs"][name]
+        require(all(math.isclose(metrics[k], given[k], abs_tol=1e-12) for k in ("em", "token_f1"))
+                and metrics["predictions_sha256"] == given["predictions_sha256"], "RESCORED_METRICS_MISMATCH")
+        runs[name] = metrics
 
+    paired = json.loads((results / "paired_analysis.json").read_bytes())
+    for question_type, want in paired["mean_f1_delta_by_question_type"].items():
+        deltas = [
+            details[qid]["runs"]["wiki40"]["token_f1"] - details[qid]["runs"]["closed"]["token_f1"]
+            for qid, ref in pilot_refs.items() if ref["question_type"] == question_type
+        ]
+        require(len(deltas) == want["queries"]
+                and math.isclose(statistics.mean(deltas), want["delta"], abs_tol=1e-12), "RESCORED_SLICE_MISMATCH")
+    return runs
+
+def _scan_gold_splits(split_dir, split, image_hash, revision, queries):
+    """Đọc nhãn và mã băm ảnh riêng cho từng phân tập."""
     counts = {}
     image_hashes = {}
     pilot_refs = {}
@@ -75,6 +84,33 @@ def verify(
                     validation_categories[record["category"]] += 1
         counts[label] = len(scope)
         image_hashes[label] = digests
+    return counts, image_hashes, pilot_refs, max_answer_tokens, validation_categories
+
+def verify(
+    inference: Path, results: Path, split_dir: Path, verified_files: Path
+) -> dict:
+    split = json.loads((inference / "splits.json").read_bytes())
+    summary = json.loads((results / "summary.json").read_bytes())
+    revision = split["source_revision"]
+    require(summary["source_revision"] == revision and summary["split"] == "validation"
+            and summary["queries_sha256"] == sha256(inference / "queries.jsonl")
+            and summary["splits_sha256"] == sha256(inference / "splits.json")
+            and summary["scorer_sha256"] == sha256(Path(score_vqa.__file__)), "GOLD_PROTOCOL_MISMATCH")
+    queries = read_rows(inference / "queries.jsonl")
+    ids = split["query_ids"]["validation"]
+    require(len(ids) == 60 and list(queries) == ids, "PILOT_SCOPE_MISMATCH")
+    with gzip.open(verified_files, "rt", encoding="utf-8") as stream:
+        source = json.load(stream)
+    require(source["revision"] == revision, "SOURCE_MANIFEST_REVISION_MISMATCH")
+    image_hash = {row["path"]: row["sha256"] for row in source["files"] if row["path"].startswith("images/")}
+
+    counts, image_hashes, pilot_refs, max_answer_tokens, validation_categories = _scan_gold_splits(
+        split_dir,
+        split,
+        image_hash,
+        revision,
+        queries,
+    )
 
     require(counts == {"train": 94884, "validation": 20343, "test": 20418}, "SOURCE_SPLIT_COUNTS_MISMATCH")
     require(pilot_refs.keys() == queries.keys()
@@ -85,27 +121,7 @@ def verify(
     pilot_images = {Path(q["image_path"]).stem for q in queries.values()}
     require(not pilot_images & other_splits, "PILOT_EXACT_IMAGE_LEAKAGE")
 
-    details = read_rows(results / "per_query.jsonl")
-    runs = {}
-    for name in ("closed", "wiki40"):
-        scored, metrics = score_run(results / name / "predictions.jsonl", ids, pilot_refs)
-        require(details.keys() == scored.keys(), "RESCORE_SCOPE_MISMATCH")
-        for qid, row in scored.items():
-            require(all(math.isclose(row[k], details[qid]["runs"][name][k], abs_tol=1e-12)
-                        for k in ("em", "token_f1")), "RESCORED_QUERY_MISMATCH")
-        given = summary["runs"][name]
-        require(all(math.isclose(metrics[k], given[k], abs_tol=1e-12) for k in ("em", "token_f1"))
-                and metrics["predictions_sha256"] == given["predictions_sha256"], "RESCORED_METRICS_MISMATCH")
-        runs[name] = metrics
-
-    paired = json.loads((results / "paired_analysis.json").read_bytes())
-    for question_type, want in paired["mean_f1_delta_by_question_type"].items():
-        deltas = [
-            details[qid]["runs"]["wiki40"]["token_f1"] - details[qid]["runs"]["closed"]["token_f1"]
-            for qid, ref in pilot_refs.items() if ref["question_type"] == question_type
-        ]
-        require(len(deltas) == want["queries"]
-                and math.isclose(statistics.mean(deltas), want["delta"], abs_tol=1e-12), "RESCORED_SLICE_MISMATCH")
+    runs = _verify_pilot_scores(results, ids, pilot_refs, summary)
     collisions = ((image_hashes["train"] & image_hashes["validation"])
                   | (image_hashes["train"] & image_hashes["test"])
                   | (image_hashes["validation"] & image_hashes["test"]))

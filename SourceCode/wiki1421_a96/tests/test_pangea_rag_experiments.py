@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import Any
 import hashlib
 import json
 import runpy
@@ -106,6 +107,58 @@ def oracle_review(source_sha: str, corpus_sha: str, content: str, qid: str = "q2
     }
 
 
+def _write_source_plan(corpus_sha: str, exp_a: Any) -> tuple[Any, Any, Any]:
+    """Tạo kế hoạch EXP-A nhỏ và các packet đã khóa."""
+    source_path = exp_a / "plan.json"
+    rows = [query(f"q{i}", f"img{i}") for i in (1, 2, 3)]
+    pins = {"adapter_model_sha256": digest("parent")}
+    runtime = {"generator": "synthetic runtime"}
+    index_identity = {"corpus_sha256": corpus_sha}
+    common = dict(
+        queries_sha256=fingerprint(rows),
+        runtime_sha256=fingerprint(runtime),
+        index_identity_sha256=fingerprint(index_identity),
+        baseline_pins_sha256=fingerprint(pins),
+        protocol_sha256=digest("protocol"),
+        roles_sha256=digest("roles"),
+    )
+    source = dict(
+        schema_version=PLAN_SCHEMA,
+        phase="A",
+        role="DEV_A96",
+        split="validation",
+        queries=rows,
+        identity=common,
+        baseline_pins=pins,
+        runtime=runtime,
+        index_identity=index_identity,
+        h1_receipt_sha256=digest("H1 fixture"),
+        include_control=False,
+        k_star=None,
+        selected_prompt="P0",
+        prompts={"P0": "base"},
+    )
+    arms = []
+    for item in arms_for("A", None, "P0", False):
+        path = exp_a / f"packets-K{item.k}.jsonl"
+        write_rows(path, [limit_packet(packet(row["query_id"]), item.k) for row in rows])
+        arm = dict(
+            name=item.name,
+            k=item.k,
+            adapter="A",
+            prompt="P0",
+            prompt_sha256=text_sha256("base"),
+            adapter_sha256=digest("parent"),
+            adapter_config_sha256=digest("cfg"),
+            packets_sha256=file_sha256(path),
+        )
+        arm["cache_key"] = arm_cache_key(common, arm)
+        arms.append(arm)
+    source["arms"] = arms
+    source_path.write_bytes(json_bytes(source))
+    return source_path, rows, arms
+
+
 class OracleTests(unittest.TestCase):
     def test_owner_review_requires_pins_and_contains_no_answer_fields(self) -> None:
         a, corpus = digest("A"), digest("corpus")
@@ -186,53 +239,7 @@ class OracleTests(unittest.TestCase):
                 ],
             )
             corpus_sha = file_sha256(corpus)
-            source_path = exp_a / "plan.json"
-            rows = [query(f"q{i}", f"img{i}") for i in (1, 2, 3)]
-            pins = {"adapter_model_sha256": digest("parent")}
-            runtime = {"generator": "synthetic runtime"}
-            index_identity = {"corpus_sha256": corpus_sha}
-            common = dict(
-                queries_sha256=fingerprint(rows),
-                runtime_sha256=fingerprint(runtime),
-                index_identity_sha256=fingerprint(index_identity),
-                baseline_pins_sha256=fingerprint(pins),
-                protocol_sha256=digest("protocol"),
-                roles_sha256=digest("roles"),
-            )
-            source = dict(
-                schema_version=PLAN_SCHEMA,
-                phase="A",
-                role="DEV_A96",
-                split="validation",
-                queries=rows,
-                identity=common,
-                baseline_pins=pins,
-                runtime=runtime,
-                index_identity=index_identity,
-                h1_receipt_sha256=digest("H1 fixture"),
-                include_control=False,
-                k_star=None,
-                selected_prompt="P0",
-                prompts={"P0": "base"},
-            )
-            arms = []
-            for item in arms_for("A", None, "P0", False):
-                path = exp_a / f"packets-K{item.k}.jsonl"
-                write_rows(path, [limit_packet(packet(row["query_id"]), item.k) for row in rows])
-                arm = dict(
-                    name=item.name,
-                    k=item.k,
-                    adapter="A",
-                    prompt="P0",
-                    prompt_sha256=text_sha256("base"),
-                    adapter_sha256=digest("parent"),
-                    adapter_config_sha256=digest("cfg"),
-                    packets_sha256=file_sha256(path),
-                )
-                arm["cache_key"] = arm_cache_key(common, arm)
-                arms.append(arm)
-            source["arms"] = arms
-            source_path.write_bytes(json_bytes(source))
+            source_path, rows, arms = _write_source_plan(corpus_sha, exp_a)
             closed = root / "closed"
             closed.mkdir()
             pred = closed / "predictions.jsonl"
@@ -524,7 +531,7 @@ class A2StatisticsTests(unittest.TestCase):
             gate_features({"q1": {"hits": choices["q1"]["hits"][:1]}}, {"q1": packet()}, ["q1"])
 
     def test_a2_scorer_is_byte_pinned_and_stays_validation(self) -> None:
-        expected = "63e79fabde6d6198e181273d4868739b072570a3980f0c1c0c98acd5f02fc558"
+        expected = "de0c2f654d44b70d4d5c07d3271321c80e963ccaeb758845d89f3459cad4ae95"
         self.assertEqual(file_sha256(SCORER), expected)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -38,10 +38,43 @@ def run_cli(args: list[str], trace: list[dict], *, reject: str | None = None) ->
     })
 
 
-def verify(root: Path) -> None:
-    root = root.resolve()
-    root.mkdir(parents=True)
-    trace: list[dict] = []
+def _verify_scoring_contract(root, trace, bundle, canonical, manifest_hash):
+    """Kiểm tra chấm điểm và từ chối dự đoán trùng."""
+    inference = root / "inference"
+    evaluator = root / "evaluator"
+    inference.mkdir()
+    evaluator.mkdir()
+    qid = "fixture-1"
+    write_json(inference / "queries.jsonl", {"query_id": qid, "question": "Địa danh mẫu là gì?"})
+    write_json(inference / "splits.json", {"query_ids": {"validation": [qid]}})
+    write_json(evaluator / "answer_refs.jsonl", {"query_id": qid, "answer": "Huế"})
+    write_json(evaluator / "scope.json", {
+        "source_revision": "synthetic-fixture",
+        "queries_sha256": sha256(inference / "queries.jsonl"),
+        "splits_sha256": sha256(inference / "splits.json"),
+    })
+    write_json(evaluator / "FILES.json", {"files": [
+        {"file": name, "sha256": sha256(evaluator / name)} for name in ("answer_refs.jsonl", "scope.json")
+    ]})
+    predictions = root / "predictions.jsonl"
+    write_json(predictions, {"query_id": qid, "prediction": "Huế.", "abstained": False})
+    score_cli = ["scripts/score_vqa.py", "--inference", str(inference), "--evaluator", str(evaluator),
+                 "--split", "validation"]
+    scores = root / "scores"
+    run_cli([*score_cli, "--run", f"fixture={predictions}", "--out", str(scores)], trace)
+    metrics = json.loads((scores / "summary.json").read_bytes())["runs"]["fixture"]
+    require(metrics["em"] == metrics["token_f1"] == metrics["n"] == 1, "FIXTURE_SCORE_DRIFT")
+    duplicate = root / "duplicate.jsonl"
+    duplicate.write_bytes(predictions.read_bytes() * 2)
+    bad_scores = root / "bad-scores"
+    run_cli([*score_cli, "--run", f"fixture={duplicate}", "--out", str(bad_scores)], trace,
+            reject="invalid or duplicate query_id")
+    require(not bad_scores.exists() and require_canonical_input(bundle, sha256(canonical)) == manifest_hash,
+            "NEGATIVE_CONTROL_CHANGED_POSITIVE_STATE")
+    return metrics
+
+def _verify_ingest_contract(root, trace):
+    """Thử bản đủ byte, bản metadata và lỗi đầu vào."""
     source = _make_mpo_bytes(64, 48, orientation=6)
     rgb = _make_jpeg_bytes(24, 32)
     asset_root = root / "assets"
@@ -79,38 +112,15 @@ def verify(root: Path) -> None:
     require(not (wrong_out / "READY").exists(), "INVALID_INPUT_PUBLISHED")
     run_cli([*loader, "--bundle", str(bundle), "--manifest-sha256", "0" * 64], trace,
             reject="MANIFEST_HASH_MISMATCH")
+    return canonical, bundle, manifest_hash, manifest
 
-    inference = root / "inference"
-    evaluator = root / "evaluator"
-    inference.mkdir()
-    evaluator.mkdir()
-    qid = "fixture-1"
-    write_json(inference / "queries.jsonl", {"query_id": qid, "question": "Địa danh mẫu là gì?"})
-    write_json(inference / "splits.json", {"query_ids": {"validation": [qid]}})
-    write_json(evaluator / "answer_refs.jsonl", {"query_id": qid, "answer": "Huế"})
-    write_json(evaluator / "scope.json", {
-        "source_revision": "synthetic-fixture",
-        "queries_sha256": sha256(inference / "queries.jsonl"),
-        "splits_sha256": sha256(inference / "splits.json"),
-    })
-    write_json(evaluator / "FILES.json", {"files": [
-        {"file": name, "sha256": sha256(evaluator / name)} for name in ("answer_refs.jsonl", "scope.json")
-    ]})
-    predictions = root / "predictions.jsonl"
-    write_json(predictions, {"query_id": qid, "prediction": "Huế.", "abstained": False})
-    score_cli = ["scripts/score_vqa.py", "--inference", str(inference), "--evaluator", str(evaluator),
-                 "--split", "validation"]
-    scores = root / "scores"
-    run_cli([*score_cli, "--run", f"fixture={predictions}", "--out", str(scores)], trace)
-    metrics = json.loads((scores / "summary.json").read_bytes())["runs"]["fixture"]
-    require(metrics["em"] == metrics["token_f1"] == metrics["n"] == 1, "FIXTURE_SCORE_DRIFT")
-    duplicate = root / "duplicate.jsonl"
-    duplicate.write_bytes(predictions.read_bytes() * 2)
-    bad_scores = root / "bad-scores"
-    run_cli([*score_cli, "--run", f"fixture={duplicate}", "--out", str(bad_scores)], trace,
-            reject="invalid or duplicate query_id")
-    require(not bad_scores.exists() and require_canonical_input(bundle, sha256(canonical)) == manifest_hash,
-            "NEGATIVE_CONTROL_CHANGED_POSITIVE_STATE")
+def verify(root: Path) -> None:
+    root = root.resolve()
+    root.mkdir(parents=True)
+    trace: list[dict] = []
+    canonical, bundle, manifest_hash, manifest = _verify_ingest_contract(root, trace)
+
+    metrics = _verify_scoring_contract(root, trace, bundle, canonical, manifest_hash)
 
     sources = (
         "scripts/verify_contract_sample.py", "scripts/verify_system_paths_integrity.py",

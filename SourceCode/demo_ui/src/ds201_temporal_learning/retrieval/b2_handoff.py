@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from hashlib import file_digest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TypedDict
+from typing import Any, TypedDict
 from zipfile import ZipFile
 
 import numpy as np
@@ -362,6 +362,29 @@ def load_wiki40_handoff(corpus_zip: Path, index_dir: Path) -> B2Index:
     )
 
 
+def _append_section_units(
+    catalog: Catalog, hit: Mapping[str, Any], units: list[TextUnitHit], seen_cids: set[str]
+) -> None:
+    """Lấy tối đa hai đoạn mỗi mục khi ảnh chưa trỏ trực tiếp đến đoạn."""
+    doc_id, revision = hit["doc_id"], hit["source_revision"]
+    for sec_scope, chunk_ids in catalog.by_section.items():
+        if sec_scope[:2] != (doc_id, revision):
+            continue
+        for cid in chunk_ids[:2]:
+            if cid not in seen_cids and cid in catalog.chunks:
+                seen_cids.add(cid)
+                units.append(
+                    TextUnitHit(
+                        unit_id=cid,
+                        doc_id=doc_id,
+                        text=catalog.chunks[cid]["text"],
+                        score=float(hit["score_image"]),
+                        dense_score=float(hit["score_image"]),
+                        rank=len(units) + 1,
+                    )
+                )
+
+
 def b2_result_to_document_candidates(
     result: B2Result,
     catalog: Catalog | None = None,
@@ -397,22 +420,7 @@ def b2_result_to_document_candidates(
                     )
                 )
         if catalog is not None and not units:
-            for sec_scope, chunk_ids in catalog.by_section.items():
-                if sec_scope[:2] != (doc_id, revision):
-                    continue
-                for cid in chunk_ids[:2]:
-                    if cid not in seen_cids and cid in catalog.chunks:
-                        seen_cids.add(cid)
-                        units.append(
-                            TextUnitHit(
-                                unit_id=cid,
-                                doc_id=doc_id,
-                                text=catalog.chunks[cid]["text"],
-                                score=float(hit["score_image"]),
-                                dense_score=float(hit["score_image"]),
-                                rank=len(units) + 1,
-                            )
-                        )
+            _append_section_units(catalog, hit, units, seen_cids)
         candidates.append(
             DocumentCandidate(
                 doc_id=doc_id,

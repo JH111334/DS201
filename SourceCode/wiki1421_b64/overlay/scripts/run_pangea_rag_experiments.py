@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any
+from typing import Any, NamedTuple
 
 from ds201_temporal_learning.ServiceAdapters.wiki1421_device import is_rtx_pro_6000
 from ds201_temporal_learning.vqa.a2_experiment_scores import (
@@ -285,8 +285,8 @@ def training_receipts(
     return hashes
 
 
-def make_plan(args: argparse.Namespace) -> None:
-    """Phát hành packet cho từng K và plan Dev bất biến."""
+def _runtime_plan(args: argparse.Namespace) -> tuple[Any, Any, Any, dict[str, str]]:
+    """Xác nhận phiên bản bộ sinh và hai prompt trước khi ghép dữ liệu."""
     config, runtime = load_json(args.protocol), load_json(args.runtime)
     pins = baseline_pins(config)
     require(
@@ -311,6 +311,13 @@ def make_plan(args: argparse.Namespace) -> None:
         "P1": prompt_config.get("p1", prompt_config.get("p1_proposed")),
     }
     require(all(isinstance(text, str) and text.strip() for text in prompts.values()), "Thiếu P0/P1")
+    return config, runtime, pins, prompts
+
+
+def _cohort_inputs(
+    args: argparse.Namespace, config: Any, pins: Any,
+) -> tuple[str, Any, list[str], str, Any, Any, Any]:
+    """Đối chiếu danh sách truy vấn với thứ tự packet và xếp hạng H1."""
     role = ROLES[args.phase]
     roles = load_dev_roles(args.cohorts)
     rows = roles[role]
@@ -336,6 +343,13 @@ def make_plan(args: argparse.Namespace) -> None:
         list(packets) == source_ids and ranking_ids == source_ids,
         "H1 rankings/evidence khác tập hoặc thứ tự cohort",
     )
+    return role, rows, ids, role_sha, source_ids, index_identity, packets
+
+
+def _phase_inputs(
+    *, args: argparse.Namespace, packets: Any, role: str, role_sha: str, source_ids: Any,
+) -> tuple[Any, Any, str | None, Any, str | None]:
+    """Kiểm tra policy và các nguồn bằng chứng riêng của từng pha."""
     policy = load_json(args.policy) if args.policy else None
     direct_comparison = args.phase in ("A", *STAGE2_PHASES)
     if not direct_comparison:
@@ -360,6 +374,19 @@ def make_plan(args: argparse.Namespace) -> None:
             packets,
             stage2_packets,
         )
+    return policy, stage2, stage2_sha, stage2_packets, stage2_guard_sha
+
+
+class _ArmAdapters(NamedTuple):
+    """Ghép từng nhánh với hai mã băm của trọng số và cấu hình."""
+
+    specs: list[Any]
+    weights: dict[str, str | None]
+    configs: dict[str, str | None]
+
+
+def _arm_adapters(args: argparse.Namespace, pins: dict[str, str]) -> _ArmAdapters:
+    """Kiểm tra tính đầy đủ và độc lập của các adapter."""
     arm_specs = arms_for(args.phase, args.k, args.prompt, args.control)
     adapter_pins = {
         "A": pins["adapter_model_sha256"],
@@ -386,6 +413,87 @@ def make_plan(args: argparse.Namespace) -> None:
             if any(arm.adapter == key for arm in arm_specs)
         ]
         require(len(set(selected)) == len(selected), "Các adapter confirmation phải riêng biệt")
+    return _ArmAdapters(arm_specs, adapter_pins, adapter_config_pins)
+
+
+def _selected_prompt(args: argparse.Namespace, common: dict[str, str], prompts: dict[str, str]) -> Any:
+    """Đối chiếu prompt đã chọn với kế hoạch xác nhận."""
+    selection_sha = None
+    if args.phase == "CONFIRM":
+        require(args.prompt_selection is not None, "CONFIRM cần kết quả khóa prompt từ EXP-P")
+        selection = load_json(args.prompt_selection)
+        require(
+            selection.get("status") == "PROMPT_FROZEN"
+            and selection.get("k_star") == args.k
+            and selection.get("selected_prompt") == args.prompt
+            and selection.get("prompt_sha256") == text_sha256(prompts[args.prompt])
+            and selection.get("policy_sha256") == file_sha256(args.policy)
+            and all(
+                selection["source"][key] == value
+                for key, value in common.items()
+                if key != "queries_sha256"
+            ),
+            "Prompt freeze không khớp plan CONFIRM",
+        )
+        selection_sha = file_sha256(args.prompt_selection)
+    return selection_sha
+
+
+def _publish_plan(
+    *, adapters: _ArmAdapters, args: argparse.Namespace, ids: list[str], packets: Any,
+    plan: Any, stage2: Any, stage2_packets: Any,
+) -> None:
+    """Ghi packet và kế hoạch vào cùng thư mục tạm trước khi công bố."""
+    arm_specs, adapter_pins, adapter_config_pins = adapters
+    require(not args.out.exists(), "Cần thư mục plan mới")
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=args.out.parent) as directory:
+        temp = Path(directory) / "plan"
+        temp.mkdir()
+        packet_hashes = {}
+        for depth in sorted({arm.k for arm in arm_specs}) if not stage2 else ():
+            target = temp / f"packets-K{depth}.jsonl"
+            target.write_bytes(
+                b"".join(json_bytes(limit_packet(packets[qid], depth)) for qid in ids)
+            )
+            packet_hashes[depth] = file_sha256(target)
+        arms = []
+        for arm in arm_specs:
+            row = {
+                "name": arm.name,
+                "adapter": arm.adapter,
+                "k": arm.k,
+                "prompt": arm.prompt,
+                "adapter_sha256": adapter_pins[arm.adapter],
+                "adapter_config_sha256": adapter_config_pins[arm.adapter],
+                "prompt_sha256": text_sha256(plan["prompts"][arm.prompt]),
+            }
+            if stage2:
+                row["packet_file"] = f"{arm.name}.jsonl"
+                target = temp / row["packet_file"]
+                target.write_bytes(
+                    b"".join(json_bytes(stage2_packets[arm.name][qid]) for qid in ids)
+                )
+                row["packets_sha256"] = file_sha256(target)
+            else:
+                row["packets_sha256"] = packet_hashes[arm.k]
+            row["cache_key"] = arm_cache_key(plan["identity"], row)
+            arms.append(row)
+        plan["arms"] = arms
+        validate_plan(plan)
+        write_new_json(temp / "plan.json", plan)
+        require(not args.out.exists(), "Thư mục plan đã xuất hiện")
+        temp.rename(args.out)
+
+
+def make_plan(args: argparse.Namespace) -> None:
+    """Phát hành packet cho từng K và plan Dev bất biến."""
+    config, runtime, pins, prompts = _runtime_plan(args)
+    role, rows, ids, role_sha, source_ids, index_identity, packets = _cohort_inputs(args, config, pins)
+    policy, stage2, stage2_sha, stage2_packets, stage2_guard_sha = _phase_inputs(
+        args=args, packets=packets, role=role, role_sha=role_sha, source_ids=source_ids,
+    )
+    adapters = _arm_adapters(args, pins)
     common = {
         "baseline_pins_sha256": fingerprint(pins),
         "protocol_sha256": file_sha256(args.protocol),
@@ -411,24 +519,7 @@ def make_plan(args: argparse.Namespace) -> None:
             ),
             "Policy dùng protocol/runtime/H1 khác",
         )
-    selection_sha = None
-    if args.phase == "CONFIRM":
-        require(args.prompt_selection is not None, "CONFIRM cần kết quả khóa prompt từ EXP-P")
-        selection = load_json(args.prompt_selection)
-        require(
-            selection.get("status") == "PROMPT_FROZEN"
-            and selection.get("k_star") == args.k
-            and selection.get("selected_prompt") == args.prompt
-            and selection.get("prompt_sha256") == text_sha256(prompts[args.prompt])
-            and selection.get("policy_sha256") == file_sha256(args.policy)
-            and all(
-                selection["source"][key] == value
-                for key, value in common.items()
-                if key != "queries_sha256"
-            ),
-            "Prompt freeze không khớp plan CONFIRM",
-        )
-        selection_sha = file_sha256(args.prompt_selection)
+    selection_sha = _selected_prompt(args, common, prompts)
     receipts = training_receipts(args, pins, prompts[args.prompt])
     plan = {
         "schema_version": PLAN_SCHEMA,
@@ -450,52 +541,17 @@ def make_plan(args: argparse.Namespace) -> None:
         "policy_sha256": file_sha256(args.policy) if args.policy else None,
         "prompt_selection_sha256": selection_sha,
         "training_receipts_sha256": receipts,
-        "generation_calls_max": len(ids) * len(arm_specs),
+        "generation_calls_max": len(ids) * len(adapters.specs),
         "new_p1_calls_max": len(ids) * 2 if args.phase == "P" else 0,
     }
     if stage2_sha:
         plan["stage2_receipt_sha256"] = stage2_sha
     if stage2_guard_sha:
         plan["stage2_guard_receipt_sha256"] = stage2_guard_sha
-    require(not args.out.exists(), "Cần thư mục plan mới")
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=args.out.parent) as directory:
-        temp = Path(directory) / "plan"
-        temp.mkdir()
-        packet_hashes = {}
-        for depth in sorted({arm.k for arm in arm_specs}) if not stage2 else ():
-            target = temp / f"packets-K{depth}.jsonl"
-            target.write_bytes(
-                b"".join(json_bytes(limit_packet(packets[qid], depth)) for qid in ids)
-            )
-            packet_hashes[depth] = file_sha256(target)
-        arms = []
-        for arm in arm_specs:
-            row = {
-                "name": arm.name,
-                "adapter": arm.adapter,
-                "k": arm.k,
-                "prompt": arm.prompt,
-                "adapter_sha256": adapter_pins[arm.adapter],
-                "adapter_config_sha256": adapter_config_pins[arm.adapter],
-                "prompt_sha256": text_sha256(prompts[arm.prompt]),
-            }
-            if stage2:
-                row["packet_file"] = f"{arm.name}.jsonl"
-                target = temp / row["packet_file"]
-                target.write_bytes(
-                    b"".join(json_bytes(stage2_packets[arm.name][qid]) for qid in ids)
-                )
-                row["packets_sha256"] = file_sha256(target)
-            else:
-                row["packets_sha256"] = packet_hashes[arm.k]
-            row["cache_key"] = arm_cache_key(common, row)
-            arms.append(row)
-        plan["arms"] = arms
-        validate_plan(plan)
-        write_new_json(temp / "plan.json", plan)
-        require(not args.out.exists(), "Thư mục plan đã xuất hiện")
-        temp.rename(args.out)
+    _publish_plan(
+        adapters=adapters, args=args, ids=ids, packets=packets, plan=plan, stage2=stage2,
+        stage2_packets=stage2_packets,
+    )
     print(args.out / "plan.json")
 
 
@@ -512,14 +568,11 @@ def read_scores(path: Path, plan_path: Path, plan: dict[str, Any]) -> dict[str, 
     return value["scores"]
 
 
-def evaluate(args: argparse.Namespace) -> None:
-    """Gọi scorer A2 gốc, tính paired bootstrap và xuất kết quả Dev."""
-    plan, ids = read_plan(args.plan)
-    scorer, refs = open_a2_scorer(
-        args.scorer, plan["baseline_pins"], args.inference, args.evaluator, ids
-    )
-    all_scores, summaries = {}, {}
-    oracle_complete = []
+def _score_arms(
+    *, all_scores: Any, args: argparse.Namespace, ids: list[str], oracle_complete: Any,
+    plan: Any, refs: Any, scorer: Any, summaries: Any,
+) -> None:
+    """Kiểm tra nguồn bằng chứng đã hiển thị trước khi chấm từng nhánh."""
     for arm in plan["arms"]:
         name = arm["name"]
         folder = args.runs / name
@@ -561,6 +614,20 @@ def evaluate(args: argparse.Namespace) -> None:
             ):
                 oracle_complete.append(row["query_id"])
         all_scores[name], summaries[name] = score_run(scorer, path, raw, ids, refs)
+
+
+def evaluate(args: argparse.Namespace) -> None:
+    """Gọi scorer A2 gốc, tính paired bootstrap và xuất kết quả Dev."""
+    plan, ids = read_plan(args.plan)
+    scorer, refs = open_a2_scorer(
+        args.scorer, plan["baseline_pins"], args.inference, args.evaluator, ids
+    )
+    all_scores, summaries = {}, {}
+    oracle_complete = []
+    _score_arms(
+        all_scores=all_scores, args=args, ids=ids, oracle_complete=oracle_complete, plan=plan,
+        refs=refs, scorer=scorer, summaries=summaries,
+    )
     groups = {row["query_id"]: row["image_group_id"] for row in plan["queries"]}
     original_queries = indexed(read_jsonl(args.inference / "queries.jsonl"))
     strata = {qid: question_stratum(original_queries[qid]) for qid in ids}
@@ -771,6 +838,66 @@ def freeze_prompt(args: argparse.Namespace) -> None:
     print(args.out)
 
 
+def _oracle_arms(
+    *, all_closed_packets: Any, closed_arm: Any, common: dict[str, str], ids: list[str],
+    packets: Any, root: Path,
+) -> Any:
+    """Dùng lại cache đóng và tạo packet Oracle cho cùng tập truy vấn."""
+    packet_sets = {0: [all_closed_packets[qid] for qid in ids], 4: packets}
+    arms = []
+    for item in arms_for("ORACLE", None, "P0", False):
+        path = root / f"packets-K{item.k}.jsonl"
+        path.write_bytes(b"".join(json_bytes(row) for row in packet_sets[item.k]))
+        arm = dict(closed_arm, name=item.name, k=item.k, packets_sha256=file_sha256(path))
+        arm["cache_key"] = arm_cache_key(common, arm)
+        arms.append(arm)
+    return arms
+
+
+def _closed_receipt(arms: Any, cached: Any, provenance: Any) -> None:
+    """Lưu nguồn cache K0 và xác nhận không phát sinh lượt sinh mới."""
+    write_new_json(
+        cached / "receipt.json",
+        dict(
+            schema_version=RUN_SCHEMA,
+            cache_key=arms[0]["cache_key"],
+            generation_calls=0,
+            predictions_sha256=provenance["closed_subset_predictions_sha256"],
+            reused_receipt_sha256=provenance["closed_receipt_sha256"],
+            reused_predictions_sha256=provenance["closed_source_predictions_sha256"],
+        ),
+    )
+
+
+class _ClosedCache(NamedTuple):
+    """Các tệp K0 đã được đối chiếu với toàn bộ truy vấn gốc."""
+
+    arm: dict[str, Any]
+    packets: dict[str, dict[str, Any]]
+    predictions: dict[str, dict[str, Any]]
+    receipt_path: Path
+    predictions_path: Path
+
+
+def _closed_inputs(
+    args: argparse.Namespace, source: dict[str, Any], source_ids: list[str], ids: list[str]
+) -> _ClosedCache:
+    """Xác minh cache K0 và packet gốc trước khi chọn tập con."""
+    closed_arm = indexed(source["arms"], "name")["K0"]
+    all_closed_packets = indexed(load_arm_packets(args.source_plan.parent, closed_arm, source_ids))
+    closed_predictions = args.closed_run / "predictions.jsonl"
+    closed_receipt = args.closed_run / "receipt.json"
+    closed = indexed(read_run(closed_predictions, closed_receipt, closed_arm, source_ids))
+    for qid in ids:
+        require(
+            closed[qid].get("input_unit_ids") == []
+            and closed[qid].get("candidate_doc_ids")
+            == all_closed_packets[qid]["candidate_doc_ids"],
+            "Cache Closed có evidence hoặc candidate khác gốc",
+        )
+    return _ClosedCache(closed_arm, all_closed_packets, closed, closed_receipt, closed_predictions)
+
+
 def make_oracle_plan(args: argparse.Namespace) -> None:
     """Tạo một arm chẩn đoán từ span đã duyệt và cache Closed của EXP-A."""
     source, source_ids = read_plan(args.source_plan)
@@ -790,18 +917,7 @@ def make_oracle_plan(args: argparse.Namespace) -> None:
     ids = list(cases)
     packets = oracle_packets(cases, read_jsonl(args.corpus))
     queries = [row for row in source["queries"] if row["query_id"] in cases]
-    closed_arm = indexed(source["arms"], "name")["K0"]
-    all_closed_packets = indexed(load_arm_packets(args.source_plan.parent, closed_arm, source_ids))
-    closed_predictions = args.closed_run / "predictions.jsonl"
-    closed_receipt = args.closed_run / "receipt.json"
-    closed = indexed(read_run(closed_predictions, closed_receipt, closed_arm, source_ids))
-    for qid in ids:
-        require(
-            closed[qid].get("input_unit_ids") == []
-            and closed[qid].get("candidate_doc_ids")
-            == all_closed_packets[qid]["candidate_doc_ids"],
-            "Cache Closed có evidence hoặc candidate khác gốc",
-        )
+    cache = _closed_inputs(args, source, source_ids, ids)
     require(not args.out.exists(), "Cần thư mục Oracle plan mới")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=args.out.parent) as directory:
@@ -809,7 +925,7 @@ def make_oracle_plan(args: argparse.Namespace) -> None:
         cached = root / "runs" / "K0"
         cached.mkdir(parents=True)
         closed_subset = cached / "predictions.jsonl"
-        closed_subset.write_bytes(b"".join(json_bytes(closed[qid]) for qid in ids))
+        closed_subset.write_bytes(b"".join(json_bytes(cache.predictions[qid]) for qid in ids))
         review_sha = file_sha256(args.review)
         provenance = {
             "status": "OWNER_REVIEWED",
@@ -819,8 +935,8 @@ def make_oracle_plan(args: argparse.Namespace) -> None:
             "review_protocol_sha256": review["review_protocol_sha256"],
             "corpus_sha256": corpus_sha,
             "source_plan_sha256": source_sha,
-            "closed_receipt_sha256": file_sha256(closed_receipt),
-            "closed_source_predictions_sha256": file_sha256(closed_predictions),
+            "closed_receipt_sha256": file_sha256(cache.receipt_path),
+            "closed_source_predictions_sha256": file_sha256(cache.predictions_path),
             "closed_subset_predictions_sha256": file_sha256(closed_subset),
         }
         common = dict(
@@ -828,14 +944,10 @@ def make_oracle_plan(args: argparse.Namespace) -> None:
             queries_sha256=fingerprint(queries),
             oracle_provenance_sha256=fingerprint(provenance),
         )
-        packet_sets = {0: [all_closed_packets[qid] for qid in ids], 4: packets}
-        arms = []
-        for item in arms_for("ORACLE", None, "P0", False):
-            path = root / f"packets-K{item.k}.jsonl"
-            path.write_bytes(b"".join(json_bytes(row) for row in packet_sets[item.k]))
-            arm = dict(closed_arm, name=item.name, k=item.k, packets_sha256=file_sha256(path))
-            arm["cache_key"] = arm_cache_key(common, arm)
-            arms.append(arm)
+        arms = _oracle_arms(
+            all_closed_packets=cache.packets, closed_arm=cache.arm, common=common,
+            ids=ids, packets=packets, root=root,
+        )
         plan = dict(
             source,
             phase="ORACLE",
@@ -847,17 +959,7 @@ def make_oracle_plan(args: argparse.Namespace) -> None:
             oracle_provenance=provenance,
         )
         validate_plan(plan)
-        write_new_json(
-            cached / "receipt.json",
-            dict(
-                schema_version=RUN_SCHEMA,
-                cache_key=arms[0]["cache_key"],
-                generation_calls=0,
-                predictions_sha256=provenance["closed_subset_predictions_sha256"],
-                reused_receipt_sha256=provenance["closed_receipt_sha256"],
-                reused_predictions_sha256=provenance["closed_source_predictions_sha256"],
-            ),
-        )
+        _closed_receipt(arms, cached, provenance)
         write_new_json(root / "plan.json", plan)
         require(not args.out.exists(), "Thư mục Oracle plan đã xuất hiện")
         root.rename(args.out)

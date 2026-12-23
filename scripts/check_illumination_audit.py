@@ -116,24 +116,8 @@ def _make_synthetic_single_doc(
     return out_jsonl
 
 
-def _verify_byte_bundle_integrity(
-    bundle_dir: Path,
-    manifest_out: dict[str, object],
-    doc_images_out: list[dict[str, object]],
-    assets_out: list[dict[str, object]],
-    total_documents: int,
-) -> dict[str, bool]:
-    docs_out = _read_jsonl(bundle_dir / "documents.jsonl")
-    sections_out = _read_jsonl(bundle_dir / "document_sections.jsonl")
-    blocks_out = _read_jsonl(bundle_dir / "document_blocks.jsonl")
-
-    strict_gate_passed = verify_bundle(bundle_dir, require_byte_verified=True) == manifest_out["counts"]
-
-    valid_sections = {(s["doc_id"], s["section_key"]) for s in sections_out}
-    blocks_by_key = {(b["doc_id"], b["block_id"]): b for b in blocks_out}
-    assets_by_id = {a["asset_id"]: a for a in assets_out}
-    valid_doc_ids = {d["doc_id"] for d in docs_out}
-
+def _verify_foreign_keys(doc_images_out, valid_doc_ids, valid_sections, assets_by_id, blocks_by_key):
+    """Đối chiếu mã tài liệu, mục và khối ảnh."""
     fk_exact = True
     for occ in doc_images_out:
         did = occ["doc_id"]
@@ -147,18 +131,10 @@ def _verify_byte_bundle_integrity(
         if blk is None or blk["block_type"] != "image" or blk["section_key"] != sec_key:
             fk_exact = False
             break
+    return fk_exact
 
-    blob_bytes_match = True
-    for a in assets_out:
-        blob_rel = str(a["blob_uri"])
-        blob_path = (bundle_dir / blob_rel).resolve()
-        if not blob_path.is_relative_to(bundle_dir.resolve()) or not blob_path.is_file():
-            blob_bytes_match = False
-            break
-        if hashlib.sha256(blob_path.read_bytes()).hexdigest() != a["sha256"]:
-            blob_bytes_match = False
-            break
-
+def _check_media_summary(doc_images_out, assets_by_id, manifest_out, assets_out, docs_out, total_documents):
+    """Đếm lại các biến đổi ảnh từ từng lần xuất hiện."""
     source_vs_derived_ok = True
     deriv_occ = 0
     deriv_assets: set[str] = set()
@@ -202,6 +178,53 @@ def _verify_byte_bundle_integrity(
     )
     if len(docs_out) == 40 and total_documents >= 40:
         recomputed_ok = recomputed_ok and len(mpo_assets) > 0 and len(exif_assets) > 0 and len(deriv_assets) > 0
+    return source_vs_derived_ok, recomputed_ok
+
+def _verify_byte_bundle_integrity(
+    bundle_dir: Path,
+    manifest_out: dict[str, object],
+    doc_images_out: list[dict[str, object]],
+    assets_out: list[dict[str, object]],
+    total_documents: int,
+) -> dict[str, bool]:
+    docs_out = _read_jsonl(bundle_dir / "documents.jsonl")
+    sections_out = _read_jsonl(bundle_dir / "document_sections.jsonl")
+    blocks_out = _read_jsonl(bundle_dir / "document_blocks.jsonl")
+
+    strict_gate_passed = verify_bundle(bundle_dir, require_byte_verified=True) == manifest_out["counts"]
+
+    valid_sections = {(s["doc_id"], s["section_key"]) for s in sections_out}
+    blocks_by_key = {(b["doc_id"], b["block_id"]): b for b in blocks_out}
+    assets_by_id = {a["asset_id"]: a for a in assets_out}
+    valid_doc_ids = {d["doc_id"] for d in docs_out}
+
+    fk_exact = _verify_foreign_keys(
+        doc_images_out,
+        valid_doc_ids,
+        valid_sections,
+        assets_by_id,
+        blocks_by_key,
+    )
+
+    blob_bytes_match = True
+    for a in assets_out:
+        blob_rel = str(a["blob_uri"])
+        blob_path = (bundle_dir / blob_rel).resolve()
+        if not blob_path.is_relative_to(bundle_dir.resolve()) or not blob_path.is_file():
+            blob_bytes_match = False
+            break
+        if hashlib.sha256(blob_path.read_bytes()).hexdigest() != a["sha256"]:
+            blob_bytes_match = False
+            break
+
+    source_vs_derived_ok, recomputed_ok = _check_media_summary(
+        doc_images_out,
+        assets_by_id,
+        manifest_out,
+        assets_out,
+        docs_out,
+        total_documents,
+    )
 
     return {
         "byte_verified_bundle_passes_strict_gate": strict_gate_passed,
@@ -234,155 +257,67 @@ def _build_audit_coverage_matrix(checks, asset_root):
     return audit_coverage_matrix
 
 
-def run_illumination_audit(
-    package_dir: Path,
-    out_artifact: Path,
+def _write_audit_report(
     *,
-    asset_root: Path | None = None,
-) -> dict[str, object]:
-    """Execute continuous end-to-end consumer canary and evaluate G0-G4 gates."""
-    processor = DataProcessor()
-
-    source_files = [
-        Path(__file__).resolve(),
-        ROOT_DIR / "SourceCode" / "preprocessing" / "data_processor.py",
-        ROOT_DIR / "SourceCode" / "preprocessing" / "wiki_ingest_contracts.py",
-        ROOT_DIR / "SourceCode" / "preprocessing" / "section_ingest" / "_crawler_schema.py",
-        ROOT_DIR / "SourceCode" / "preprocessing" / "section_ingest" / "mapping.py",
-        ROOT_DIR / "SourceCode" / "preprocessing" / "section_ingest" / "assets.py",
-        ROOT_DIR / "SourceCode" / "preprocessing" / "section_ingest" / "__main__.py",
-        ROOT_DIR / "SourceCode" / "preprocessing" / "section_ingest" / "load.py",
-    ]
-    source_hashes = {str(p.relative_to(ROOT_DIR).as_posix()): _file_sha256(p) for p in source_files}
-
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp_root = Path(tmp)
-        bundle_dir = tmp_root / "canonical_bundle"
-        report = processor.audit_and_ingest_metadata_package(
-            package_dir,
-            bundle_out_dir=bundle_dir,
-            asset_root=asset_root,
-            verify_sha256sums=True,
-        )
-
-        docs_out = _read_jsonl(bundle_dir / "documents.jsonl")
-        assets_out = _read_jsonl(bundle_dir / "image_assets.jsonl")
-        doc_images_out = _read_jsonl(bundle_dir / "document_images.jsonl")
-        holds_out = _read_jsonl(bundle_dir / "holds.jsonl")
-        manifest_out = json.loads((bundle_dir / "MANIFEST.json").read_text(encoding="utf-8"))
-
-        doc_id_preserves_source = all(
-            d["doc_id"] == d["metadata"]["source_doc_id"] and d["doc_id"].startswith("doc:")
-            for d in docs_out
-        )
-        asset_id_canonical_prefix = all(a["asset_id"] == f"sha256:{a['sha256']}" for a in assets_out)
-        untyped_captured = any(h["reason"] == "UNTYPED_IMAGE_MISSING_SCHEMA_FIELDS" for h in holds_out)
-
-        # Negative gate check: metadata_only bundle MUST fail when require_byte_verified=True
-        first_doc = json.loads((package_dir / "03_normalized" / "canonical_docs.jsonl").read_text(encoding="utf-8").splitlines()[0])
-        meta_probe_in = tmp_root / "meta_probe.jsonl"
-        meta_probe_in.write_text(json.dumps(first_doc) + "\n", encoding="utf-8")
-        meta_probe_out = tmp_root / "meta_probe_bundle"
-        export_bundle(meta_probe_in, None, meta_probe_out, ingest_mode="metadata_only")
-        byte_gate_enforced = False
-        try:
-            verify_bundle(meta_probe_out, require_byte_verified=True)
-        except ValueError as exc:
-            byte_gate_enforced = "METADATA_ONLY_BUNDLE_REQUIRES_REMOTE_BYTES" in str(exc)
-
-        # Check mKG v6 reader compatibility on real vicultural_kb_wiki_all.jsonl
-        canon_corpus_dir = tmp_root / "mkg_probe"
-        canon_corpus_dir.mkdir(parents=True)
-        (canon_corpus_dir / "documents.jsonl").write_bytes((bundle_dir / "documents.jsonl").read_bytes())
-        (canon_corpus_dir / "text_units.jsonl").write_bytes((bundle_dir / "text_units.jsonl").read_bytes())
-        (canon_corpus_dir / "image_assets.jsonl").write_bytes((bundle_dir / "image_assets.jsonl").read_bytes())
-        mkg_dir = canon_corpus_dir / "mkg"
-        mkg_dir.mkdir()
-        src_mkg = package_dir / "04_mkg_export" / "vicultural_kb_wiki_all.jsonl"
-        (mkg_dir / "vicultural_kb_wiki_all.jsonl").write_bytes(src_mkg.read_bytes())
-        pipeline = processor.load_ds201_full_corpus(canon_corpus_dir)
-        mkg_units_loaded = any(u.unit_id.startswith("mkg_") for u in pipeline.text_units)
-
-        # Negative control 1: conflicting revision under same doc_id must fail-closed
-        conflict_doc = json.loads(json.dumps(first_doc))
-        conflict_doc["revision_id"] = int(conflict_doc.get("revision_id") or 1) + 1
-        conflict_doc["title"] = conflict_doc["title"] + " [CONFLICT]"
-        conflict_in = tmp_root / "conflict_canon.jsonl"
-        conflict_in.write_text(json.dumps(first_doc) + "\n" + json.dumps(conflict_doc) + "\n", encoding="utf-8")
-        conflict_blocked = False
-        try:
-            export_bundle(conflict_in, None, tmp_root / "conflict_out", ingest_mode="metadata_only")
-        except ValueError as exc:
-            conflict_blocked = "CONFLICTING_DUPLICATE_ROW" in str(exc)
-
-        byte_checks: dict[str, bool] = {}
-        if asset_root is not None:
-            byte_checks = _verify_byte_bundle_integrity(
-                bundle_dir,
-                manifest_out,
-                doc_images_out,
-                assets_out,
-                report.total_documents,
-            )
-
-            # Negative control 2: unrotated orientation=1 JPEG with swapped dimensions must fail-closed
-            neg_asset_root = tmp_root / "neg_assets"
-            unrot_jpg = _build_jpeg_bytes(40, 20, orientation=1)
-            unrot_sha = hashlib.sha256(unrot_jpg).hexdigest()
-            neg_orient_in = _make_synthetic_single_doc(
-                first_doc,
-                doc_id="doc:neg_orient",
-                width=20,
-                height=40,
-                data=unrot_jpg,
-                local_rel_path=f"images/_assets/{unrot_sha}.jpg",
-                asset_root=neg_asset_root,
-            )
-            unrot_swap_blocked = False
-            try:
-                export_bundle(neg_orient_in, neg_asset_root, tmp_root / "neg_orient_out", ingest_mode="byte_verified")
-            except ValueError as exc:
-                unrot_swap_blocked = "ASSET_METADATA_MISMATCH" in str(exc)
-            byte_checks["negative_exif_swap_without_rotation_blocked"] = unrot_swap_blocked
-
-            # Negative control 3: tampered derived RGB file must raise DERIVED_ASSET_HASH_MISMATCH
-            orig_jpg = _build_jpeg_bytes(100, 50, orientation=1)
-            deriv_expected_sha = hashlib.sha256(_build_jpeg_bytes(50, 25)).hexdigest()
-            deriv_rel = f"images/_rgb/{deriv_expected_sha}.jpg"
-            (neg_asset_root / "images" / "_rgb").mkdir(parents=True, exist_ok=True)
-            (neg_asset_root / deriv_rel).write_bytes(_build_jpeg_bytes(48, 24))
-            neg_deriv_in = _make_synthetic_single_doc(
-                first_doc,
-                doc_id="doc:neg_deriv",
-                width=100,
-                height=50,
-                data=orig_jpg,
-                local_rel_path=f"images/_assets/{hashlib.sha256(orig_jpg).hexdigest()}.jpg",
-                asset_root=neg_asset_root,
-                derived_rel_path=deriv_rel,
-                derived_sha=deriv_expected_sha,
-            )
-            tampered_deriv_blocked = False
-            try:
-                export_bundle(neg_deriv_in, neg_asset_root, tmp_root / "neg_deriv_out", ingest_mode="byte_verified")
-            except ValueError as exc:
-                tampered_deriv_blocked = "DERIVED_ASSET_HASH_MISMATCH" in str(exc)
-            byte_checks["negative_tampered_derived_rgb_blocked"] = tampered_deriv_blocked
-
-    checks: dict[str, bool] = {
-        "doc_id_preserves_source_exact": doc_id_preserves_source,
-        "asset_id_canonical_sha256_prefix": asset_id_canonical_prefix,
-        "untyped_image_assets_routed_to_holds": untyped_captured,
-        "metadata_only_cannot_falsify_byte_verified": byte_gate_enforced,
-        "mkg_v6_section_texts_ingested": mkg_units_loaded,
-        "conflicting_revision_same_doc_id_blocked": conflict_blocked,
-        "sha256sums_zero_mismatch": (
-            len(report.sha256sums_mismatches) == 0 and len(report.asset_sha256sums_mismatches) == 0
-        ),
-        "zero_orphan_foreign_keys": len(report.orphan_fk_links) == 0,
+    report,
+    manifest_out,
+    holds_out,
+    checks,
+    gates,
+    audit_coverage_matrix,
+    source_hashes,
+    verdict,
+    out_artifact,
+):
+    """Ghi kết luận cùng phạm vi dữ liệu đã kiểm tra."""
+    audit_payload = {
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "package_release": report.source_release,
+        "evidence_tier": report.verification_tier,
+        "denominator": {
+            "total_documents": report.total_documents,
+            "distinct_doc_ids": report.distinct_doc_ids,
+            "unique_pages": report.unique_pages,
+            "valid_multi_revision_pages": list(report.valid_multi_revision_pages),
+            "image_manifest_rows": report.image_manifest_rows,
+            "unique_assets": report.unique_assets,
+            "document_image_links": report.document_image_links,
+            "shared_assets_count": report.shared_assets_count,
+            "asset_sha256sums_verified": report.asset_sha256sums_verified,
+            "canonical_bundle_counts": report.canonical_bundle_counts,
+            "bundle_ingest_mode": manifest_out.get("ingest_mode"),
+            "holds_total_in_bundle": len(holds_out),
+            "asset_verification_summary": manifest_out.get("asset_verification_summary", {}),
+        },
+        "checks": checks,
+        "gates": gates,
+        "audit_coverage_matrix": audit_coverage_matrix,
+        "source_sha256": source_hashes,
+        "verdict": verdict,
     }
-    checks.update(byte_checks)
 
+    out_artifact.parent.mkdir(parents=True, exist_ok=True)
+    out_artifact.write_text(json.dumps(audit_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return audit_payload
+
+def _read_audit_tables(bundle_dir):
+    """Đọc các bảng vừa xuất và đối chiếu định danh nguồn."""
+    docs_out = _read_jsonl(bundle_dir / "documents.jsonl")
+    assets_out = _read_jsonl(bundle_dir / "image_assets.jsonl")
+    doc_images_out = _read_jsonl(bundle_dir / "document_images.jsonl")
+    holds_out = _read_jsonl(bundle_dir / "holds.jsonl")
+    manifest_out = json.loads((bundle_dir / "MANIFEST.json").read_text(encoding="utf-8"))
+
+    doc_id_preserves_source = all(
+        d["doc_id"] == d["metadata"]["source_doc_id"] and d["doc_id"].startswith("doc:")
+        for d in docs_out
+    )
+    asset_id_canonical_prefix = all(a["asset_id"] == f"sha256:{a['sha256']}" for a in assets_out)
+    untyped_captured = any(h["reason"] == "UNTYPED_IMAGE_MISSING_SCHEMA_FIELDS" for h in holds_out)
+    return assets_out, doc_images_out, manifest_out, holds_out, doc_id_preserves_source, asset_id_canonical_prefix, untyped_captured
+
+def _audit_verdict(checks, report, asset_root, source_hashes):
+    """Tách kết luận kiểm tra metadata và kết luận theo byte."""
     all_checks_pass = all(checks.values()) and report.passed
     if asset_root is None:
         g2_gate = "HOLD_REMOTE_70GB_BYTES_METADATA_ONLY_VERIFIED"
@@ -415,36 +350,181 @@ def run_illumination_audit(
     }
 
     audit_coverage_matrix = _build_audit_coverage_matrix(checks, asset_root)
+    return verdict, gates, audit_coverage_matrix
 
-    audit_payload = {
-        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-        "package_release": report.source_release,
-        "evidence_tier": report.verification_tier,
-        "denominator": {
-            "total_documents": report.total_documents,
-            "distinct_doc_ids": report.distinct_doc_ids,
-            "unique_pages": report.unique_pages,
-            "valid_multi_revision_pages": list(report.valid_multi_revision_pages),
-            "image_manifest_rows": report.image_manifest_rows,
-            "unique_assets": report.unique_assets,
-            "document_image_links": report.document_image_links,
-            "shared_assets_count": report.shared_assets_count,
-            "asset_sha256sums_verified": report.asset_sha256sums_verified,
-            "canonical_bundle_counts": report.canonical_bundle_counts,
-            "bundle_ingest_mode": manifest_out.get("ingest_mode"),
-            "holds_total_in_bundle": len(holds_out),
-            "asset_verification_summary": manifest_out.get("asset_verification_summary", {}),
-        },
-        "checks": checks,
-        "gates": gates,
-        "audit_coverage_matrix": audit_coverage_matrix,
-        "source_sha256": source_hashes,
-        "verdict": verdict,
+def _probe_image_rejections(tmp_root, first_doc, byte_checks) -> None:
+    """Phát hiện hoán đổi kích thước và thay đổi ảnh dẫn xuất."""
+    # Negative control 2: unrotated orientation=1 JPEG with swapped dimensions must fail-closed
+    neg_asset_root = tmp_root / "neg_assets"
+    unrot_jpg = _build_jpeg_bytes(40, 20, orientation=1)
+    unrot_sha = hashlib.sha256(unrot_jpg).hexdigest()
+    neg_orient_in = _make_synthetic_single_doc(
+        first_doc,
+        doc_id="doc:neg_orient",
+        width=20,
+        height=40,
+        data=unrot_jpg,
+        local_rel_path=f"images/_assets/{unrot_sha}.jpg",
+        asset_root=neg_asset_root,
+    )
+    unrot_swap_blocked = False
+    try:
+        export_bundle(neg_orient_in, neg_asset_root, tmp_root / "neg_orient_out", ingest_mode="byte_verified")
+    except ValueError as exc:
+        unrot_swap_blocked = "ASSET_METADATA_MISMATCH" in str(exc)
+    byte_checks["negative_exif_swap_without_rotation_blocked"] = unrot_swap_blocked
+
+    # Negative control 3: tampered derived RGB file must raise DERIVED_ASSET_HASH_MISMATCH
+    orig_jpg = _build_jpeg_bytes(100, 50, orientation=1)
+    deriv_expected_sha = hashlib.sha256(_build_jpeg_bytes(50, 25)).hexdigest()
+    deriv_rel = f"images/_rgb/{deriv_expected_sha}.jpg"
+    (neg_asset_root / "images" / "_rgb").mkdir(parents=True, exist_ok=True)
+    (neg_asset_root / deriv_rel).write_bytes(_build_jpeg_bytes(48, 24))
+    neg_deriv_in = _make_synthetic_single_doc(
+        first_doc,
+        doc_id="doc:neg_deriv",
+        width=100,
+        height=50,
+        data=orig_jpg,
+        local_rel_path=f"images/_assets/{hashlib.sha256(orig_jpg).hexdigest()}.jpg",
+        asset_root=neg_asset_root,
+        derived_rel_path=deriv_rel,
+        derived_sha=deriv_expected_sha,
+    )
+    tampered_deriv_blocked = False
+    try:
+        export_bundle(neg_deriv_in, neg_asset_root, tmp_root / "neg_deriv_out", ingest_mode="byte_verified")
+    except ValueError as exc:
+        tampered_deriv_blocked = "DERIVED_ASSET_HASH_MISMATCH" in str(exc)
+    byte_checks["negative_tampered_derived_rgb_blocked"] = tampered_deriv_blocked
+
+def _probe_import_guards(package_dir, tmp_root, bundle_dir, processor):
+    """Kiểm tra từ chối gói thiếu byte và phát hiện trùng khóa."""
+    first_doc = json.loads((package_dir / "03_normalized" / "canonical_docs.jsonl").read_text(encoding="utf-8").splitlines()[0])
+    meta_probe_in = tmp_root / "meta_probe.jsonl"
+    meta_probe_in.write_text(json.dumps(first_doc) + "\n", encoding="utf-8")
+    meta_probe_out = tmp_root / "meta_probe_bundle"
+    export_bundle(meta_probe_in, None, meta_probe_out, ingest_mode="metadata_only")
+    byte_gate_enforced = False
+    try:
+        verify_bundle(meta_probe_out, require_byte_verified=True)
+    except ValueError as exc:
+        byte_gate_enforced = "METADATA_ONLY_BUNDLE_REQUIRES_REMOTE_BYTES" in str(exc)
+
+    # Check mKG v6 reader compatibility on real vicultural_kb_wiki_all.jsonl
+    canon_corpus_dir = tmp_root / "mkg_probe"
+    canon_corpus_dir.mkdir(parents=True)
+    (canon_corpus_dir / "documents.jsonl").write_bytes((bundle_dir / "documents.jsonl").read_bytes())
+    (canon_corpus_dir / "text_units.jsonl").write_bytes((bundle_dir / "text_units.jsonl").read_bytes())
+    (canon_corpus_dir / "image_assets.jsonl").write_bytes((bundle_dir / "image_assets.jsonl").read_bytes())
+    mkg_dir = canon_corpus_dir / "mkg"
+    mkg_dir.mkdir()
+    src_mkg = package_dir / "04_mkg_export" / "vicultural_kb_wiki_all.jsonl"
+    (mkg_dir / "vicultural_kb_wiki_all.jsonl").write_bytes(src_mkg.read_bytes())
+    pipeline = processor.load_ds201_full_corpus(canon_corpus_dir)
+    mkg_units_loaded = any(u.unit_id.startswith("mkg_") for u in pipeline.text_units)
+
+    # Negative control 1: conflicting revision under same doc_id must fail-closed
+    conflict_doc = json.loads(json.dumps(first_doc))
+    conflict_doc["revision_id"] = int(conflict_doc.get("revision_id") or 1) + 1
+    conflict_doc["title"] = conflict_doc["title"] + " [CONFLICT]"
+    conflict_in = tmp_root / "conflict_canon.jsonl"
+    conflict_in.write_text(json.dumps(first_doc) + "\n" + json.dumps(conflict_doc) + "\n", encoding="utf-8")
+    conflict_blocked = False
+    try:
+        export_bundle(conflict_in, None, tmp_root / "conflict_out", ingest_mode="metadata_only")
+    except ValueError as exc:
+        conflict_blocked = "CONFLICTING_DUPLICATE_ROW" in str(exc)
+    return first_doc, byte_gate_enforced, mkg_units_loaded, conflict_blocked
+
+def _audit_source_hashes():
+    """Định danh mã nguồn tham gia xuất và đọc dữ liệu."""
+    source_files = [
+        Path(__file__).resolve(),
+        ROOT_DIR / "SourceCode" / "preprocessing" / "data_processor.py",
+        ROOT_DIR / "SourceCode" / "preprocessing" / "corpus_readers.py",
+        ROOT_DIR / "SourceCode" / "preprocessing" / "wiki_ingest_contracts.py",
+        ROOT_DIR / "SourceCode" / "preprocessing" / "section_ingest" / "_crawler_schema.py",
+        ROOT_DIR / "SourceCode" / "preprocessing" / "section_ingest" / "mapping.py",
+        ROOT_DIR / "SourceCode" / "preprocessing" / "section_ingest" / "assets.py",
+        ROOT_DIR / "SourceCode" / "preprocessing" / "section_ingest" / "__main__.py",
+        ROOT_DIR / "SourceCode" / "preprocessing" / "section_ingest" / "load.py",
+    ]
+    source_hashes = {str(p.relative_to(ROOT_DIR).as_posix()): _file_sha256(p) for p in source_files}
+    return source_hashes
+
+
+def run_illumination_audit(
+    package_dir: Path,
+    out_artifact: Path,
+    *,
+    asset_root: Path | None = None,
+) -> dict[str, object]:
+    """Execute continuous end-to-end consumer canary and evaluate G0-G4 gates."""
+    processor = DataProcessor()
+
+    source_hashes = _audit_source_hashes()
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_root = Path(tmp)
+        bundle_dir = tmp_root / "canonical_bundle"
+        report = processor.audit_and_ingest_metadata_package(
+            package_dir,
+            bundle_out_dir=bundle_dir,
+            asset_root=asset_root,
+            verify_sha256sums=True,
+        )
+
+        assets_out, doc_images_out, manifest_out, holds_out, doc_id_preserves_source, asset_id_canonical_prefix, untyped_captured = _read_audit_tables(
+            bundle_dir,
+        )
+
+        # Negative gate check: metadata_only bundle MUST fail when require_byte_verified=True
+        first_doc, byte_gate_enforced, mkg_units_loaded, conflict_blocked = _probe_import_guards(
+            package_dir,
+            tmp_root,
+            bundle_dir,
+            processor,
+        )
+
+        byte_checks: dict[str, bool] = {}
+        if asset_root is not None:
+            byte_checks = _verify_byte_bundle_integrity(
+                bundle_dir,
+                manifest_out,
+                doc_images_out,
+                assets_out,
+                report.total_documents,
+            )
+
+            _probe_image_rejections(tmp_root, first_doc, byte_checks)
+
+    checks: dict[str, bool] = {
+        "doc_id_preserves_source_exact": doc_id_preserves_source,
+        "asset_id_canonical_sha256_prefix": asset_id_canonical_prefix,
+        "untyped_image_assets_routed_to_holds": untyped_captured,
+        "metadata_only_cannot_falsify_byte_verified": byte_gate_enforced,
+        "mkg_v6_section_texts_ingested": mkg_units_loaded,
+        "conflicting_revision_same_doc_id_blocked": conflict_blocked,
+        "sha256sums_zero_mismatch": (
+            len(report.sha256sums_mismatches) == 0 and len(report.asset_sha256sums_mismatches) == 0
+        ),
+        "zero_orphan_foreign_keys": len(report.orphan_fk_links) == 0,
     }
+    checks.update(byte_checks)
 
-    out_artifact.parent.mkdir(parents=True, exist_ok=True)
-    out_artifact.write_text(json.dumps(audit_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return audit_payload
+    verdict, gates, audit_coverage_matrix = _audit_verdict(checks, report, asset_root, source_hashes)
+
+    return _write_audit_report(
+        report=report,
+        manifest_out=manifest_out,
+        holds_out=holds_out,
+        checks=checks,
+        gates=gates,
+        audit_coverage_matrix=audit_coverage_matrix,
+        source_hashes=source_hashes,
+        verdict=verdict,
+        out_artifact=out_artifact,
+    )
 
 
 def main() -> int:

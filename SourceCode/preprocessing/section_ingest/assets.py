@@ -153,40 +153,22 @@ def evaluate_image_hold_reason(asset: dict[str, Any]) -> str | None:
     return None
 
 
-def _verify_local_image_bytes(
-    asset: dict[str, Any], asset_root: Path
-) -> VerifiedLocalImage | None:
-    """Read and cryptographically verify local image bytes, MPO/EXIF conventions, and RGB derivative."""
-    resolved_root = asset_root.resolve()
-    path = (asset_root / asset["local_path"]).resolve()
-    if not path.is_relative_to(resolved_root):
-        raise ValueError("ASSET_PATH_ESCAPE")
-    try:
-        data = path.read_bytes()
-    except FileNotFoundError:
-        return None
-    if len(data) == 0:
-        raise ValueError("ZERO_BYTE_IMAGE_ON_DISK")
-    digest = hashlib.sha256(data).hexdigest()
-    if digest != str(asset["sha256"]).lower():
-        raise ValueError("ASSET_HASH_MISMATCH")
+def _resolve_dimensions(exif_orient, raw_h, raw_w, asset):
+    """Chấp nhận kích thước hiển thị hoặc kích thước gốc khi EXIF xoay ảnh."""
+    exif_transposed = exif_orient in EXIF_TRANSPOSED_ORIENTATIONS
+    display_w, display_h = (raw_h, raw_w) if exif_transposed else (raw_w, raw_h)
+    meta_w, meta_h = int(asset["width"]), int(asset["height"])
+    if (meta_w, meta_h) == (display_w, display_h):
+        dim_basis = "EXIF_TRANSPOSED_DISPLAY" if exif_transposed else "EXACT"
+    elif exif_transposed and (meta_w, meta_h) == (raw_w, raw_h):
+        dim_basis = "RAW_PIXEL_BEFORE_EXIF_TRANSPOSE"
+    else:
+        raise ValueError("ASSET_METADATA_MISMATCH")
+    return exif_transposed, display_w, display_h, dim_basis
 
-    if verify_image_magic_bytes(data[:512]) is None:
-        raise ValueError("INVALID_IMAGE_MAGIC_BYTES")
-
-    from PIL import Image
-
-    auxiliary_frame_warning: str | None = None
-    try:
-        with Image.open(io.BytesIO(data)) as probe:
-            pil_format = probe.format
-            n_frames = getattr(probe, "n_frames", 1)
-            raw_w, raw_h = probe.size
-            exif_orient = _read_exif_orientation(probe)
-            pil_mode = probe.mode
-    except Exception as exc:
-        raise ValueError(f"INVALID_IMAGE_BYTES: {exc}") from exc
-
+def _verify_image_frames(Image, data, pil_format, n_frames):
+    """Kiểm tra tính toàn vẹn và giải mã khung ảnh đầu tiên."""
+    auxiliary_frame_warning = None
     try:
         with Image.open(io.BytesIO(data)) as image_verify:
             image_verify.verify()
@@ -202,6 +184,47 @@ def _verify_local_image_bytes(
             image_decode.load()
     except Exception as exc:
         raise ValueError(f"INVALID_IMAGE_BYTES: {exc}") from exc
+    return auxiliary_frame_warning
+
+def _verify_payload_digest(data, asset):
+    """Xác minh nội dung và chữ ký định dạng ảnh."""
+    if len(data) == 0:
+        raise ValueError("ZERO_BYTE_IMAGE_ON_DISK")
+    digest = hashlib.sha256(data).hexdigest()
+    if digest != str(asset["sha256"]).lower():
+        raise ValueError("ASSET_HASH_MISMATCH")
+
+    if verify_image_magic_bytes(data[:512]) is None:
+        raise ValueError("INVALID_IMAGE_MAGIC_BYTES")
+    return digest
+
+def _verify_local_image_bytes(
+    asset: dict[str, Any], asset_root: Path
+) -> VerifiedLocalImage | None:
+    """Read and cryptographically verify local image bytes, MPO/EXIF conventions, and RGB derivative."""
+    resolved_root = asset_root.resolve()
+    path = (asset_root / asset["local_path"]).resolve()
+    if not path.is_relative_to(resolved_root):
+        raise ValueError("ASSET_PATH_ESCAPE")
+    try:
+        data = path.read_bytes()
+    except FileNotFoundError:
+        return None
+    digest = _verify_payload_digest(data, asset)
+
+    from PIL import Image
+
+    try:
+        with Image.open(io.BytesIO(data)) as probe:
+            pil_format = probe.format
+            n_frames = getattr(probe, "n_frames", 1)
+            raw_w, raw_h = probe.size
+            exif_orient = _read_exif_orientation(probe)
+            pil_mode = probe.mode
+    except Exception as exc:
+        raise ValueError(f"INVALID_IMAGE_BYTES: {exc}") from exc
+
+    auxiliary_frame_warning = _verify_image_frames(Image, data, pil_format, n_frames)
 
     raw_pil_mime = Image.MIME.get(pil_format) if pil_format else None
     declared_mime = str(asset["mime_type"])
@@ -216,15 +239,12 @@ def _verify_local_image_bytes(
         canonical_mime = raw_pil_mime
         mpo_normalized = False
 
-    exif_transposed = exif_orient in EXIF_TRANSPOSED_ORIENTATIONS
-    display_w, display_h = (raw_h, raw_w) if exif_transposed else (raw_w, raw_h)
-    meta_w, meta_h = int(asset["width"]), int(asset["height"])
-    if (meta_w, meta_h) == (display_w, display_h):
-        dim_basis = "EXIF_TRANSPOSED_DISPLAY" if exif_transposed else "EXACT"
-    elif exif_transposed and (meta_w, meta_h) == (raw_w, raw_h):
-        dim_basis = "RAW_PIXEL_BEFORE_EXIF_TRANSPOSE"
-    else:
-        raise ValueError("ASSET_METADATA_MISMATCH")
+    exif_transposed, display_w, display_h, dim_basis = _resolve_dimensions(
+        exif_orient,
+        raw_h,
+        raw_w,
+        asset,
+    )
 
     derived_info = _verify_derived_rgb_asset(asset, asset_root, (display_w, display_h))
     source_media = {
@@ -263,6 +283,163 @@ def _append_hold(result: dict[str, Any], doc_id: str, block_id: str, reason: str
     entry.update(extra)
     result["holds"].append(entry)
 
+
+def _append_unlinked_assets(doc, result, doc_id) -> None:
+    """Ghi nhận ảnh thiếu liên kết và nguồn tham khảo ngoài."""
+    for untyped in doc.get("untyped_image_assets", []):
+        blk_id = untyped.get("source_block_id") or untyped.get("image_id") or "untyped_image"
+        _append_hold(
+            result,
+            doc_id,
+            str(blk_id),
+            "UNTYPED_IMAGE_MISSING_SCHEMA_FIELDS",
+            missing_fields=untyped.get("schema_missing_fields", []),
+        )
+
+    for supp in doc.get("supplemental_references", []):
+        blk_id = supp.get("image_id") or supp.get("asset_id") or "supplemental_ref"
+        _append_hold(
+            result,
+            doc_id,
+            str(blk_id),
+            "SUPPLEMENTAL_OUTSIDE_ARTICLE_DOM",
+        )
+
+    if doc.get("images") and not doc.get("image_assets") and not doc.get("untyped_image_assets"):
+        _append_hold(
+            result,
+            doc_id,
+            "doc_level",
+            "LEGACY_IMAGES_REQUIRE_VERIFIED_ASSET_MANIFEST",
+            image_count=len(doc["images"]),
+        )
+
+def _append_occurrence(
+    *,
+    asset,
+    result,
+    sec_key,
+    doc_id,
+    block,
+    asset_id,
+    verification_tier,
+    source_media,
+    normalized_derivative,
+) -> None:
+    """Liên kết lần xuất hiện với đúng đoạn văn và nguồn ảnh."""
+    parent_id = asset.get("associated_paragraph_id")
+    matches = (
+        [
+            b
+            for b in result["document_blocks"]
+            if b["metadata"].get("source_paragraph_id") == parent_id
+        ]
+        if parent_id
+        else []
+    )
+    if parent_id and (len(matches) != 1 or matches[0]["section_key"] != sec_key):
+        raise ValueError("INVALID_PARAGRAPH_ASSOCIATION")
+
+    occurrence_id = stable_id("o_", doc_id, block["block_id"], asset_id)
+    metadata = {
+        "source_image_id": asset["image_id"],
+        "source_block_id": block["block_id"],
+        "associated_paragraph_id": parent_id,
+        "license": asset.get("license"),
+        "attribution": asset.get("attribution"),
+        "file_page_url": asset.get("file_page_url"),
+        "file_version_timestamp": asset.get("file_version_timestamp"),
+        "commons_sha1": asset.get("commons_sha1"),
+        "license_review_required": bool(asset.get("license_review_required", False)),
+        "sha1_mismatch": asset.get("sha1_mismatch"),
+        "verification_tier": verification_tier,
+        "semantic_status": "NOT_VERIFIED",
+        "original_url": asset.get("original_url"),
+        "download_url": asset.get("download_url"),
+        "source_media": source_media,
+        "normalized_derivative": normalized_derivative,
+    }
+    result["document_images"].append(
+        {
+            "occurrence_id": occurrence_id,
+            "doc_id": doc_id,
+            "asset_id": asset_id,
+            "occurrence_no": 1 + sum(x["asset_id"] == asset_id for x in result["document_images"]),
+            "section_key": sec_key,
+            "caption": asset.get("caption"),
+            "anchor_char": matches[0]["char_start"] if matches else None,
+            "source_block_id": block["block_id"],
+            "association_type": block["association_type"],
+            "association_evidence": block["association_evidence"],
+            "metadata": metadata,
+        }
+    )
+
+def _resolve_asset(*, ingest_mode, asset_root, asset, result, doc_id, block, output_root, seen_assets):
+    """Tạo bản ghi tài sản một lần cho mỗi mã băm."""
+    if ingest_mode == "byte_verified":
+        assert asset_root is not None
+        verified = _verify_local_image_bytes(asset, asset_root)
+        if verified is None:
+            _append_hold(result, doc_id, block["block_id"], "IMAGE_BYTES_UNAVAILABLE")
+            return None
+        data = verified.data
+        digest = verified.sha256
+        mime = verified.mime_type
+        width = verified.width
+        height = verified.height
+        source_media = verified.source_media
+        normalized_derivative = verified.normalized_derivative
+        ext = CANONICAL_MIME_EXTENSIONS.get(mime) or mimetypes.guess_extension(mime) or ".bin"
+        blob = _store(output_root, data, ext)
+        verification_tier = "BYTES_VERIFIED"
+    else:
+        digest = str(asset["sha256"]).lower()
+        width = int(asset["width"])
+        height = int(asset["height"])
+        mime = str(asset["mime_type"])
+        if width <= 0 or height <= 0:
+            _append_hold(result, doc_id, block["block_id"], "INVALID_IMAGE")
+            return None
+        source_media = {
+            "verified": False,
+            "local_path": asset.get("local_path"),
+            "sha256": digest,
+            "storage_variant": asset.get("storage_variant"),
+            "canonical_mime": mime,
+            "mpo_normalized": False,
+            "display_width": width,
+            "display_height": height,
+            "exif_transposed": False,
+        }
+        if asset.get("derived_path") or asset.get("derived_sha256"):
+            normalized_derivative = {
+                "present": True,
+                "verified": False,
+                "derived_kind": asset.get("derived_kind"),
+                "derived_path": asset.get("derived_path"),
+                "derived_sha256": asset.get("derived_sha256"),
+            }
+        else:
+            normalized_derivative = None
+        blob = f"metadata-only://sha256/{digest}"
+        verification_tier = "METADATA_ONLY_REMOTE_BYTES"
+
+    asset_id = canonical_asset_id(digest)
+    if asset_id not in seen_assets:
+        result["image_assets"].append(
+            {
+                "asset_id": asset_id,
+                "blob_uri": blob,
+                "sha256": digest,
+                "mime_type": mime,
+                "width": width,
+                "height": height,
+                "source_uri": None,
+            }
+        )
+        seen_assets.add(asset_id)
+    return asset_id, verification_tier, source_media, normalized_derivative
 
 def add_assets(
     doc: dict[str, Any],
@@ -308,141 +485,30 @@ def add_assets(
                 )
                 continue
 
-            if ingest_mode == "byte_verified":
-                assert asset_root is not None
-                verified = _verify_local_image_bytes(asset, asset_root)
-                if verified is None:
-                    _append_hold(result, doc_id, block["block_id"], "IMAGE_BYTES_UNAVAILABLE")
-                    continue
-                data = verified.data
-                digest = verified.sha256
-                mime = verified.mime_type
-                width = verified.width
-                height = verified.height
-                source_media = verified.source_media
-                normalized_derivative = verified.normalized_derivative
-                ext = CANONICAL_MIME_EXTENSIONS.get(mime) or mimetypes.guess_extension(mime) or ".bin"
-                blob = _store(output_root, data, ext)
-                verification_tier = "BYTES_VERIFIED"
-            else:
-                digest = str(asset["sha256"]).lower()
-                width = int(asset["width"])
-                height = int(asset["height"])
-                mime = str(asset["mime_type"])
-                if width <= 0 or height <= 0:
-                    _append_hold(result, doc_id, block["block_id"], "INVALID_IMAGE")
-                    continue
-                source_media = {
-                    "verified": False,
-                    "local_path": asset.get("local_path"),
-                    "sha256": digest,
-                    "storage_variant": asset.get("storage_variant"),
-                    "canonical_mime": mime,
-                    "mpo_normalized": False,
-                    "display_width": width,
-                    "display_height": height,
-                    "exif_transposed": False,
-                }
-                if asset.get("derived_path") or asset.get("derived_sha256"):
-                    normalized_derivative = {
-                        "present": True,
-                        "verified": False,
-                        "derived_kind": asset.get("derived_kind"),
-                        "derived_path": asset.get("derived_path"),
-                        "derived_sha256": asset.get("derived_sha256"),
-                    }
-                else:
-                    normalized_derivative = None
-                blob = f"metadata-only://sha256/{digest}"
-                verification_tier = "METADATA_ONLY_REMOTE_BYTES"
-
-            asset_id = canonical_asset_id(digest)
-            if asset_id not in seen_assets:
-                result["image_assets"].append(
-                    {
-                        "asset_id": asset_id,
-                        "blob_uri": blob,
-                        "sha256": digest,
-                        "mime_type": mime,
-                        "width": width,
-                        "height": height,
-                        "source_uri": None,
-                    }
-                )
-                seen_assets.add(asset_id)
-
-            parent_id = asset.get("associated_paragraph_id")
-            matches = (
-                [
-                    b
-                    for b in result["document_blocks"]
-                    if b["metadata"].get("source_paragraph_id") == parent_id
-                ]
-                if parent_id
-                else []
+            resolved = _resolve_asset(
+                ingest_mode=ingest_mode,
+                asset_root=asset_root,
+                asset=asset,
+                result=result,
+                doc_id=doc_id,
+                block=block,
+                output_root=output_root,
+                seen_assets=seen_assets,
             )
-            if parent_id and (len(matches) != 1 or matches[0]["section_key"] != sec_key):
-                raise ValueError("INVALID_PARAGRAPH_ASSOCIATION")
+            if resolved is None:
+                continue
+            asset_id, verification_tier, source_media, normalized_derivative = resolved
 
-            occurrence_id = stable_id("o_", doc_id, block["block_id"], asset_id)
-            metadata = {
-                "source_image_id": asset["image_id"],
-                "source_block_id": block["block_id"],
-                "associated_paragraph_id": parent_id,
-                "license": asset.get("license"),
-                "attribution": asset.get("attribution"),
-                "file_page_url": asset.get("file_page_url"),
-                "file_version_timestamp": asset.get("file_version_timestamp"),
-                "commons_sha1": asset.get("commons_sha1"),
-                "license_review_required": bool(asset.get("license_review_required", False)),
-                "sha1_mismatch": asset.get("sha1_mismatch"),
-                "verification_tier": verification_tier,
-                "semantic_status": "NOT_VERIFIED",
-                "original_url": asset.get("original_url"),
-                "download_url": asset.get("download_url"),
-                "source_media": source_media,
-                "normalized_derivative": normalized_derivative,
-            }
-            result["document_images"].append(
-                {
-                    "occurrence_id": occurrence_id,
-                    "doc_id": doc_id,
-                    "asset_id": asset_id,
-                    "occurrence_no": 1 + sum(x["asset_id"] == asset_id for x in result["document_images"]),
-                    "section_key": sec_key,
-                    "caption": asset.get("caption"),
-                    "anchor_char": matches[0]["char_start"] if matches else None,
-                    "source_block_id": block["block_id"],
-                    "association_type": block["association_type"],
-                    "association_evidence": block["association_evidence"],
-                    "metadata": metadata,
-                }
+            _append_occurrence(
+                asset=asset,
+                result=result,
+                sec_key=sec_key,
+                doc_id=doc_id,
+                block=block,
+                asset_id=asset_id,
+                verification_tier=verification_tier,
+                source_media=source_media,
+                normalized_derivative=normalized_derivative,
             )
 
-    for untyped in doc.get("untyped_image_assets", []):
-        blk_id = untyped.get("source_block_id") or untyped.get("image_id") or "untyped_image"
-        _append_hold(
-            result,
-            doc_id,
-            str(blk_id),
-            "UNTYPED_IMAGE_MISSING_SCHEMA_FIELDS",
-            missing_fields=untyped.get("schema_missing_fields", []),
-        )
-
-    for supp in doc.get("supplemental_references", []):
-        blk_id = supp.get("image_id") or supp.get("asset_id") or "supplemental_ref"
-        _append_hold(
-            result,
-            doc_id,
-            str(blk_id),
-            "SUPPLEMENTAL_OUTSIDE_ARTICLE_DOM",
-        )
-
-    if doc.get("images") and not doc.get("image_assets") and not doc.get("untyped_image_assets"):
-        _append_hold(
-            result,
-            doc_id,
-            "doc_level",
-            "LEGACY_IMAGES_REQUIRE_VERIFIED_ASSET_MANIFEST",
-            image_count=len(doc["images"]),
-        )
+    _append_unlinked_assets(doc, result, doc_id)
