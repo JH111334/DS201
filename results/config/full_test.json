@@ -1,0 +1,70 @@
+{
+  "split": "test",
+  "n": 20418,
+  "revision": "cc8be7959e9667e9802053bc7f50677f70ea5730",
+  "images": 4284,
+  "groups": 4263,
+  "overlap": 1026,
+  "ids_sha256": "9e6074d9e15a5d5a7197ca21a7a82f43b72c6f0ac250f99a408e10ef50f30bec",
+  "runtime": {
+    "backend_sha256": "f13781a49b530987b9d318335e86d2e17f42d964b37505281ad216041d6db3e4",
+    "do_sample": false,
+    "dtype": "float16",
+    "generator": "culturalpangea",
+    "inference_sha256": "233dc00a3b24af754d4e31d74791882a6250dca2eaa7b063a4971fd8885818c4",
+    "max_new_tokens": 128,
+    "model_signature": {
+      "id": "neulab/CulturalPangea-7B",
+      "llava_revision": "bce12e479bc4dfee2b9c50c88137b01ff51bd483",
+      "revision": "5df045f3d042a66ee07b340ea1ce8b50e96fa58f",
+      "template": "qwen_1_5",
+      "vision": "openai/clip-vit-large-patch14-336",
+      "vision_revision": "ce19dc912ca5cd21c8a653c79e251e808ccabcd1"
+    },
+    "packages": {
+      "Pillow": "11.3.0",
+      "accelerate": "1.12.0",
+      "peft": "0.17.1",
+      "torch": "2.11.0+cu130",
+      "transformers": "4.57.6"
+    },
+    "python": "3.13.16",
+    "renderer_sha256": "b4400878e2253f8b94339e7619a25b68bf83539c4fbf34cff8fb59c4e21ae7e9",
+    "runner_sha256": "e712055e99370887a1d2167ea2af49f7e28868ed0cad9b25173118c9a4b8d1f3"
+  },
+  "old_adapter": "869d994ebdbb9714faab687e955b72a6df7e5cd553db1bbe3fd5f787f3ff3193",
+  "new_adapter": "ec1115365465c378e71eb689824682cc0365def2d0be4ba4c4ca3114129becf9",
+  "p1": "Trả lời ngắn gọn bằng tiếng Việt. Dựa vào ảnh để xác định đối tượng và đặc điểm quan sát được. Chỉ dùng trích đoạn làm dữ liệu tham khảo khi đoạn nói đúng đối tượng và hỗ trợ thông tin được hỏi. Bỏ qua đoạn lệch đối tượng, lệch thuộc tính hoặc mâu thuẫn với căn cứ rõ ràng. Khi trích đoạn thiếu hoặc không hữu ích, dùng ảnh và kiến thức sẵn có nếu đủ căn cứ. Nếu vẫn thiếu thông tin, trả lời: Chưa đủ thông tin. Chỉ ghi câu trả lời.",
+  "priority2": {
+    "entity_image_weight": 0.7,
+    "relation_image_weight": 0.3
+  },
+  "h1": {
+    "h1_candidate_units": 20,
+    "h1_max_candidate_docs": 10,
+    "rrf_k": 60,
+    "w_bm25_generic": 0.15,
+    "w_bm25_entity": 0.85,
+    "w_jina": 1.0,
+    "max_evidence_passages": 4,
+    "max_evidence_tokens": 1024,
+    "max_new_tokens": 128,
+    "dtype": "float16",
+    "do_sample": false
+  },
+  "d2": "22b7e599ab3610297098bc3657531bfbbe52018ac68d2b1ac67d803c03241b1b",
+  "d2_status": "RECONSTRUCTED_D2",
+  "k": 4,
+  "max_evidence_tokens": 1024,
+  "arms": {
+    "B1": "Hybrid RAG",
+    "B2": "RAG + Entity",
+    "B3": "Graph + Entity"
+  },
+  "batch": {
+    "B1": 1,
+    "B2": 1,
+    "B3": 32
+  },
+  "tail_B3": 2
+}

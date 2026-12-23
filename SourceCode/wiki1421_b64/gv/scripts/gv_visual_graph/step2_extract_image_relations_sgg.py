@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 r"""
-BƯỚC 2 ĐỘC LẬP (Đã nâng cấp 100% theo `DS310/feedback.md` — mKG-RAG Visual Relation SGG + BBox_union + SigLIP):
+BƯỚC 2 ĐỘC LẬP (mKG-RAG Visual Relation SGG + BBox_union + SigLIP):
   1. Thống nhất tuyệt đối Prompt & Line-by-Line Parser:
      - Bỏ dấu `< >` gây nhiễu trong mẫu cú pháp, thêm 2 ví dụ thực tế cụ thể ngay trong prompt.
      - Phân tích từng dòng độc lập (nếu dòng cuối bị cắt ở trần 192 token thì các dòng hoàn chỉnh phía trên vẫn giữ nguyên!).
@@ -18,6 +18,7 @@ BƯỚC 2 ĐỘC LẬP (Đã nâng cấp 100% theo `DS310/feedback.md` — mKG-R
      - Đo đầy đủ thời gian từng chặng (load model, inference, nhúng SigLIP, export) cùng `peak_host_ram_mb` và `peak_vram_mb`.
 """
 from __future__ import annotations
+import logging
 
 import argparse
 import gc
@@ -240,7 +241,7 @@ def get_host_ram_mb() -> float:
                     if len(parts) >= 2 and parts[1].isdigit():
                         return round(int(parts[1]) / 1024.0, 2)
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("Failure in get_host_ram_mb while handling open")
     try:
         import psutil  # type: ignore
 
@@ -543,15 +544,15 @@ def parse_vrel_lines(
         if actions:
             for kept_act in actions[:2]:
                 stage3.append(kept_act)
-            for extra_act in actions[2:]:
+            for _extra_act in actions[2:]:
                 parse_stats["edges_rejected_by_filter"] += 1
                 reject_counter["EXCESS_ACTION_SAME_PAIR"] += 1
-            for sp in spatials:
+            for _sp in spatials:
                 parse_stats["edges_rejected_by_filter"] += 1
                 reject_counter["REDUNDANT_SPATIAL_ON_ACTION_PAIR"] += 1
         elif spatials:
             stage3.append(spatials[0])
-            for extra_sp in spatials[1:]:
+            for _extra_sp in spatials[1:]:
                 parse_stats["edges_rejected_by_filter"] += 1
                 reject_counter["MULTIPLE_SPATIAL_SAME_PAIR"] += 1
 
@@ -867,7 +868,7 @@ def run_sgg_checkpoints(
                                 parse_stats[k_ps] += int(cnt_ps)
                         continue
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("Failure in run_sgg_checkpoints while handling loads")
         pending_shards.append((s_idx, chunk, s_file, m_file, inp_hash))
 
     if not pending_shards:

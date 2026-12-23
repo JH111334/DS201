@@ -4,15 +4,15 @@ Hướng dẫn project chuẩn; đọc [đề tài và hợp đồng](../README.
 
 ## Phạm vi hiện hành
 
-- DS201: truy xuất ảnh và trả lời VQA với gold/evaluator riêng. Basic RAG baseline trước mKG-RAG; thiết kế chưa là implementation hoặc metric thực nghiệm. Repo [CS406](https://github.com/JH111334/CS406) tách riêng.
-- README root gộp giới thiệu, đề tài, mục lục và thành viên. PDF DS201 ở root, giữ nguyên byte; không copy PDF môn kia. `Documents` chứa kỹ thuật, định hướng, decisions/states và notices; `Reference` chứa nguồn tham khảo bên ngoài.
+- DS201: truy xuất ảnh và trả lời VQA với gold/evaluator riêng. Basic RAG baseline trước mKG-RAG; thiết kế chưa là implementation hoặc metric thực nghiệm.
+- README root gộp giới thiệu, đề tài, mục lục và thành viên. PDF DS201 đặt trong Documents/Pipelines. `Documents` chứa kỹ thuật, định hướng, decisions/states và notices; `Reference` chứa nguồn tham khảo bên ngoài.
 - Nhánh `Khang` chứa [phần nền tảng đã bàn giao](Foundation/README.md) và kiểm thử offline. Giữ vault, lịch sử, thông tin xác thực và cấu hình máy trong workspace cá nhân. Dữ liệu, model và compute theo gate hiện hành.
 - Metadata/dữ liệu cần quyền, revision/checksum và Git LFS. Giữ nguyên license, attribution, mirror receipts và trạng thái HOLD/UNKNOWN; không sửa dữ liệu để làm đẹp cấu trúc.
 - Root không chứa AGENTS; dùng global host pointer đến file này và README. Quy tắc bỏ AGENTS chỉ áp dụng repo chung, không workspace cá nhân.
 
 ## Cộng tác và xuất bản
 
-Mỗi issue có người phụ trách, đầu ra và người review; không tự gán nhiệm vụ. Dùng branch/PR cho thay đổi chung. Đồng bộ quyết định dữ liệu/protocol khi phù hợp, không gộp metric hoặc pipeline hai môn. Đọc [cách đóng góp](../.github/CONTRIBUTING.md).
+Mỗi issue có người phụ trách, đầu ra và người review; không tự gán nhiệm vụ. Dùng branch/PR cho thay đổi chung. Đồng bộ quyết định dữ liệu/protocol khi phù hợp, đối chiếu kết quả với đúng giao thức đánh giá. Đọc [cách đóng góp](../.github/CONTRIBUTING.md).
 
 Viết tiếng Việt có dấu, gọn, có nguồn; không nâng evidence class từ scaffold. Writing style không hạn chế format, màu, font, layout hoặc graphics. PDF gốc được bảo toàn, không render lại trong đợt sắp xếp này.
 

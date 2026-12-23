@@ -1,14 +1,14 @@
 # DS201 - Kiến Trúc Pipeline và Đặc Tả Module Hệ Thống
 **Đề tài:** Truy xuất tài nguyên đa phương thức và Trả lời câu hỏi thị giác di sản văn hóa Việt Nam (Multimodal Cultural Retrieval & Evidence-Grounded VQA)  
 **Bộ dữ liệu:** `Viet-Cultural-VQA` (28.505 tệp ảnh trên đĩa; 27.461 tài nguyên ảnh duy nhất)  
-**Hệ quy chiếu chuẩn:** Kế thừa trực tiếp từ đề tài `DS335-VLM-Research` và chuẩn `SemEval 2027` (Lược đồ PostgreSQL `semeval` v2.2, bộ thu thập `semeval_crawl` v0.2.1)  
-**Thời gian cập nhật:** Tháng 11/2026
+**Thành phần dữ liệu** (Lược đồ PostgreSQL `semeval` v2.2, bộ thu thập `semeval_crawl` v0.2.1)
+**Bản thiết kế tháng 11/2026.** Tên mô-đun trong đặc tả mô tả các chức năng dự kiến. Danh sách mã đã bàn giao và các phép đo thực tế nằm ở [phần 5](#handoff).
 
 ---
 
 ## PHẦN 1: KIẾN TRÚC PIPELINE — BẢN BASELINE FLAT-HYBRID VÀ FULL DEVELOPMENT TOP-K GRAPH SEARCH
 
-Hệ thống được thiết kế theo nguyên tắc phân tách ranh giới rõ ràng, kế thừa toàn diện các kết quả đã chuẩn hóa của **DS335 / SemEval**, phân định làm 2 giai đoạn phát triển:
+Hệ thống được thiết kế theo nguyên tắc phân tách ranh giới rõ ràng, phân định làm 2 giai đoạn phát triển:
 1. **Pipeline Baseline (Flat-Hybrid Retrieval):** Kết hợp tìm kiếm từ khóa kinh điển (BM25) và vector nhúng đặc trưng phẳng (BGE-M3 + SigLIP/HSV) trên toàn bộ kho tài liệu và hình ảnh; hòa điểm xếp hạng tài liệu bằng Reciprocal Rank Fusion (RRF); chuyển trực tiếp sang khối VQA ban đầu.
 2. **Pipeline Full Development (Top-K Graph Search / mKG-RAG):** Từ danh sách Top-K documents tiềm năng nhất của bộ lọc Flat-Hybrid, khởi tạo đồ thị con đa phương thức cục bộ (local multimodal subgraph) từ các bảng thực thể và quan hệ SemEval; thực hiện thuật toán duyệt đồ thị có giới hạn (Bounded BFS / PPR) để mở rộng ngữ cảnh, đóng gói gói bằng chứng cấu trúc cao (`EvidencePacket`) và cấp cho mô hình VLM trả lời có dẫn chứng, triệt tiêu hiện tượng ảo giác (hallucination).
 
@@ -58,7 +58,7 @@ Hệ thống được thiết kế theo nguyên tắc phân tách ranh giới r�
 
 ## PHẦN 2: BẢNG TỔNG HỢP 6 MODULE HỆ THỐNG KÈM INPUT VÀ OUTPUT
 
-Hệ thống kế thừa cấu trúc phân rã 6 module từ `DS335 / SemEval`, chuẩn hóa các cổng giao tiếp vào/ra:
+Hệ thống gồm 6 module, chuẩn hóa các cổng giao tiếp vào/ra:
 
 | Tên Module | Chức năng cốt lõi | Đầu vào kỹ thuật (Input) | Đầu ra kỹ thuật (Output) |
 | :--- | :--- | :--- | :--- |
@@ -124,7 +124,7 @@ Gói bằng chứng `EvidencePacket` là hợp đồng giao tiếp dữ liệu b
 
 ## PHẦN 4: DANH MỤC 13 FILE PYTHON CẦN CODE THEO MODULE
 
-### MODULE 1: TIỀN XỬ LÝ DỮ LIỆU SEMEVAL & THỰC THỂ (`src/ds201_temporal_learning/preprocessing/`)
+### MODULE 1: TIỀN XỬ LÝ DỮ LIỆU SEMEVAL & THỰC THỂ (`SourceCode/preprocessing/`)
 
 1. **`section_ingest.py` (Parser Section & Cấu trúc SemEval)**
    - **Chức năng:** Đọc dữ liệu canonical JSONL từ `semeval_crawl` v0.2.1, xác thực tính hợp lệ theo schema, chuẩn hóa văn bản tiếng Việt Unicode NFC, phân rã tài liệu thành các cây section, block bố cục, đơn vị văn bản trích xuất (`text_units`) và ánh xạ vị trí hình ảnh.
@@ -153,7 +153,7 @@ Gói bằng chứng `EvidencePacket` là hợp đồng giao tiếp dữ liệu b
 
 ---
 
-### MODULE 2: TRÍCH XUẤT ĐẶC TRƯNG ĐA PHƯƠNG THỨC & LẬP CHỈ MỤC (`src/ds201_temporal_learning/encoders/`)
+### MODULE 2: TRÍCH XUẤT ĐẶC TRƯNG ĐA PHƯƠNG THỨC & LẬP CHỈ MỤC (`SourceCode/encoders/`)
 
 6. **`text_encoder.py` (Mã Hóa Vector Ngữ Nghĩa Văn Bản & BM25)**
    - **Chức năng:** Trích xuất vector đặc trưng ngữ nghĩa dày đặc (Dense Vector 1024D) từ các đoạn trích `text_units` sử dụng mô hình nhúng BAAI/bge-m3; đồng thời tiền xử lý tách từ tiếng Việt để xây dựng cấu trúc chỉ mục đảo BM25 phục vụ truy vấn từ khóa nhanh.
@@ -167,7 +167,7 @@ Gói bằng chứng `EvidencePacket` là hợp đồng giao tiếp dữ liệu b
 
 ---
 
-### MODULE 3: TRUY VẤN FLAT-HYBRID & XẾP HẠNG ỨNG VIÊN (`src/ds201_temporal_learning/retrieval/`)
+### MODULE 3: TRUY VẤN FLAT-HYBRID & XẾP HẠNG ỨNG VIÊN (`SourceCode/baseline/`)
 
 8. **`flat_hybrid_search.py` (Công Cụ Tìm Kiếm Flat-Hybrid BM25 + Vector)**
    - **Chức năng:** Nhận truy vấn đa phương thức từ người dùng (văn bản câu hỏi và/hoặc ảnh câu hỏi), thực hiện truy vấn đồng thời trên nhánh BM25 và nhánh Vector Cosine; kết hợp danh sách xếp hạng ứng viên bằng thuật toán Reciprocal Rank Fusion (RRF); hỗ trợ cấu hình trọng số linh hoạt.
@@ -181,7 +181,7 @@ Gói bằng chứng `EvidencePacket` là hợp đồng giao tiếp dữ liệu b
 
 ---
 
-### MODULE 4: DUYỆT ĐỒ THỊ TRI THỨC TRÊN TOP-K DOCUMENTS (`src/ds201_temporal_learning/graph/`)
+### MODULE 4: DUYỆT ĐỒ THỊ TRI THỨC TRÊN TOP-K DOCUMENTS (`SourceCode/development/`)
 
 10. **`topk_graph_search.py` (Duyệt Đồ Thị Con Đa Phương Thức mKG-RAG)**
     - **Chức năng:** Tiếp nhận danh sách Top-K documents từ Module 3, truy vấn cơ sở dữ liệu PostgreSQL để trích xuất toàn bộ các thực thể (`kg_entities`), quan hệ (`kg_relations`), trích dẫn (`kg_evidence`) và đối tượng thị giác (`visual_objects`) thuộc các tài liệu này; thực thi thuật toán duyệt đồ thị có giới hạn (Bounded BFS hoặc Personalized PageRank) bắt đầu từ các thực thể trong câu hỏi để tìm kiếm đường đi bằng chứng kết nối văn bản - hình ảnh.
@@ -190,7 +190,7 @@ Gói bằng chứng `EvidencePacket` là hợp đồng giao tiếp dữ liệu b
 
 ---
 
-### MODULE 5: ĐÓNG GÓI BẰNG CHỨNG & KHỐI VLM TRẢ LỜI VQA (`src/ds201_temporal_learning/evidence/` & `vqa/`)
+### MODULE 5: ĐÓNG GÓI BẰNG CHỨNG & KHỐI VLM TRẢ LỜI VQA (`SourceCode/development/` & `SourceCode/vqa/`)
 
 11. **`evidence_packager.py` (Trình Đóng Gói Gói Bằng Chứng EvidencePacket)**
     - **Chức năng:** Gom toàn bộ kết quả văn bản trích dẫn (`quote_spans`), thông tin định vị hình ảnh (`asset_id`, bounding boxes) và các bộ ba thực thể từ đồ thị con thành cấu trúc JSON chuẩn hóa `EvidencePacket` tuân thủ schema `semeval-vqa-evidence-2.2`.
@@ -214,14 +214,15 @@ Gói bằng chứng `EvidencePacket` là hợp đồng giao tiếp dữ liệu b
 
 ---
 
-## PHẦN 5: XÁC ĐỊNH RANH GIỚI VÀ QUY CHẾ LÀM VIỆC CHUNG
+<a id="handoff"></a>
 
-1. **Workspace Cá Nhân (`DS201-Temporal-Retrieval-Learning`):**
-   - Vị trí: Thư mục làm việc cá nhân `DS201-Temporal-Retrieval-Learning`
-   - Phạm vi: Sở hữu toàn bộ Living Knowledge Vault (`Documents/`), mã nguồn chi tiết, bộ kiểm thử, pipeline scripts và các checkpoint thực nghiệm.
-   - Nguyên tắc: Không sao chép các tệp tạm, vault cá nhân hay thông tin bí mật sang kho lưu trữ nhóm.
+## Phần 5. Mã và kết quả DS201
 
-2. **Workspace Cộng Tác Nhóm (`Course-Collaboration/DS201`):**
-   - Vị trí: Thư mục cộng tác nhóm `DS201` (đồng bộ remote `https://github.com/JH111334/DS201`).
-   - Phạm vi: Chỉ chứa các tài liệu báo cáo kỹ thuật chính thức (PDF/DOCX), hồ sơ dữ liệu `DATA-CARD.md`, tiến độ `PROGRESS.md`, quyết định `DECISIONS.md`, sơ đồ `DS201-PIPELINE.pdf` và các khung thư mục đã quy ước.
-   - Thẩm quyền: Thực hiện theo đúng `Documents/COLLABORATION.md` và `Documents/DECISIONS.md`.
+| Thành phần | Mã nguồn và dữ liệu đối chiếu |
+|---|---|
+| Tiền xử lý | [Đọc dữ liệu theo mục](../../../SourceCode/preprocessing/section_ingest/) và [kiểm thử](../../../tests/test_section_ingest.py) |
+| Truy xuất | [Xếp hạng lai](../../../SourceCode/baseline/flat_hybrid_search.py), [tìm kiếm đồ thị](../../../SourceCode/development/topk_graph_search.py) và [đóng gói bằng chứng](../../../SourceCode/development/evidence_packager.py) |
+| Hỏi đáp | [Hồ sơ B1–B3](../../../SourceCode/ragaware_final/README.md) và [chấm lại từng câu](../../../notebooks/05_replay.ipynb) |
+| Thực nghiệm | [Bảng kết quả](../../../results/README.md), [cấu hình](../../../results/config/) và [báo cáo](../../../results/report.pdf) |
+
+[Hướng dẫn chạy](../../../README.md#quick-start) · [Quy tắc cộng tác](../../COLLABORATION.md) · [Quyết định](../../DECISIONS.md)

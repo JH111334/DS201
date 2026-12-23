@@ -82,9 +82,7 @@ class TemporalHit:
             raise ProjectContractError("rank must be positive")
 
 
-# ============================================================================
 # SemEval v2.2 Database & Retrieval Contracts
-# ============================================================================
 
 @dataclass(frozen=True, slots=True)
 class SemEvalDocument:
@@ -182,9 +180,7 @@ class SemEvalDocumentImage:
             _require(getattr(self, name), name)
 
 
-# ============================================================================
 # Knowledge Graph & Multimodal Alignment Contracts
-# ============================================================================
 
 @dataclass(frozen=True, slots=True)
 class KGEntity:
@@ -403,9 +399,7 @@ class RelationAlignmentBridge:
             )
 
 
-# ============================================================================
 # Retrieval & Candidate Ranking Contracts
-# ============================================================================
 
 @dataclass(frozen=True, slots=True)
 class MultimodalQuery:
@@ -464,9 +458,7 @@ class DocumentCandidate:
             _require(getattr(self, name), name)
 
 
-# ============================================================================
 # Evidence Packet & VQA Contracts (semeval-vqa-evidence-2.2)
-# ============================================================================
 
 @dataclass(frozen=True, slots=True)
 class GraphNodeEvidence:

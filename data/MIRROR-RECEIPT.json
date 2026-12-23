@@ -143,18 +143,6 @@
   ],
   "repositories": [
     {
-      "repository": "JH111334/CS406",
-      "dataset_commit": "6feb760dc8081c5a0d63a2d9077298a0d5c66871",
-      "private": true,
-      "repository_license": "mit",
-      "remote_code_files": 0,
-      "verified_shards": 25,
-      "verified_bytes": 12924980008,
-      "sha256_mismatches": 0,
-      "all_shards_match_manifest": true,
-      "recording_note": "Full-stream verification receipt persisted normally."
-    },
-    {
       "repository": "JH111334/DS201",
       "dataset_commit": "ffc2226d9e09f3961b2f28028c056a170937e079",
       "private": true,

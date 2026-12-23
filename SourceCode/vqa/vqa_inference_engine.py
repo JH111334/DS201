@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Sequence
 
 try:
     from contracts import EvidencePacket, MultimodalQuery, VQAResult

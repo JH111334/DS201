@@ -1,0 +1,48 @@
+{
+  "articles": 1421,
+  "sections": 13728,
+  "section_words": 350,
+  "graph_passages": 15006,
+  "search_units": 34977,
+  "text_relations": 36425,
+  "text_supported": 32104,
+  "images": 4369,
+  "roi": 12357,
+  "detector": "GroundingDINO",
+  "box_threshold": 0.26,
+  "text_threshold": 0.24,
+  "relations": "Qwen2.5-VL",
+  "embedding": "SigLIP",
+  "dimensions": 768,
+  "proposals": 877,
+  "retained": 482,
+  "alignments": 11440,
+  "verified": 7631,
+  "relation_links": 94,
+  "relation_supported": 7,
+  "quan_ho": {
+    "rows": [
+      "Liền anh",
+      "Liền chị"
+    ],
+    "columns": [
+      "Áo năm thân",
+      "Áo mớ ba"
+    ],
+    "iou": [
+      [
+        0.805,
+        0
+      ],
+      [
+        0,
+        0.789
+      ]
+    ],
+    "words": [
+      227,
+      91
+    ],
+    "section": 924
+  }
+}

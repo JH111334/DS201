@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 r"""
-BƯỚC 1 ĐỘC LẬP (Đã nâng cấp 100% theo `DS310/feedback.md` — mKG-RAG Visual Entity / ROI Extraction V):
+BƯỚC 1 ĐỘC LẬP (mKG-RAG Visual Entity / ROI Extraction V):
   1. Nhãn ở cấp `asset_id` là NHÃN QUAN SÁT THUẦN THỊ GIÁC (`observed_label_vi`), KHÔNG trộn caption theo bài
      vào đối tượng dùng chung nhiều bài (tránh rò rỉ ngữ cảnh liên bài; việc gắn tên riêng bài viết để ở Bước 3 Matching).
   2. Bảo toàn vật thể nhỏ & cặp chồng nhau (người + áo dài / nón / nhạc cụ):
@@ -15,6 +15,7 @@ BƯỚC 1 ĐỘC LẬP (Đã nâng cấp 100% theo `DS310/feedback.md` — mKG-R
      trong `shard_XXXX.meta.json` để đổi cấu hình không bao giờ dùng nhầm checkpoint cũ!
 """
 from __future__ import annotations
+import logging
 
 import argparse
 import gc
@@ -123,7 +124,7 @@ def get_host_ram_mb() -> float:
                     if len(parts) >= 2 and parts[1].isdigit():
                         return round(int(parts[1]) / 1024.0, 2)
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("Failure in get_host_ram_mb while handling open")
     try:
         import psutil  # type: ignore
 
@@ -384,7 +385,7 @@ def main() -> None:
                             completed_map[r["asset_id"]] = r
                         continue
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("Failure in main while handling loads")
         pending_shards.append((s_idx, chunk, s_file, m_file, expected_ids_hash))
 
     print(

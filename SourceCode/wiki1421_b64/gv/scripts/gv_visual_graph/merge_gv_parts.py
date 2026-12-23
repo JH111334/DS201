@@ -415,7 +415,7 @@ def main() -> None:
     vrel_vec_by_id: dict[str, tuple[dict[str, Any], np.ndarray]] = {}
     zero_placeholder_vec: np.ndarray | None = None
 
-    part_Provenance: list[dict[str, Any]] = []
+    part_provenance: list[dict[str, Any]] = []
     config_sigs: set[tuple[str, str, str, str, str]] = set()
 
     agg_eligible_qwen = 0
@@ -557,7 +557,7 @@ def main() -> None:
                     f"siglip_zero_placeholder.npy của {zpath.name} không khớp từng phần tử với các Part trước!",
                 )
 
-            part_Provenance.append(
+            part_provenance.append(
                 {
                     "zip_file": zpath.name,
                     "zip_sha256": zip_sha,
@@ -927,7 +927,7 @@ def main() -> None:
             "top_20_roi_labels": dict(label_counter.most_common(20)),
             "top_20_visual_predicates": dict(pred_counter.most_common(20)),
         },
-        "parts_provenance": part_Provenance,
+        "parts_provenance": part_provenance,
         "elapsed_seconds": round(time.time() - t0, 2),
     }
 

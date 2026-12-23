@@ -22,7 +22,6 @@ from ..contracts import (
     GraphNodeEvidence,
     GraphTripletEvidence,
     MultimodalQuery,
-    TextUnitHit,
     VQAResult,
 )
 from ..evidence.evidence_packager import EvidencePackager
@@ -413,6 +412,21 @@ def _read_thumb(ws: LiveRetrievalWorkspace, blob_uri: str, sample_by_blob: dict[
     raise FileNotFoundError("Thiếu ảnh trong bộ sưu tập")
 
 
+def _build_b2_res(query_sha, catalog, top_k, doc_hits, image_hits):
+    b2_res = B2Result(
+        query_id=f"live:{query_sha[:12]}",
+        split="interactive",
+        gallery_sha256=catalog.gallery_sha256,
+        k_image=top_k,
+        k_doc=len(doc_hits) or 1,
+        exclude_exact_self_match=True,
+        image_hits=image_hits,
+        document_hits=doc_hits,
+        ranking_origin="offline_hsv_demo",
+    )
+    return b2_res
+
+
 def _synthesize_b2_from_hsv(
     ws: LiveRetrievalWorkspace,
     ranked_rows: list[tuple[int, float, float]],
@@ -503,17 +517,7 @@ def _synthesize_b2_from_hsv(
     doc_hits = sorted(doc_map.values(), key=lambda d: (-d["score_image"], d["doc_id"]))[: min(top_k, 5)]
     for i, d in enumerate(doc_hits, 1):
         d["rank"] = i
-    b2_res = B2Result(
-        query_id=f"live:{query_sha[:12]}",
-        split="interactive",
-        gallery_sha256=catalog.gallery_sha256,
-        k_image=top_k,
-        k_doc=len(doc_hits) or 1,
-        exclude_exact_self_match=True,
-        image_hits=image_hits,
-        document_hits=doc_hits,
-        ranking_origin="offline_hsv_demo",
-    )
+    b2_res = _build_b2_res(query_sha, catalog, top_k, doc_hits, image_hits)
     return b2_res, ui_hits
 
 

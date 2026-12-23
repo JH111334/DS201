@@ -1,0 +1,153 @@
+{
+  "dataset": {
+    "name": "Vi-WIT-M2KR (Vi-VLM/Vista vi_wit)",
+    "protocol_sha256_prefix": "9c119788",
+    "test_sha256_prefix": "83632848",
+    "corpus_sha256_prefix": "da663ea6",
+    "train_queries": 10000,
+    "val_queries": 1000,
+    "test_queries": 1000,
+    "test_split_groups": 829,
+    "corpus_passages": 50000,
+    "seed": 2026,
+    "siglip_excluded": true
+  },
+  "training": {
+    "hardware": "NVIDIA A100-SXM4-40GB",
+    "precision": "bfloat16",
+    "optimizer": "AdamW",
+    "loss": "query-to-passage multi-positive InfoNCE (report)",
+    "microbatch": 2,
+    "grad_accum": 8,
+    "effective_batch_size": 16,
+    "steps_per_seed": 625,
+    "seeds": [
+      17,
+      42,
+      73
+    ],
+    "temperature": 0.07,
+    "clip_grad_norm": 1,
+    "negatives": 2,
+    "max_fts5_other_article": 1,
+    "exclude_unlabelled_same_article": true
+  },
+  "systems": {
+    "D2-JinaCLIPv2": {
+      "backbone": "jinaai/jina-clip-v2 (EVA02-ViT + Jina-XLM-RoBERTa 89 langs, 1024D, alpha=0.70)",
+      "mode": "frozen_zero_shot",
+      "seeds": [
+        0
+      ],
+      "long_side_px": 512,
+      "alpha_grid": [
+        0.3,
+        0.5,
+        0.7
+      ],
+      "alpha": 0.7,
+      "generic_floor": 0.75,
+      "without_text": 1,
+      "document_with_image": 0.35,
+      "viwit_text_only": true
+    },
+    "Q1-ViQM-R7": {
+      "backbone": "Salesforce/blip2-itm-vit-g@520bf73f (Frozen EVA-ViT-g + 12-layer Q-Former 32 queries -> 256D)",
+      "mode": "supervised_contrastive_no_converter",
+      "lr": 1e-05,
+      "seeds": [
+        17,
+        42,
+        73
+      ],
+      "queries": 32,
+      "layers": 12,
+      "tokens": 128,
+      "output_dimensions": 256
+    },
+    "Q2-ViQM-R4": {
+      "backbone": "Q1 + 2-layer residual Question Converter (identity-init)",
+      "mode": "supervised_contrastive_converter",
+      "lr": 1e-05,
+      "seeds": [
+        17,
+        42,
+        73
+      ],
+      "activation": "ReLU",
+      "init": "zero final projection"
+    },
+    "Q3-ViQM-R8-PhoBERT": {
+      "backbone": "Q2 + frozen vinai/phobert-base-v2 + pyvi + zero-init 768->768->256 MLP + sigmoid gate (dropout 0.25/0.10)",
+      "mode": "supervised_contrastive_gated_phobert",
+      "lr": 1e-05,
+      "seeds": [
+        17,
+        42,
+        73
+      ],
+      "tokens": 256,
+      "gate_input": 513,
+      "residual_dims": [
+        768,
+        768,
+        256
+      ],
+      "activation": "GELU"
+    },
+    "Q4-ViVLM-LoRA": {
+      "backbone": "5CD-AI/Vintern-1B-v3_5 (Frozen InternViT-300M 448x448 + Qwen2-0.5B LoRA r=16 alpha=32 dropout=0.05 -> 512D)",
+      "mode": "supervised_lora_contrastive",
+      "lr": 2e-05,
+      "seeds": [
+        17,
+        42,
+        73
+      ],
+      "resize": "bicubic 448x448",
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ],
+      "text_tokens": 192,
+      "projections": [
+        "Q",
+        "K",
+        "V",
+        "O"
+      ]
+    },
+    "M3-BGE-VL-MLLM": {
+      "backbone": "BAAI/BGE-VL-MLLM-S1 (7.5B LLaVA frozen)",
+      "mode": "frozen_zero_shot",
+      "seeds": [
+        0
+      ]
+    },
+    "B0-BM25": {
+      "backbone": "Unicode NFC + pyvi compound tokenizer",
+      "mode": "lexical_cpu",
+      "seeds": [
+        0
+      ]
+    },
+    "L1-Vintern-Emb": {
+      "backbone": "Vintern-Embedding-1B",
+      "seeds": [
+        0
+      ],
+      "mode": "late_interaction"
+    }
+  },
+  "bootstrap": {
+    "replicates": 10000,
+    "confidence": 0.95,
+    "unit": "article or image group"
+  }
+}

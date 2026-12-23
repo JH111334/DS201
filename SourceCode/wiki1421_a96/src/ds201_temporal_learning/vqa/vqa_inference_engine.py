@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Sequence
 
 from ..contracts import EvidencePacket, MultimodalQuery, VQAResult
 from ..errors import ProjectContractError

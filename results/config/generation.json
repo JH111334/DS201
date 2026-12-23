@@ -1,0 +1,95 @@
+{
+  "data": {
+    "name": "VietCultureVQA",
+    "train": 94884,
+    "validation": 20343,
+    "test": 20418,
+    "test_images": 4284,
+    "groups": 4263,
+    "overlap_images": 212,
+    "overlap_questions": 1026,
+    "topics": 12
+  },
+  "models": {
+    "Q0": "Qwen2.5-VL-3B",
+    "Q1": "Q0 + LoRA",
+    "G0": "CulturalPangea-7B",
+    "G1": "G0 + LoRA",
+    "G1+Flat": "G1 + Wiki1421 at inference",
+    "V6-RAFT": "G0 + retrieval-aware LoRA",
+    "B1": "G1 + continuation, hybrid",
+    "B2": "same adapter, entity",
+    "B3": "same adapter, graph + entity"
+  },
+  "vision": {
+    "model": "CLIP ViT-L/14",
+    "tile_px": 336,
+    "policy": "AnyRes",
+    "decoder_layers": 28
+  },
+  "loss": "answer tokens only, shifted causal cross entropy",
+  "G1_Q1": {
+    "targets": [
+      "Q",
+      "K",
+      "V",
+      "O"
+    ],
+    "rank": 16,
+    "alpha": 32,
+    "dropout": 0.05,
+    "rows": 94884,
+    "learning_rate": 0.0001,
+    "effective_batch": 16,
+    "updates": 5931,
+    "epochs": 1,
+    "precision": "BF16",
+    "gpu": "A100"
+  },
+  "V6-RAFT": {
+    "parent": "G0",
+    "rank": 16,
+    "alpha": 32,
+    "precision": "BF16",
+    "rows": 94884,
+    "updates": 5931,
+    "with_context": 0.9,
+    "hidden_context": 0.1,
+    "per_branch": 50,
+    "weight_Q3": 0.55,
+    "weight_Jina": 0.45,
+    "rrf_k": 60,
+    "candidates": 20,
+    "max_passages": 4
+  },
+  "B1_B2_B3": {
+    "parent": "G1",
+    "images": 1234,
+    "rows": 2017,
+    "updates": 127,
+    "training": "train.json",
+    "inference": "full_test.json",
+    "graph": "stage2.json"
+  },
+  "scoring": {
+    "A2": "NFC, case normalization, trim trailing punctuation, whitespace tokens, keep Vietnamese accents, zero for abstention",
+    "E5": "multilingual-e5-small layer 12, BERTScore F1 x100, no IDF or baseline",
+    "bootstrap": 10000
+  },
+  "pilot_only": {
+    "context_mix_pct": {
+      "empty": 20,
+      "support": 40,
+      "mixed": 20,
+      "noise": 20
+    },
+    "planned_rows": [
+      80,
+      320,
+      640,
+      1280
+    ],
+    "selection_queries": 96,
+    "status": "design only"
+  }
+}

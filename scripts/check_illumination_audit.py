@@ -212,6 +212,28 @@ def _verify_byte_bundle_integrity(
     }
 
 
+def _build_audit_coverage_matrix(checks, asset_root):
+    audit_coverage_matrix = {
+        "EXERCISED_PASS": sorted(k for k, v in checks.items() if v),
+        "STATIC_READ_ONLY": [
+            "Documents/Foundation/Schema/schema.sql",
+            "config/image_policy.yaml",
+        ],
+        "UNSCANNED_OR_SKIPPED_BRANCHES": (
+            [
+                "full_canonical_1381_ingest_not_exercised",
+                "postgresql_psql_execution_not_run_in_python_audit",
+            ]
+            if asset_root is not None
+            else [
+                "byte_verified_local_asset_decode",
+                "postgresql_psql_execution_not_run_in_python_audit",
+            ]
+        ),
+    }
+    return audit_coverage_matrix
+
+
 def run_illumination_audit(
     package_dir: Path,
     out_artifact: Path,
@@ -392,24 +414,7 @@ def run_illumination_audit(
         "G4_MEASUREMENT": g4_gate,
     }
 
-    audit_coverage_matrix = {
-        "EXERCISED_PASS": sorted(k for k, v in checks.items() if v),
-        "STATIC_READ_ONLY": [
-            "Documents/Foundation/Schema/schema.sql",
-            "config/image_policy.yaml",
-        ],
-        "UNSCANNED_OR_SKIPPED_BRANCHES": (
-            [
-                "full_canonical_1381_ingest_not_exercised",
-                "postgresql_psql_execution_not_run_in_python_audit",
-            ]
-            if asset_root is not None
-            else [
-                "byte_verified_local_asset_decode",
-                "postgresql_psql_execution_not_run_in_python_audit",
-            ]
-        ),
-    }
+    audit_coverage_matrix = _build_audit_coverage_matrix(checks, asset_root)
 
     audit_payload = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),

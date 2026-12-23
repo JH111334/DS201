@@ -1,0 +1,36 @@
+{
+  "g1_correct": 1572,
+  "flat_correct": 869,
+  "lost": 906,
+  "fixed": 203,
+  "recovered": 731,
+  "retained": 52,
+  "same_ranked_ids": 35,
+  "no_shared_ids": 7324,
+  "b2_b3_same_evidence": 324,
+  "b2_b3_changed_predictions": 2,
+  "exact_string_flat": 490,
+  "exact_string_flat_f1_pct": 74.6,
+  "auxiliary_graph_exact_string": 629,
+  "auxiliary_graph_f1_pct": 40.45,
+  "cases": [
+    [
+      "Tuồng 000003",
+      "Cải lương",
+      "Tuồng",
+      "Tuồng"
+    ],
+    [
+      "Tuồng 000031",
+      "Tuồng",
+      "Múa rối nước",
+      "Tuồng"
+    ],
+    [
+      "Hát Xoan 000006",
+      "Múa xoang",
+      "Hát Xoan",
+      "Múa xoang"
+    ]
+  ]
+}

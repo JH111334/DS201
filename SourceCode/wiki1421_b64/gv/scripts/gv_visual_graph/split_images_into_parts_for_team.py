@@ -2,7 +2,7 @@
 r"""
 Chia 4.369 ảnh duy nhất thành N cục ZIP gọn nhẹ (~1.092 ảnh/cục) KÈM 1 gói `pilot_50_stratified.zip`
 (chứa đủ ảnh 144MP ở Part 3, ảnh 3×2 & 1×1 ở Part 4, ảnh lặp nhiều bài, và ảnh lễ hội/nhạc cụ/trang phục)
-để duyệt Pilot trước khi mở chạy Full cả 4 Part theo đúng khuyến nghị trong `DS310/feedback.md`!
+để duyệt Pilot trước khi mở chạy Full cả 4 Part.
 
 Lệnh cập nhật nhanh Code + Notebook + gói Pilot 50 (KHÔNG cần nén lại 4 cục part_1..4_of_4.zip đã có):
   py "D:\DS201\DAn\DS201\scripts\split_images_into_parts_for_team.py" --num-parts 4 --refresh-code-and-pilot-only
@@ -36,7 +36,7 @@ def select_pilot_50_stratified(
     occs: list[dict[str, Any]],
     target_n: int = 50,
 ) -> tuple[list[dict[str, Any]], dict[str, str]]:
-    """Chọn ~50 ảnh phân tầng có chủ đích theo đúng tiêu chí trong DS310/feedback.md."""
+    """Chọn ~50 ảnh phân tầng có chủ đích."""
     occ_count_by_aid: Counter[str] = Counter(o["asset_id"] for o in occs)
     captions_by_aid: dict[str, str] = {}
     for o in occs:
