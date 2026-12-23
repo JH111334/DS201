@@ -1,0 +1,14 @@
+{
+  "beta": 0.5,
+  "entity_rrf_k": 20,
+  "h1_rrf_k": 60,
+  "entity_min_cosine": 0.35,
+  "relation_min_cosine": 0.0,
+  "alias_margin": 0.03,
+  "doc_prior_weight": 0.05,
+  "max_units": 20,
+  "max_docs": 10,
+  "max_nodes": 15,
+  "max_relations": 10,
+  "legacy_entity_bonus": false
+}

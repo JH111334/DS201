@@ -1,0 +1,14 @@
+dev,prompt,arm,k,token_f1_pct,em_pct
+A96,P1,Closed,0,54.25,14.58
+A96,P1,Flat,1,41.71,6.25
+A96,P1,Entity,1,39.45,3.13
+A96,P1,Graph,1,40.86,6.25
+B64,P1,Closed,0,47.59,12.5
+B64,P1,Flat,1,45.69,10.94
+B64,P1,Entity,1,41.2,10.94
+B64,P1,Graph,1,38.47,7.81
+B64,P1,Guard,1,44.08,12.5
+A96,P0,budget,0,53.77,
+A96,P0,budget,1,41.94,
+A96,P0,budget,2,40.38,
+A96,P0,budget,4,40.57,

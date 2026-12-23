@@ -6,9 +6,7 @@ from typing import Sequence
 
 try:
     from contracts import (
-        DocumentCandidate,
         EvidenceAlignment,
-        EvidencePacket,
         GraphEvidence,
         KGEntity,
         KGRelation,
@@ -16,15 +14,12 @@ try:
         SemEvalDocument,
         SemEvalImageAsset,
         SemEvalTextUnit,
-        VisualEvidence,
         VisualObject,
         VQAResult,
     )
 except (ImportError, ValueError):
     from SourceCode.contracts import (
-        DocumentCandidate,
         EvidenceAlignment,
-        EvidencePacket,
         GraphEvidence,
         KGEntity,
         KGRelation,
@@ -32,7 +27,6 @@ except (ImportError, ValueError):
         SemEvalDocument,
         SemEvalImageAsset,
         SemEvalTextUnit,
-        VisualEvidence,
         VisualObject,
         VQAResult,
     )

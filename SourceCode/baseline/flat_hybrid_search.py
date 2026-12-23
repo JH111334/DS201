@@ -20,6 +20,15 @@ except (ImportError, ValueError):
     from SourceCode.errors import ProjectContractError
 
 
+def _descending_ranks(scores: np.ndarray, label: str) -> np.ndarray:
+    """Xếp từ 1 theo điểm giảm dần, giữ quy tắc đồng hạng của NumPy."""
+    if not np.all(np.isfinite(scores)):
+        raise ValueError(f"{label} scores contain NaN or Inf values")
+    ranks = np.empty(len(scores), dtype=np.int32)
+    ranks[np.argsort(-scores)] = np.arange(1, len(scores) + 1, dtype=np.int32)
+    return ranks
+
+
 class FlatHybridSearchEngine:
     """Executes parallel BM25 and Dense search, combining ranks via Reciprocal Rank Fusion."""
 
@@ -49,32 +58,22 @@ class FlatHybridSearchEngine:
         if n_docs == 0:
             return []
 
-        # 1. BM25 Lexical branch
         bm25_scores = self.bm25_indexer.score(query.question_text)
-        lexical_ranks = np.empty(n_docs, dtype=np.int32)
-        # Higher score -> better rank (rank 1 is best)
-        lexical_sorted_indices = np.argsort(-bm25_scores)
-        for rank, idx in enumerate(lexical_sorted_indices, start=1):
-            lexical_ranks[idx] = rank
-
-        # 2. Dense Semantic Vector branch
         q_vec = self.text_encoder.encode([query.question_text])[0]
         dense_scores = self.text_encoder.compute_similarity(q_vec, self.corpus_embeddings)
-        dense_ranks = np.empty(n_docs, dtype=np.int32)
-        dense_sorted_indices = np.argsort(-dense_scores)
-        for rank, idx in enumerate(dense_sorted_indices, start=1):
-            dense_ranks[idx] = rank
+        if dense_scores.shape != bm25_scores.shape or bm25_scores.shape != (n_docs,):
+            raise ValueError("Mỗi kênh phải trả đúng một điểm cho mỗi đoạn")
+        lexical_ranks = _descending_ranks(bm25_scores, "BM25")
+        dense_ranks = _descending_ranks(dense_scores, "Dense similarity")
 
-        # 3. Reciprocal Rank Fusion (RRF)
-        # RRF(d) = (1 - alpha) * (1 / (k + rank_bm25)) + alpha * (1 / (k + rank_dense))
+        # Chỉ làm tròn sau khi cộng hai kênh để bảo toàn thứ tự xếp hạng.
         alpha = query.alpha
-        rrf_scores = np.zeros(n_docs, dtype=np.float32)
-        for i in range(n_docs):
-            w_lex = (1.0 - alpha) / (self.k_rrf + lexical_ranks[i])
-            w_dense = alpha / (self.k_rrf + dense_ranks[i])
-            rrf_scores[i] = w_lex + w_dense
-
-        # 4. Rank and construct hits
+        rrf_scores = (
+            (1.0 - alpha) / (self.k_rrf + lexical_ranks)
+            + alpha / (self.k_rrf + dense_ranks)
+        ).astype(np.float32)
+        if not np.all(np.isfinite(rrf_scores)):
+            raise ValueError("RRF scores contain NaN or Inf values")
         ranked_indices = np.argsort(-rrf_scores)
         top_k = min(query.top_k * 4, n_docs)  # Retrieve extra passage candidates for doc aggregation
 

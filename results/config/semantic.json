@@ -1,0 +1,37 @@
+{
+  "provider": "huggingface",
+  "resource_id": "google-bert/bert-base-multilingual-cased",
+  "official_url": "https://huggingface.co/google-bert/bert-base-multilingual-cased",
+  "license_or_terms": "Apache-2.0",
+  "revision": "3f076fdb1ab68d5b2880cb87a0886f315b8146f8",
+  "sha256": "876f584f15ebf14887dec17539c114bb99a032e96b9e72507a51c41e205337fc",
+  "data_role": "BERTScore evaluation only",
+  "split": "Test",
+  "n_per_arm": 20418,
+  "aggregation": "macro F1",
+  "rougeL": "LCS, A2 NFC casefold, whitespace, strip terminal .!?…",
+  "bertscore": "bert-score 0.3.13, bert-base-multilingual-cased, L9, no IDF, no rescale, slow tokenizer",
+  "scale": [
+    0,
+    1
+  ],
+  "model_sha256": {
+    "config.json": "4d10c2021c6b5fbe8b70698abc6ccc6691dc28d1bae9732f7fa1087782feba7e",
+    "model.safetensors": "876f584f15ebf14887dec17539c114bb99a032e96b9e72507a51c41e205337fc",
+    "tokenizer_config.json": "0f6d13e6f4da6f9e24f22ada6bc3be571123d858d7c0c05a8a7cd55a9c23c2e8",
+    "vocab.txt": "fe0fda7c425b48c516fc8f160d594c8022a0808447475c1a7c6d6479763f310c"
+  },
+  "csv_sha256": {
+    "201FINAL.csv": "6e1a4c2ffcea565827f7e4e22dd8122f6573b2cf4cab8f10bbdad3f338712c40",
+    "201FINAL.scores.csv": "47104aedeb69fc1e41ed72e343fc8595f86e038adefe56d4dc9a2b9ee2337b8d"
+  },
+  "batch_size": 48,
+  "block_pairs": 3000,
+  "distinct_pairs": 39031,
+  "seed": 42,
+  "device": "cpu",
+  "torch": "2.10.0+cpu",
+  "transformers": "4.57.6",
+  "dataset": "Dangindev/viet-cultural-vqa",
+  "dataset_revision": "cc8be7959e9667e9802053bc7f50677f70ea5730"
+}

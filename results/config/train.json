@@ -1,0 +1,52 @@
+{
+  "model": {
+    "id": "neulab/CulturalPangea-7B",
+    "llava_revision": "bce12e479bc4dfee2b9c50c88137b01ff51bd483",
+    "revision": "5df045f3d042a66ee07b340ea1ce8b50e96fa58f",
+    "template": "qwen_1_5",
+    "vision": "openai/clip-vit-large-patch14-336",
+    "vision_revision": "ce19dc912ca5cd21c8a653c79e251e808ccabcd1"
+  },
+  "rows": 2017,
+  "optimizer_steps": 127,
+  "runtime": {
+    "torch": "2.11.0+cu130",
+    "transformers": "4.57.6",
+    "accelerate": "1.12.0",
+    "peft": "0.17.1",
+    "Pillow": "11.3.0"
+  },
+  "seed": 42,
+  "cuda": "13.0",
+  "training_arguments": {
+    "num_train_epochs": 1,
+    "per_device_train_batch_size": 1,
+    "gradient_accumulation_steps": 16,
+    "learning_rate": 2e-05,
+    "gradient_checkpointing": true,
+    "gradient_checkpointing_kwargs": {
+      "use_reentrant": false
+    },
+    "bf16": true,
+    "seed": 42,
+    "data_seed": 42,
+    "save_strategy": "steps",
+    "save_steps": 50,
+    "save_total_limit": 2,
+    "logging_steps": 1,
+    "report_to": "none",
+    "remove_unused_columns": false,
+    "label_names": [
+      "labels"
+    ],
+    "max_steps": 127,
+    "logging_strategy": "steps",
+    "logging_nan_inf_filter": false,
+    "lr_scheduler_type": "linear",
+    "warmup_steps": 0,
+    "fp16": false,
+    "optim": "adamw_torch"
+  },
+  "train_max_passages": 2,
+  "objective": "shifted_answer_token_mean_per_effective_batch"
+}

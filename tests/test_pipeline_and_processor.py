@@ -6,9 +6,6 @@ from pathlib import Path
 
 from contracts import (
     MultimodalQuery,
-    SemEvalDocument,
-    SemEvalImageAsset,
-    SemEvalTextUnit,
 )
 from pipeline_orchestrator import build_sample_pipeline
 from preprocessing.data_processor import DataProcessor, compute_sha256

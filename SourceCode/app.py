@@ -155,14 +155,7 @@ def _find_local_assets() -> tuple[Path | None, Path | None]:
     return zip_path, siglip_dir
 
 
-@st.cache_resource
-def load_workspace() -> OfflineDemoWorkspace:
-    """Load portable offline samples, feature index, and verified pipeline."""
-    pipeline = build_sample_pipeline()
-    zip_path, siglip_dir = _find_local_assets()
-    if zip_path is None:
-        return OfflineDemoWorkspace((), np.zeros((0, 512), dtype=np.float32), None, {}, {}, pipeline)
-
+def _read_samples(zip_path: Path) -> tuple[list[OfflineSample], dict[str, str]]:
     samples: list[OfflineSample] = []
     passages_by_title: dict[str, str] = {}
     with ZipFile(zip_path) as zf:
@@ -205,10 +198,10 @@ def load_workspace() -> OfflineDemoWorkspace:
                     image_bytes=zf.read("bundle/" + asset["blob_uri"]),
                 )
             )
+    return samples, passages_by_title
 
-    hsv_vecs = [compute_hsv_512(decode_rgb_image(s.image_bytes, 256)) for s in samples]
-    hsv_mat = np.vstack(hsv_vecs) if hsv_vecs else np.zeros((0, 512), dtype=np.float32)
 
+def _load_siglip(siglip_dir: Path | None, samples: list[OfflineSample]) -> tuple[np.ndarray | None, dict]:
     siglip_mat: np.ndarray | None = None
     siglip_rows: dict[str, int] = {}
     if siglip_dir is not None and samples:
@@ -222,34 +215,28 @@ def load_workspace() -> OfflineDemoWorkspace:
                 matched.append(vecs[row_map[samp.asset_id]].astype(np.float32))
         if len(matched) == len(samples):
             siglip_mat = np.vstack(matched)
+    return siglip_mat, siglip_rows
+
+
+@st.cache_resource
+def load_workspace() -> OfflineDemoWorkspace:
+    """Load portable offline samples, feature index, and verified pipeline."""
+    pipeline = build_sample_pipeline()
+    zip_path, siglip_dir = _find_local_assets()
+    if zip_path is None:
+        return OfflineDemoWorkspace((), np.zeros((0, 512), dtype=np.float32), None, {}, {}, pipeline)
+
+    samples, passages_by_title = _read_samples(zip_path)
+
+    hsv_vecs = [compute_hsv_512(decode_rgb_image(s.image_bytes, 256)) for s in samples]
+    hsv_mat = np.vstack(hsv_vecs) if hsv_vecs else np.zeros((0, 512), dtype=np.float32)
+
+    siglip_mat, siglip_rows = _load_siglip(siglip_dir, samples)
 
     return OfflineDemoWorkspace(tuple(samples), hsv_mat, siglip_mat, siglip_rows, passages_by_title, pipeline)
 
 
-def _render_live_tab(ws: OfflineDemoWorkspace) -> None:
-    st.markdown("### DS201 Retrieval & Cultural VQA Demo (Offline)")
-    col_q, col_res, col_ev = st.columns([1.05, 1.85, 1.35], gap="medium")
-
-    if not ws.samples:
-        with col_q:
-            st.markdown("#### Query")
-            q_txt = st.text_input("Câu hỏi tiếng Việt", value="Cột cờ Hà Nội có liên quan gì đến Nhà Nguyễn?")
-            mode = st.radio("Chiến lược bằng chứng", options=["full_dev", "baseline"], format_func=lambda m: "Đồ thị mKG-RAG (1-hop)" if m == "full_dev" else "Flat RAG")
-            top_k = st.slider("Top-K", 1, 5, 2)
-            st.button("Thực thi", type="primary", width="stretch")
-        res = ws.pipeline.execute(MultimodalQuery(query_id="demo_q", question_text=q_txt or "Đây là gì?", top_k=top_k, mode=mode))
-        with col_res:
-            st.markdown("#### Kết quả Top-K")
-            st.info("Chạy trên dữ liệu mẫu tích hợp trong SourceCode do chưa gắn gói ảnh Wiki40.")
-            for cid in res.citations:
-                st.write(f"- Tư liệu tham chiếu: `{cid}`")
-        with col_ev:
-            st.markdown("#### Hồ sơ Bằng chứng & Trả lời")
-            st.warning(res.answer) if res.is_abstained else st.success(res.answer)
-            with st.expander("Chi tiết đối soát kỹ thuật (Technical Appendix): Gói bằng chứng JSON"):
-                st.json(asdict(res.evidence_packet) if res.evidence_packet else {})
-        return
-
+def _query_controls(col_q, ws: OfflineDemoWorkspace) -> tuple:
     with col_q:
         st.markdown("#### Query")
         uploaded = st.file_uploader("Tải ảnh truy vấn", type=["jpg", "jpeg", "png", "webp"], key="collab_up")
@@ -263,7 +250,10 @@ def _render_live_tab(ws: OfflineDemoWorkspace) -> None:
         rag_mode = st.radio("Chiến lược bằng chứng", ["full_dev", "baseline"], format_func=lambda m: "Đồ thị mKG-RAG (1-hop)" if m == "full_dev" else "Flat RAG")
         top_k = st.slider("Top-K", 1, 10, 8, key="collab_k")
         st.button("Thực thi", type="primary", width="stretch", key="collab_btn")
+    return uploaded, preset, q_txt, metric, top_k, enc, rag_mode
 
+
+def _rank_query(ws: OfflineDemoWorkspace, uploaded, preset, enc: str, metric: str, top_k: int) -> tuple:
     raw = uploaded.getvalue() if uploaded is not None else preset.image_bytes
     q_sha = hashlib.sha256(raw).hexdigest()
     q_img = decode_rgb_image(raw, 384)
@@ -277,19 +267,10 @@ def _render_live_tab(ws: OfflineDemoWorkspace) -> None:
         q_vec = compute_hsv_512(q_img)
         ranked = rank_vectors(ws.hsv_matrix, q_vec, metric=metric, top_k=top_k, exclude_sha=q_sha, sample_shas=sample_shas)
         eff_enc = "HSV 512D (CPU)"
+    return eff_enc, q_img, q_sha, ranked
 
-    vqa_res = ws.pipeline.execute(MultimodalQuery(query_id=f"q:{q_sha[:10]}", question_text=q_txt.strip() or "Đây là gì?", top_k=min(top_k, 3), mode=rag_mode))
-    with col_q:
-        st.image(q_img, caption="Ảnh đầu vào đã chuẩn hóa", width="stretch")
-    with col_res:
-        st.markdown("#### Kết quả Top-K")
-        for s_idx in range(0, len(ranked), 4):
-            cols = st.columns(4, gap="small")
-            for c_i, (r_idx, _, sim) in enumerate(ranked[s_idx : s_idx + 4]):
-                samp = ws.samples[r_idx]
-                with cols[c_i]:
-                    st.image(decode_rgb_image(samp.image_bytes, 256), width="stretch")
-                    st.caption(f"#{s_idx + c_i + 1} · {samp.doc_title} ({sim:.3f})")
+
+def _render_evidence(col_ev, ws: OfflineDemoWorkspace, eff_enc, q_txt: str, ranked, vqa_res) -> None:
     with col_ev:
         st.markdown("#### Hồ sơ Bằng chứng & Trả lời")
         top_title = ws.samples[ranked[0][0]].doc_title if ranked else ""
@@ -315,6 +296,53 @@ def _render_live_tab(ws: OfflineDemoWorkspace) -> None:
         )
         with st.expander("Chi tiết đối soát kỹ thuật (Technical Appendix): Gói bằng chứng JSON"):
             st.json(asdict(vqa_res.evidence_packet) if vqa_res.evidence_packet else {})
+
+
+def _render_without_gallery(ws: OfflineDemoWorkspace, col_q, col_res, col_ev) -> None:
+    with col_q:
+        st.markdown("#### Query")
+        q_txt = st.text_input("Câu hỏi tiếng Việt", value="Cột cờ Hà Nội có liên quan gì đến Nhà Nguyễn?")
+        mode = st.radio("Chiến lược bằng chứng", options=["full_dev", "baseline"], format_func=lambda m: "Đồ thị mKG-RAG (1-hop)" if m == "full_dev" else "Flat RAG")
+        top_k = st.slider("Top-K", 1, 5, 2)
+        st.button("Thực thi", type="primary", width="stretch")
+    res = ws.pipeline.execute(MultimodalQuery(query_id="demo_q", question_text=q_txt or "Đây là gì?", top_k=top_k, mode=mode))
+    with col_res:
+        st.markdown("#### Kết quả Top-K")
+        st.info("Chạy trên dữ liệu mẫu tích hợp trong SourceCode do chưa gắn gói ảnh Wiki40.")
+        for cid in res.citations:
+            st.write(f"- Tư liệu tham chiếu: `{cid}`")
+    with col_ev:
+        st.markdown("#### Hồ sơ Bằng chứng & Trả lời")
+        st.warning(res.answer) if res.is_abstained else st.success(res.answer)
+        with st.expander("Chi tiết đối soát kỹ thuật (Technical Appendix): Gói bằng chứng JSON"):
+            st.json(asdict(res.evidence_packet) if res.evidence_packet else {})
+
+
+def _render_live_tab(ws: OfflineDemoWorkspace) -> None:
+    st.markdown("### DS201 Retrieval & Cultural VQA Demo (Offline)")
+    col_q, col_res, col_ev = st.columns([1.05, 1.85, 1.35], gap="medium")
+
+    if not ws.samples:
+        _render_without_gallery(ws, col_q, col_res, col_ev)
+        return
+
+    uploaded, preset, q_txt, metric, top_k, enc, rag_mode = _query_controls(col_q, ws)
+
+    eff_enc, q_img, q_sha, ranked = _rank_query(ws, uploaded, preset, enc, metric, top_k)
+
+    vqa_res = ws.pipeline.execute(MultimodalQuery(query_id=f"q:{q_sha[:10]}", question_text=q_txt.strip() or "Đây là gì?", top_k=min(top_k, 3), mode=rag_mode))
+    with col_q:
+        st.image(q_img, caption="Ảnh đầu vào đã chuẩn hóa", width="stretch")
+    with col_res:
+        st.markdown("#### Kết quả Top-K")
+        for s_idx in range(0, len(ranked), 4):
+            cols = st.columns(4, gap="small")
+            for c_i, (r_idx, _, sim) in enumerate(ranked[s_idx : s_idx + 4]):
+                samp = ws.samples[r_idx]
+                with cols[c_i]:
+                    st.image(decode_rgb_image(samp.image_bytes, 256), width="stretch")
+                    st.caption(f"#{s_idx + c_i + 1} · {samp.doc_title} ({sim:.3f})")
+    _render_evidence(col_ev, ws, eff_enc, q_txt, ranked, vqa_res)
 
 
 def _render_dl_and_results_tab() -> None:

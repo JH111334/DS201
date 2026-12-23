@@ -1,4 +1,4 @@
-"""Text encoders: BM25 lexical indexer and BGE-M3 dense representation."""
+"""Chỉ mục BM25 và phép chiếu xác định dùng để kiểm thử trên CPU."""
 
 from __future__ import annotations
 
@@ -127,12 +127,11 @@ class BM25Indexer:
 
 
 class DenseTextEncoder:
-    """Dense text encoder supporting 1024D representation (BGE-M3 specification)."""
+    """Chiếu token theo SHA-256. model_name chỉ là nhãn, lớp này không nạp trọng số."""
 
     def __init__(self, dimension: int = 1024, model_name: str = "BAAI/bge-m3") -> None:
         self.dimension = dimension
         self.model_name = model_name
-        self._projection_seed = 42
         self._token_cache: dict[str, np.ndarray] = {}
 
     def _token_vector(self, token: str) -> np.ndarray:
@@ -164,10 +163,7 @@ class DenseTextEncoder:
 
     def encode(self, texts: Sequence[str]) -> np.ndarray:
         """Encode a sequence of texts into an (N, dimension) float32 L2-normalized matrix."""
-        if not texts:
-            return np.empty((0, self.dimension), dtype=np.float32)
-
-        matrix = np.zeros((len(texts), self.dimension), dtype=np.float32)
+        matrix = np.empty((len(texts), self.dimension), dtype=np.float32)
         for i, text in enumerate(texts):
             matrix[i] = self._offline_projection(text)
 
