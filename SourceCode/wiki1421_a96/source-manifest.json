@@ -2,9 +2,9 @@
   "files": [
     {
       "path": "configs/pangea-rag-continuation.json",
-      "sha256": "6e70d90e44da40576826edfcd45900b4ee99172254c4fe79ed3b47679fbde92e",
+      "sha256": "ad7a269a2f0e696cbc6ef8d6136c35743a4340c8ac1fc3e94581e10e0838b933",
       "bytes": 4336,
-      "matches_runtime_manifest": true
+      "matches_runtime_manifest": false
     },
     {
       "path": "configs/wiki1421-stage2.json",
@@ -14,21 +14,21 @@
     },
     {
       "path": "scripts/build_pangea_image_lineage.py",
-      "sha256": "14732d35e39f62b2b2d61505ac08d8e5eeec1788e6e837b637e6f20fd0d3b4d7",
-      "bytes": 7261,
-      "matches_runtime_manifest": true
+      "sha256": "9fe72373b815394e5280a0db78f36bf84fdbeb0b08c6dbb65daf8c9ff5a1bab4",
+      "bytes": 7421,
+      "matches_runtime_manifest": false
     },
     {
       "path": "scripts/prepare_pangea_h1_evidence.py",
-      "sha256": "55bf8cd3b2e4ee7eb7d1888721c3b000bb5339bb3bf0822e68f7024901ed3ca2",
-      "bytes": 26288,
-      "matches_runtime_manifest": true
+      "sha256": "046cc6ef00cbe7fb731357accf2ed59dde4b1efdc49a71da4d141a64c4f2564d",
+      "bytes": 28145,
+      "matches_runtime_manifest": false
     },
     {
       "path": "scripts/run_pangea_rag_experiments.py",
-      "sha256": "5797e2952261dd37df9aaad784d0459c9317f9868f46e8f31ef58be9a98e6891",
-      "bytes": 36786,
-      "matches_runtime_manifest": true
+      "sha256": "d925cd986de348802509ff22bdac14ae103975f837a68a9b5d3faa9fb953a9eb",
+      "bytes": 40761,
+      "matches_runtime_manifest": false
     },
     {
       "path": "scripts/run_pangea_rag_inference.py",
@@ -38,15 +38,15 @@
     },
     {
       "path": "scripts/run_wiki1421_kaggle.py",
-      "sha256": "cec99623cb8b7a26700e63b833cdc3498ff15000b19eff6e6ee23b6c7bc5965d",
-      "bytes": 10324,
-      "matches_runtime_manifest": true
+      "sha256": "b2b510e152a335f04f975b0da9001e41745338d41108c8b2c65e73c7d6f6825e",
+      "bytes": 10689,
+      "matches_runtime_manifest": false
     },
     {
       "path": "scripts/run_wiki1421_stage2.py",
-      "sha256": "eb605870c2091051521b798d994cbfe7818d2a0df9df63691bd297fc7823fea6",
-      "bytes": 26308,
-      "matches_runtime_manifest": true
+      "sha256": "67ee2d0a960a122230621e28d35e82d3c6536727cbf175ab4710f05ef53b4726",
+      "bytes": 28665,
+      "matches_runtime_manifest": false
     },
     {
       "path": "src/ds201_temporal_learning/__init__.py",
@@ -56,8 +56,8 @@
     },
     {
       "path": "src/ds201_temporal_learning/contracts.py",
-      "sha256": "8b7adf5fa8accc8695e5c10bfda8dc3106ff3d89abd395cc9e11cddaeb46c934",
-      "bytes": 9688,
+      "sha256": "83f56bd84471d55721f52e4c7f5db925737722f307e382ddb16ffc0a3edc8e8f",
+      "bytes": 9056,
       "matches_runtime_manifest": false,
       "runtime_sha256": "2a576bcaf4c527fbaaa1b538f8b3fbd878b0f46d67f16d1e3ca0e19b274365e0",
       "runtime_equivalence": "AST_EQUAL_WHITESPACE_ONLY"
@@ -84,9 +84,9 @@
     },
     {
       "path": "src/ds201_temporal_learning/evidence/wiki1421_packets.py",
-      "sha256": "8db00ebd683cda9f7a7e377f46c0ce7a8b397365a016c3bf6c021cb088ff1b21",
-      "bytes": 7199,
-      "matches_runtime_manifest": true
+      "sha256": "ea2a91a34b0e09701cd982e801e35d5011923da6ddf09dc09e45df320f7f59e1",
+      "bytes": 7649,
+      "matches_runtime_manifest": false
     },
     {
       "path": "src/ds201_temporal_learning/graph/__init__.py",
@@ -96,21 +96,21 @@
     },
     {
       "path": "src/ds201_temporal_learning/graph/topk_graph_search.py",
-      "sha256": "955ffea1514d8f9b2be779bdfbb3b5df6d1ffdb3d7d74fb0eb97155c1bfa01cf",
-      "bytes": 8108,
-      "matches_runtime_manifest": true
+      "sha256": "61a9acb1bff75a4fd5c87b9b1e9889ed8e2eeb6080da6f72ff99e7773429b1aa",
+      "bytes": 9151,
+      "matches_runtime_manifest": false
     },
     {
       "path": "src/ds201_temporal_learning/graph/wiki1421_bundle.py",
-      "sha256": "271d78756ffa9a717635af2c733210220974b8658751d2bd42b6126259a9f26d",
-      "bytes": 17438,
-      "matches_runtime_manifest": true
+      "sha256": "a5cc7cd1012f103ad4a20bf74791a948badf7019e3865ccfe663a54f5258a9bf",
+      "bytes": 18822,
+      "matches_runtime_manifest": false
     },
     {
       "path": "src/ds201_temporal_learning/graph/wiki1421_provenance.py",
-      "sha256": "089332aac9e5bd4700a375ff3abb5e55d2825dcc181089d6d4d9c5b6d72de8a0",
-      "bytes": 13259,
-      "matches_runtime_manifest": true
+      "sha256": "ec8f99e8b604c948cc1660dd04d1c6980b5de5250f928ff4dd77041d704fcb0c",
+      "bytes": 14423,
+      "matches_runtime_manifest": false
     },
     {
       "path": "src/ds201_temporal_learning/graph/wiki1421_queries.py",
@@ -120,9 +120,9 @@
     },
     {
       "path": "src/ds201_temporal_learning/graph/wiki1421_retrieval.py",
-      "sha256": "5fedad4701d88d5d2f5d6ce50ebdca8ea9eb92314a0790d1d63f68370ada04be",
-      "bytes": 15182,
-      "matches_runtime_manifest": true
+      "sha256": "8762174524a8e2da70b8290cd6675cdf38d7a9d2ae7aa7300afae9545b261eea",
+      "bytes": 15222,
+      "matches_runtime_manifest": false
     },
     {
       "path": "src/ds201_temporal_learning/normalization/__init__.py",
@@ -144,15 +144,15 @@
     },
     {
       "path": "src/ds201_temporal_learning/ServiceAdapters/pangea_continuation.py",
-      "sha256": "b4400878e2253f8b94339e7619a25b68bf83539c4fbf34cff8fb59c4e21ae7e9",
+      "sha256": "fde5ad7ce47d1e53f1fad29beba66cf3842bc1a3a0fdb0f8dadaf6c450cb3875",
       "bytes": 10475,
-      "matches_runtime_manifest": true
+      "matches_runtime_manifest": false
     },
     {
       "path": "src/ds201_temporal_learning/ServiceAdapters/pangea_release.py",
-      "sha256": "1f9ba072aa69f10002f560f3b9163f437f306c64a7b298ca0d363ceeca8be284",
-      "bytes": 19032,
-      "matches_runtime_manifest": true
+      "sha256": "80b943d6b69ba926ae02f83735c6e447cf7f6a8fc408a4f503e8257bff0b3b01",
+      "bytes": 19582,
+      "matches_runtime_manifest": false
     },
     {
       "path": "src/ds201_temporal_learning/ServiceAdapters/vcvqa_native/pangea.py",
@@ -162,15 +162,15 @@
     },
     {
       "path": "src/ds201_temporal_learning/ServiceAdapters/vcvqa_native/run_vqa.py",
-      "sha256": "e712055e99370887a1d2167ea2af49f7e28868ed0cad9b25173118c9a4b8d1f3",
-      "bytes": 20084,
-      "matches_runtime_manifest": true
+      "sha256": "bb30d01559295ca74794ffb6401649d447ea2cccb87cb4e7351464c863062b96",
+      "bytes": 20558,
+      "matches_runtime_manifest": false
     },
     {
       "path": "src/ds201_temporal_learning/ServiceAdapters/vcvqa_native/score_vqa.py",
-      "sha256": "63e79fabde6d6198e181273d4868739b072570a3980f0c1c0c98acd5f02fc558",
-      "bytes": 7785,
-      "matches_runtime_manifest": true
+      "sha256": "de0c2f654d44b70d4d5c07d3271321c80e963ccaeb758845d89f3459cad4ae95",
+      "bytes": 8150,
+      "matches_runtime_manifest": false
     },
     {
       "path": "src/ds201_temporal_learning/ServiceAdapters/wiki1421_device.py",
@@ -192,33 +192,33 @@
     },
     {
       "path": "src/ds201_temporal_learning/vqa/a2_experiment_scores.py",
-      "sha256": "0c699486688a02c00e3db6b98f37c50977ac163f3f4dfcc32b9348f4235353cb",
-      "bytes": 15199,
-      "matches_runtime_manifest": true
+      "sha256": "324609714215983501fdebc04d81152f4d28c20ba5c07eafb31153758ba857db",
+      "bytes": 15240,
+      "matches_runtime_manifest": false
     },
     {
       "path": "src/ds201_temporal_learning/vqa/experiments.py",
-      "sha256": "fa8e04db328d51a0cb4fedd2c9d7677944c5693a6023fec06fbd4eea1f293b8e",
-      "bytes": 14021,
-      "matches_runtime_manifest": true
+      "sha256": "8d5887e4e7a98419db4e6d26a55b0e7d8ba0171e51e6570b3b5ecae93b8101e6",
+      "bytes": 14579,
+      "matches_runtime_manifest": false
     },
     {
       "path": "src/ds201_temporal_learning/vqa/oracle.py",
-      "sha256": "948caf72c9f5cfeed7f30c666d74114c88c91bf9efe7460b62587a610fd514b3",
-      "bytes": 5605,
-      "matches_runtime_manifest": true
+      "sha256": "77b2b323379f4317ec8a6fa9704eb9012ce80495d98f53082ffdf6d6596d461f",
+      "bytes": 6328,
+      "matches_runtime_manifest": false
     },
     {
       "path": "src/ds201_temporal_learning/vqa/pangea_cohorts.py",
-      "sha256": "75621fb1ed30564c055d0d72e33fa2d7774709ca003e713698e7cddd40126c9b",
-      "bytes": 8999,
-      "matches_runtime_manifest": true
+      "sha256": "9dcffa1049c7cda4fd1725bf0e3265832f6f3c7bcd44bf8701d1bf34dbaf86e9",
+      "bytes": 10019,
+      "matches_runtime_manifest": false
     },
     {
       "path": "src/ds201_temporal_learning/vqa/vqa_inference_engine.py",
-      "sha256": "665a0a24b4ad6c78fdb4dfeb26dc199eda9fe293343e094656d4f5969b11d71b",
-      "bytes": 3879,
-      "matches_runtime_manifest": true
+      "sha256": "5b3818779aa56868032cfdb64715d4f0d8f89545e95510d0e2d8ae40b2bec293",
+      "bytes": 3809,
+      "matches_runtime_manifest": false
     },
     {
       "path": "tests/test_pangea_h1_preparation.py",
@@ -228,8 +228,8 @@
     },
     {
       "path": "tests/test_pangea_rag_experiments.py",
-      "sha256": "00cb7c82a3b1887c75f984a832569e6c7ee88c5f35068f5557b3a77f54c14067",
-      "bytes": 25245,
+      "sha256": "1f360a59ca446524ee2e98285e1bd07567f39d3777d7742725ae5988d0acbae4",
+      "bytes": 25151,
       "matches_runtime_manifest": false
     },
     {
@@ -296,8 +296,8 @@
     },
     {
       "path": "kaggle/kernel-e2e/run.py",
-      "sha256": "35b9cfd971160c876b7bdc6d25fe7fcbe1e02bfbc99717d5c3531fa40ac08957",
-      "bytes": 17415,
+      "sha256": "cf9a5fe4e3c50775e15b061349438bfbfe738a7e7ca1f151459a4bc6ba6c3adc",
+      "bytes": 17742,
       "matches_runtime_manifest": false
     },
     {
@@ -310,8 +310,8 @@
     },
     {
       "path": "kaggle/kernel-resume/run.py",
-      "sha256": "81ff34f9168ab29e04dd539108a5f28c91998cc2317f0e1b9c75ae92face253e",
-      "bytes": 19787,
+      "sha256": "9d3e7fee36e06a58a6779f30e5792e22221bd1d9d3723d972a7c1a0e16b8d601",
+      "bytes": 20114,
       "matches_runtime_manifest": false
     },
     {
@@ -325,5 +325,5 @@
   ],
   "runtime_tree_sha256": "908b0cc7c2af0bf4c7dcc12d0e22ac34683902d1a766a499581261a4813690fe",
   "first_run_tree_sha256": "db36e06e7fa6ed9124e760d6287527f6cf1067ba452082252e148fa437b40ba7",
-  "scope": "Exact executable dependency closure and Kaggle launch sources for Wiki1421 Dev A96"
+  "scope": "Executable source closure after CPU refactoring. Runtime hashes identify the original A96 runs."
 }

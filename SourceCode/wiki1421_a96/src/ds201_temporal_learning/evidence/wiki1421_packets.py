@@ -12,6 +12,29 @@ from ..graph.wiki1421_retrieval import RetrievalResult
 from ..ServiceAdapters.pangea_continuation import RenderedEvidence
 from ..vqa.experiments import limit_packet
 
+from typing import TypedDict
+
+
+class PassageSource(TypedDict):
+    """Trường văn bản và nguồn của đoạn truy xuất."""
+
+    title: str
+    text: str
+    doc_id: str
+    source_url: str
+
+
+class GraphSource(TypedDict):
+    """Vị trí trích dẫn và mã bằng chứng của cạnh."""
+
+    unit_ids: list[str]
+    quote: str
+    doc_id: str
+    source_revision: str
+    section_key: str
+    segments: list[dict[str, Any]]
+    evidence_id: str
+
 Passage = dict[str, str]
 Render = Callable[[Sequence[Passage]], RenderedEvidence]
 _SENTENCE_END = re.compile(r"[.!?…]\s+")
@@ -22,7 +45,7 @@ def normalized(text: str) -> str:
     return " ".join(unicodedata.normalize("NFC", text).split())
 
 
-def native_passage(unit_id: str, unit: Mapping[str, Any], *, text: str | None = None) -> Passage:
+def native_passage(unit_id: str, unit: PassageSource, *, text: str | None = None) -> Passage:
     """Giữ đúng tiêu đề, section và URL như H1 export."""
     title = unit["title"]
     if unit.get("section_title"):
@@ -36,7 +59,7 @@ def native_passage(unit_id: str, unit: Mapping[str, Any], *, text: str | None = 
     }
 
 
-def graph_passage(source: Mapping[str, Any], corpus: Mapping[str, dict]) -> tuple[Passage, str]:
+def graph_passage(source: GraphSource, corpus: Mapping[str, dict]) -> tuple[Passage, str]:
     """Dùng đoạn nguồn nguyên vẹn hoặc quote xuyên unit cùng bối cảnh."""
     ids = source["unit_ids"]
     quote = source["quote"]

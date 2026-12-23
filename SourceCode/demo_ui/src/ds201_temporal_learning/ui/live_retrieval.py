@@ -17,7 +17,6 @@ from PIL import Image, ImageOps
 
 from ..contracts import (
     DocumentCandidate,
-    EvidencePacket,
     GraphEvidence,
     GraphNodeEvidence,
     GraphTripletEvidence,
@@ -27,7 +26,7 @@ from ..contracts import (
 from ..evidence.evidence_packager import EvidencePackager
 from ..graph.b2_graph import B2Graph, GraphEdge
 from ..retrieval.b2_handoff import b2_result_to_document_candidates, load_wiki40_handoff
-from ..retrieval.b2_index import B2Index, Catalog, scope
+from ..retrieval.b2_index import B2Index, Catalog, Occurrence, scope
 from ..retrieval.b2_retriever import B2Config, B2Query, B2Result, B2Retriever, EmbeddingPair, flat_evidence_candidates
 
 SUPPORTED_METRICS = frozenset({"cosine", "euclidean"})
@@ -427,6 +426,45 @@ def _build_b2_res(query_sha, catalog, top_k, doc_hits, image_hits):
     return b2_res
 
 
+def _map_occurrences(
+    catalog: Catalog, occs: tuple[Occurrence, ...], samp: LiveGallerySample, sim: float,
+    doc_map: dict[tuple[str, str], dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Gộp theo phiên bản bài viết và giữ thứ tự lần xuất hiện của ảnh."""
+    ev_hits = []
+    for occ in occs:
+        s_key = scope(occ)
+        cids = catalog.by_section.get(s_key, ())
+        ev_hits.append(
+            {
+                "occurrence_id": occ["occurrence_id"],
+                "doc_id": occ["doc_id"],
+                "source_revision": occ["source_revision"],
+                "section_key": occ["section_key"],
+                "source_url": occ["source_url"],
+                "chunk_id": cids[0] if cids else None,
+                "score_text": None,
+            }
+        )
+        dkey = (occ["doc_id"], occ["source_revision"])
+        d_entry = doc_map.setdefault(
+            dkey,
+            {
+                "rank": 0,
+                "doc_id": dkey[0],
+                "source_revision": dkey[1],
+                "source_url": occ["source_url"],
+                "score_image": sim,
+                "asset_ids": [],
+                "occurrence_ids": [],
+            },
+        )
+        if samp.asset_id not in d_entry["asset_ids"]:
+            d_entry["asset_ids"].append(samp.asset_id)
+        d_entry["occurrence_ids"].append(occ["occurrence_id"])
+    return ev_hits
+
+
 def _synthesize_b2_from_hsv(
     ws: LiveRetrievalWorkspace,
     ranked_rows: list[tuple[int, float, float]],
@@ -460,37 +498,7 @@ def _synthesize_b2_from_hsv(
         samp = (ws.color_gallery or ws.samples)[idx]
         asset = by_asset_id.get(samp.asset_id)
         occs = catalog.occurrences.get(samp.asset_id, ()) if asset else ()
-        ev_hits = []
-        for occ in occs:
-            s_key = scope(occ)
-            cids = catalog.by_section.get(s_key, ())
-            ev_hits.append(
-                {
-                    "occurrence_id": occ["occurrence_id"],
-                    "doc_id": occ["doc_id"],
-                    "source_revision": occ["source_revision"],
-                    "section_key": occ["section_key"],
-                    "source_url": occ["source_url"],
-                    "chunk_id": cids[0] if cids else None,
-                    "score_text": None,
-                }
-            )
-            dkey = (occ["doc_id"], occ["source_revision"])
-            d_entry = doc_map.setdefault(
-                dkey,
-                {
-                    "rank": 0,
-                    "doc_id": dkey[0],
-                    "source_revision": dkey[1],
-                    "source_url": occ["source_url"],
-                    "score_image": sim,
-                    "asset_ids": [],
-                    "occurrence_ids": [],
-                },
-            )
-            if samp.asset_id not in d_entry["asset_ids"]:
-                d_entry["asset_ids"].append(samp.asset_id)
-            d_entry["occurrence_ids"].append(occ["occurrence_id"])
+        ev_hits = _map_occurrences(catalog, occs, samp, sim, doc_map)
         image_hits.append(
             {
                 "rank": rank_i,
@@ -621,26 +629,21 @@ def search_images(
     return ImageRanking(query_img, query_sha, effective_encoder, tuple(ui_hits), b2_res, tuple(warnings))
 
 
-def execute_live_retrieval(
-    ws: LiveRetrievalWorkspace,
-    *,
-    question_text: str,
-    metric: str,
-    rag_mode: str,
-    requested_encoder: str,
-    top_k: int,
-    preset: LiveGallerySample | None = None,
-    uploaded_bytes: bytes | None = None,
-) -> LiveRetrievalResponse:
-    """Execute live visual retrieval and build real Wiki40 + mKG EvidencePacket."""
-    ranking = search_images(
-        ws, question_text=question_text, metric=metric, requested_encoder=requested_encoder,
-        top_k=top_k, preset=preset, uploaded_bytes=uploaded_bytes,
-    )
-    cleaned_q = question_text.strip() or "Đây là gì?"
-    query_img, query_sha, effective_encoder = ranking.image, ranking.sha, ranking.encoder
-    ui_hits, b2_res, warnings = ranking.hits, ranking.result, list(ranking.warnings)
+@dataclass(frozen=True, slots=True)
+class _Evidence:
+    """Cùng nguồn cho gói suy luận và bản hiển thị rút gọn."""
 
+    candidates: tuple[DocumentCandidate, ...]
+    nodes: dict[str, GraphNodeEvidence]
+    triplets: list[GraphTripletEvidence]
+    passages: list[dict[str, str]]
+    display_triplets: list[dict[str, str]]
+
+
+def _collect_evidence(
+    ws: LiveRetrievalWorkspace, b2_res: B2Result | None, rag_mode: str
+) -> _Evidence:
+    """Giữ đoạn truy xuất ban đầu khi đồ thị không trả về đoạn phù hợp."""
     # Resolve Flat passages + Graph 1-hop triplets via real Wiki40 Catalog & B2Graph
     passages_out: list[dict[str, str]] = []
     triplets_out: list[dict[str, str]] = []
@@ -689,6 +692,18 @@ def execute_live_retrieval(
                 )
             )
 
+    return _Evidence(doc_candidates, contract_nodes, contract_triplets, passages_out, triplets_out)
+
+
+def _answer_from_evidence(
+    ranking: ImageRanking, cleaned_q: str, rag_mode: str, top_k: int,
+    evidence: _Evidence, warnings: list[str],
+) -> VQAResult:
+    """Không dùng cạnh và ứng viên để trả lời câu hỏi ngoài miền."""
+    query_sha, ui_hits = ranking.sha, ranking.hits
+    doc_candidates = evidence.candidates
+    contract_nodes, contract_triplets = evidence.nodes, evidence.triplets
+    passages_out = evidence.passages
     out_of_domain = bool(OUT_OF_DOMAIN_RE.search(cleaned_q))
     if out_of_domain:
         doc_candidates = ()
@@ -740,7 +755,33 @@ def execute_live_retrieval(
         citations=tuple(d.doc_id for d in doc_candidates[:3]),
         evidence_packet=packet,
     )
-    packet_dict = asdict(packet)
+    return vqa_res
+
+
+def execute_live_retrieval(
+    ws: LiveRetrievalWorkspace,
+    *,
+    question_text: str,
+    metric: str,
+    rag_mode: str,
+    requested_encoder: str,
+    top_k: int,
+    preset: LiveGallerySample | None = None,
+    uploaded_bytes: bytes | None = None,
+) -> LiveRetrievalResponse:
+    """Execute live visual retrieval and build real Wiki40 + mKG EvidencePacket."""
+    ranking = search_images(
+        ws, question_text=question_text, metric=metric, requested_encoder=requested_encoder,
+        top_k=top_k, preset=preset, uploaded_bytes=uploaded_bytes,
+    )
+    cleaned_q = question_text.strip() or "Đây là gì?"
+    query_img, query_sha, effective_encoder = ranking.image, ranking.sha, ranking.encoder
+    ui_hits, b2_res, warnings = ranking.hits, ranking.result, list(ranking.warnings)
+
+    evidence = _collect_evidence(ws, b2_res, rag_mode)
+    passages_out, triplets_out = evidence.passages, evidence.display_triplets
+    vqa_res = _answer_from_evidence(ranking, cleaned_q, rag_mode, top_k, evidence, warnings)
+    packet_dict = asdict(vqa_res.evidence_packet)
     return LiveRetrievalResponse(
         query_image=query_img,
         query_sha256=query_sha,

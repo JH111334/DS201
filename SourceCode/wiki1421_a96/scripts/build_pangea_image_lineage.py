@@ -106,6 +106,19 @@ def verified_inventory(path: Path, expected_hash: str, revision: str) -> dict[st
     return result
 
 
+def _read_queries(args: argparse.Namespace) -> Any:
+    """Kiểm tra khóa duy nhất trước khi ghép ảnh với truy vấn."""
+    queries = {}
+    with args.queries.open(encoding="utf-8-sig") as stream:
+        for line in stream:
+            if line.strip():
+                row = json.loads(line)
+                if row["query_id"] in queries:
+                    raise ValueError("Query ID lặp trong A2")
+                queries[row["query_id"]] = row
+    return queries
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("protocol", "queries", "splits", "out"):
@@ -122,14 +135,7 @@ def main() -> int:
         memberships = json.loads(args.splits.read_text(encoding="utf-8-sig"))["query_ids"]
         if {name: len(ids) for name, ids in memberships.items()} != pins["split_counts"]:
             raise ValueError("Số query từng split khác A2 đã ghim")
-        queries = {}
-        with args.queries.open(encoding="utf-8-sig") as stream:
-            for line in stream:
-                if line.strip():
-                    row = json.loads(line)
-                    if row["query_id"] in queries:
-                        raise ValueError("Query ID lặp trong A2")
-                    queries[row["query_id"]] = row
+        queries = _read_queries(args)
         if args.verified_inventory:
             hashes = verified_inventory(
                 args.verified_inventory, pins["image_inventory_sha256"], pins["a2_revision"]

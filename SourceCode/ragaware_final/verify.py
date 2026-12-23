@@ -61,6 +61,17 @@ def verify() -> None:
         print(arm, "EM / F1 / BLEU-4", *(f"{v:+.2f}%" for v in gains))
 
 
+def _verify_paired_deltas(arrays, np, metrics) -> None:
+    """Đối chiếu số câu tăng, hòa và giảm theo từng mốc."""
+    for arm in ARMS:
+        for base in (BASE, "G1_lora_closed"):
+            for j, key in enumerate(("em","f1")):
+                diff = arrays[arm][:, j] - arrays[base][:, j]
+                diff[np.abs(diff) < 1e-12] = 0
+                saved = metrics["paired"][f"{arm}_{base}_{key}"]
+                require([int((diff > 0).sum()), int((diff == 0).sum()), int((diff < 0).sum())]
+                        == [saved[k] for k in ("wins","ties","losses")], arm + key)
+
 def replay(folder: Path) -> None:
     """Chấm lại từ nhãn A2 và các tệp dự đoán có mã băm trùng khớp."""
     import sys
@@ -91,14 +102,7 @@ def replay(folder: Path) -> None:
                                    [[" ".join(a2.tokens(t)) for t in answers]])
         for k, v in zip(("em","f1","bleu"), (*values.mean(0), result.score/100), strict=True):
             require(abs(metrics[arm][k] - v) < 1e-10, arm + " " + k)
-    for arm in ARMS:
-        for base in (BASE, "G1_lora_closed"):
-            for j, key in enumerate(("em","f1")):
-                diff = arrays[arm][:, j] - arrays[base][:, j]
-                diff[np.abs(diff) < 1e-12] = 0
-                saved = metrics["paired"][f"{arm}_{base}_{key}"]
-                require([int((diff > 0).sum()), int((diff == 0).sum()), int((diff < 0).sum())]
-                        == [saved[k] for k in ("wins","ties","losses")], arm + key)
+    _verify_paired_deltas(arrays, np, metrics)
 
 
 if __name__ == "__main__":

@@ -23,6 +23,11 @@ from .experiments import (
     valid_sha,
 )
 
+JsonScalar = str | int | float | bool | None
+JsonValue = JsonScalar | list["JsonValue"] | dict[str, "JsonValue"]
+JsonRecord = dict[str, JsonValue]
+JsonView = Mapping[str, JsonValue]
+
 SCORES_SCHEMA = "ds201-pangea-rag-scores-v1"
 POLICY_SCHEMA = "ds201-pangea-rag-policy-v1"
 
@@ -30,9 +35,9 @@ POLICY_SCHEMA = "ds201-pangea-rag-policy-v1"
 def read_run(
     predictions: Path,
     receipt: Path,
-    arm: Mapping[str, Any],
+    arm: JsonView,
     ids: Sequence[str],
-) -> list[dict[str, Any]]:
+) -> list[JsonRecord]:
     """Chỉ nhận predictions nguyên vẹn của đúng cache key và đúng thứ tự ID."""
     record = json.loads(receipt.read_bytes())
     require(record.get("schema_version") == RUN_SCHEMA, "Sai schema biên nhận sinh")
@@ -49,7 +54,7 @@ def open_a2_scorer(
     inference: Path,
     evaluator: Path,
     ids: Sequence[str],
-) -> tuple[Any, dict[str, Any]]:
+) -> tuple[Any, JsonRecord]:
     """Nạp chính xác scorer gốc và chỉ mở refs cho đánh giá validation."""
     files = {
         "scorer_sha256": scorer_path,
@@ -74,10 +79,10 @@ def open_a2_scorer(
 def score_run(
     scorer: Any,
     path: Path,
-    rows: Sequence[Mapping[str, Any]],
+    rows: Sequence[JsonView],
     ids: Sequence[str],
-    refs: dict[str, Any],
-) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
+    refs: JsonRecord,
+) -> tuple[dict[str, JsonRecord], JsonRecord]:
     """Giữ EM/F1 của scorer A2 và tổng hợp trace tài nguyên đã ghi."""
     details, summary = scorer.score_run(path, list(ids), refs)
     trace_fields = ("input_unit_ids", "evidence_tokens", "input_tokens", "generated_tokens")
@@ -92,7 +97,7 @@ def score_run(
     return output, summary
 
 
-def attach_metrics(summary: dict[str, Any], rows: Sequence[Mapping[str, Any]]) -> None:
+def attach_metrics(summary: JsonRecord, rows: Sequence[JsonView]) -> None:
     """Báo token/latency có mẫu số và bỏ trống trường không đo."""
     for key in ("evidence_tokens", "input_tokens", "generated_tokens"):
         values = [row[key] for row in rows if key in row]
@@ -122,7 +127,7 @@ def paired_cluster_bootstrap(
     groups: Mapping[str, str],
     replicates: int = 10_000,
     seed: int = 42,
-) -> dict[str, Any]:
+) -> JsonRecord:
     """Tái lấy mẫu nguyên cụm ảnh trên contrast đã ghép theo query."""
     require(set(differences) == set(groups) and differences, "Contrast không khớp các nhóm")
     require(type(replicates) is int and replicates > 0, "Số bootstrap phải dương")
@@ -154,12 +159,12 @@ def paired_cluster_bootstrap(
 
 
 def contrast(
-    scores: Mapping[str, Mapping[str, Mapping[str, Any]]],
+    scores: Mapping[str, Mapping[str, JsonView]],
     groups: Mapping[str, str],
     weights: Mapping[str, int],
     metric: str,
     replicates: int,
-) -> dict[str, Any]:
+) -> JsonRecord:
     """Tính tương tác trực tiếp từ chênh lệch theo từng query."""
     require(sum(weights.values()) == 0, "Trọng số contrast phải tổng bằng 0")
     require(all(set(scores[name]) == set(groups) for name in weights), "Mất cặp query")
@@ -173,10 +178,10 @@ def contrast(
 
 def compare_arms(
     phase: str,
-    scores: Mapping[str, Mapping[str, Mapping[str, Any]]],
+    scores: Mapping[str, Mapping[str, JsonView]],
     groups: Mapping[str, str],
     replicates: int,
-) -> dict[str, Any]:
+) -> JsonRecord:
     """Dùng contrast định trước, kèm mẫu số cứu/hỏng theo EM."""
     anchor = "A0" if phase == "CONFIRM" else next(iter(scores))
     pairs = [(name, anchor) for name in scores if name != anchor]
@@ -212,13 +217,13 @@ def compare_arms(
 
 def question_slice_metrics(
     phase: str,
-    scores: Mapping[str, Mapping[str, Mapping[str, Any]]],
+    scores: Mapping[str, Mapping[str, JsonView]],
     groups: Mapping[str, str],
     strata: Mapping[str, str],
     *,
     choices: Mapping[str, str] | None = None,
     replicates: int = 10_000,
-) -> dict[str, Any]:
+) -> JsonRecord:
     """Báo riêng proxy câu nhận diện chung và phần còn lại, giữ cặp theo ảnh."""
     require(set(groups) == set(strata), "Question strata khác tập query")
     require(choices is None or set(choices) == set(groups), "Choices khác tập strata")
@@ -254,8 +259,8 @@ def question_slice_metrics(
 
 
 def gate_features(
-    rankings: Mapping[str, dict[str, Any]],
-    packets: Mapping[str, dict[str, Any]],
+    rankings: Mapping[str, JsonRecord],
+    packets: Mapping[str, JsonRecord],
     ids: Sequence[str],
 ) -> dict[str, float | None]:
     """Lấy margin điểm của hai tài liệu đầu từ ranking và packet hợp lệ."""
@@ -298,11 +303,11 @@ def gate_features(
 
 
 def fit_gate(
-    scores: Mapping[str, Mapping[str, Mapping[str, Any]]],
+    scores: Mapping[str, Mapping[str, JsonView]],
     features: Mapping[str, float | None],
-    source: Mapping[str, Any],
+    source: JsonView,
     token_tolerance: float = 0.005,
-) -> dict[str, Any]:
+) -> JsonRecord:
     """Chọn K* và ngưỡng trên A96; chỉ xuất tín hiệu hợp lệ lúc inference."""
     ids = list(features)
     require(set(scores) == {"K0", "K1", "K2", "K4"}, "Fit gate chỉ nhận trọn EXP-A")
@@ -342,7 +347,7 @@ def fit_gate(
     }
 
 
-def gate_choice(policy: Mapping[str, Any], features: Mapping[str, float | None]) -> dict[str, str]:
+def gate_choice(policy: JsonView, features: Mapping[str, float | None]) -> dict[str, str]:
     """Cổng đông cứng chỉ đọc điểm đã truy xuất; tie và missing về Closed."""
     require(policy.get("schema_version") == POLICY_SCHEMA, "Sai schema cổng")
     require(policy.get("feature") == "top2_distinct_doc_rrf_margin", "Sai loại tín hiệu cổng")
@@ -360,6 +365,6 @@ def gate_choice(policy: Mapping[str, Any], features: Mapping[str, float | None])
     }
 
 
-def scores_fingerprint(scores: Mapping[str, Any]) -> str:
+def scores_fingerprint(scores: JsonView) -> str:
     """Tách hash nội dung scores khỏi metadata ghi receipt."""
     return fingerprint(scores)

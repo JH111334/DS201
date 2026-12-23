@@ -119,10 +119,11 @@ def get_host_ram_mb() -> float:
     try:
         with open("/proc/self/status", "r", encoding="utf-8") as f:
             for line in f:
-                if line.startswith("VmHWM:") or line.startswith("VmRSS:"):
-                    parts = line.split()
-                    if len(parts) >= 2 and parts[1].isdigit():
-                        return round(int(parts[1]) / 1024.0, 2)
+                if not (line.startswith("VmHWM:") or line.startswith("VmRSS:")):
+                    continue
+                parts = line.split()
+                if len(parts) >= 2 and parts[1].isdigit():
+                    return round(int(parts[1]) / 1024.0, 2)
     except Exception:
         logging.getLogger(__name__).debug("Failure in get_host_ram_mb while handling open")
     try:
@@ -325,371 +326,402 @@ def parse_args() -> argparse.Namespace:
     return p.parse_args()
 
 
-def main() -> None:
-    import torch
-    from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
+class _RegionExtraction:
+    """Một lần trích xuất ROI, có thể tiếp tục từ các shard đã kiểm chứng."""
 
-    t0 = time.time()
-    args = parse_args()
 
-    clean_dir = args.clean_dir.resolve()
-    blob_root = args.blob_root.resolve()
-    dino_rev = DINO.identity
-    cfg_fp = build_step1_config_fingerprint(args)
-    # Tách nhánh thư mục checkpoint theo fingerprint cấu hình để đổi tham số không bao giờ đạp lên bản cũ!
-    ckpt_dir = args.checkpoint_dir.resolve() / f"cfg_{cfg_fp}"
-    out_dir = args.output_dir.resolve()
-    ckpt_dir.mkdir(parents=True, exist_ok=True)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    def run(self) -> None:
+        self.t0 = time.time()
+        self.args = parse_args()
 
-    assets_all = load_jsonl(clean_dir / "image_assets.jsonl")
-    occs_all = load_jsonl(clean_dir / "document_images.jsonl")
-    docs_all = load_jsonl(clean_dir / "documents.jsonl")
+        clean_dir = self.args.clean_dir.resolve()
+        self.blob_root = self.args.blob_root.resolve()
+        self.dino_rev = DINO.identity
+        self.cfg_fp = build_step1_config_fingerprint(self.args)
+        # Tách nhánh thư mục checkpoint theo fingerprint cấu hình để đổi tham số không bao giờ đạp lên bản cũ!
+        self.ckpt_dir = self.args.checkpoint_dir.resolve() / f"cfg_{self.cfg_fp}"
+        self.out_dir = self.args.output_dir.resolve()
+        self.ckpt_dir.mkdir(parents=True, exist_ok=True)
+        self.out_dir.mkdir(parents=True, exist_ok=True)
 
-    if not assets_all:
-        raise FileNotFoundError(f"Không tìm thấy image_assets.jsonl trong {clean_dir}")
+        self.assets_all = load_jsonl(clean_dir / "image_assets.jsonl")
+        self.occs_all = load_jsonl(clean_dir / "document_images.jsonl")
+        docs_all = load_jsonl(clean_dir / "documents.jsonl")
 
-    if args.max_assets > 0:
-        assets_all = assets_all[: args.max_assets]
-        allowed = {a["asset_id"] for a in assets_all}
-        occs_all = [o for o in occs_all if o["asset_id"] in allowed]
+        if not self.assets_all:
+            raise FileNotFoundError(f"Không tìm thấy image_assets.jsonl trong {clean_dir}")
 
-    doc_rev_map = {d["doc_id"]: str(d.get("source_revision", "")) for d in docs_all}
+        if self.args.max_assets > 0:
+            self.assets_all = self.assets_all[: self.args.max_assets]
+            allowed = {a["asset_id"] for a in self.assets_all}
+            self.occs_all = [o for o in self.occs_all if o["asset_id"] in allowed]
 
-    device, gpu_name, vram_gb, auto_bs = auto_dino_batch_size()
-    batch_size = args.batch_size if args.batch_size > 0 else auto_bs
-    shard_size = args.shard_size
+        self.doc_rev_map = {d["doc_id"]: str(d.get("source_revision", "")) for d in docs_all}
 
-    total = len(assets_all)
-    num_shards = (total + shard_size - 1) // shard_size
+        self.device, self.gpu_name, self.vram_gb, auto_bs = auto_dino_batch_size()
+        self.batch_size = self.args.batch_size if self.args.batch_size > 0 else auto_bs
+        self.shard_size = self.args.shard_size
 
-    completed_map: dict[str, dict[str, Any]] = {}
-    pending_shards: list[tuple[int, list[dict[str, Any]], Path, Path, str]] = []
+        self.total = len(self.assets_all)
+        self.num_shards = (self.total + self.shard_size - 1) // self.shard_size
 
-    for s_idx in range(num_shards):
-        s_file = ckpt_dir / f"shard_{s_idx:04d}.jsonl"
-        m_file = ckpt_dir / f"shard_{s_idx:04d}.meta.json"
-        chunk = assets_all[s_idx * shard_size : (s_idx + 1) * shard_size]
-        expected_ids_hash = sha256_str("|".join(a["asset_id"] for a in chunk))
+        self.completed_map: dict[str, dict[str, Any]] = {}
+        self.pending_shards: list[tuple[int, list[dict[str, Any]], Path, Path, str]] = []
 
-        if s_file.exists() and m_file.exists():
-            try:
-                meta = json.loads(m_file.read_text(encoding="utf-8"))
-                if (meta.get("config_fingerprint") == cfg_fp
-                        and meta.get("chunk_asset_ids_sha256") == expected_ids_hash
-                        and meta.get("dino_model_rev") == dino_rev):
-                    loaded = load_jsonl(s_file)
-                    if ([r["asset_id"] for r in loaded] == [a["asset_id"] for a in chunk]
-                            and all(r.get("dino_model_rev") == dino_rev for r in loaded)):
-                        for r in loaded:
-                            completed_map[r["asset_id"]] = r
-                        continue
-            except Exception:
-                logging.getLogger(__name__).debug("Failure in main while handling loads")
-        pending_shards.append((s_idx, chunk, s_file, m_file, expected_ids_hash))
+        self._resume()
+        print(
+            f"=== BƯỚC 1: TRÍCH XUẤT THỰC THỂ THỊ GIÁC THUẦN QUAN SÁT (ROI V) ===\n"
+            f"  • GPU: {self.gpu_name} ({self.vram_gb} GB VRAM) | Batch={self.batch_size} | ConfigFP={self.cfg_fp}\n"
+            f"  • Tiến độ Resume: Đã xong {len(self.completed_map)}/{self.total} ảnh ({self.num_shards - len(self.pending_shards)}/{self.num_shards} shards)",
+            flush=True,
+        )
 
-    print(
-        f"=== BƯỚC 1: TRÍCH XUẤT THỰC THỂ THỊ GIÁC THUẦN QUAN SÁT (ROI V) ===\n"
-        f"  • GPU: {gpu_name} ({vram_gb} GB VRAM) | Batch={batch_size} | ConfigFP={cfg_fp}\n"
-        f"  • Tiến độ Resume: Đã xong {len(completed_map)}/{total} ảnh ({num_shards - len(pending_shards)}/{num_shards} shards)",
-        flush=True,
-    )
+        t_load_start = time.time()
+        self.peak_host_ram_mb = get_host_ram_mb()
+        self.model_load_sec = 0.0
+        if self.pending_shards:
+            self._detect(t_load_start)
+        self._asset_rows()
+        self._occurrence_rows()
+        self._export()
 
-    t_load_start = time.time()
-    peak_host_ram_mb = get_host_ram_mb()
+    def _resume(self) -> None:
+        for s_idx in range(self.num_shards):
+            s_file = self.ckpt_dir / f"shard_{s_idx:04d}.jsonl"
+            m_file = self.ckpt_dir / f"shard_{s_idx:04d}.meta.json"
+            chunk = self.assets_all[s_idx * self.shard_size : (s_idx + 1) * self.shard_size]
+            expected_ids_hash = sha256_str("|".join(a["asset_id"] for a in chunk))
 
-    if pending_shards:
+            if self._restore_chunk(s_file, m_file, expected_ids_hash, chunk):
+                continue
+            self.pending_shards.append((s_idx, chunk, s_file, m_file, expected_ids_hash))
+
+    def _restore_chunk(self, s_file: Path, m_file: Path, expected_ids_hash: str, chunk: list[dict[str, Any]]) -> bool:
+        if not s_file.exists() or not m_file.exists():
+            return False
+        try:
+            meta = json.loads(m_file.read_text(encoding="utf-8"))
+            if (meta.get("config_fingerprint") == self.cfg_fp
+                    and meta.get("chunk_asset_ids_sha256") == expected_ids_hash
+                    and meta.get("dino_model_rev") == self.dino_rev):
+                loaded = load_jsonl(s_file)
+                if ([r["asset_id"] for r in loaded] == [a["asset_id"] for a in chunk]
+                        and all(r.get("dino_model_rev") == self.dino_rev for r in loaded)):
+                    for r in loaded:
+                        self.completed_map[r["asset_id"]] = r
+                    return True
+        except Exception:
+            logging.getLogger(__name__).debug("Failure in main while handling loads")
+        return False
+
+    def _detect(self, t_load_start: float) -> None:
+        import torch
+        from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
         snapshot = verified_snapshot(DINO)
-        processor = AutoProcessor.from_pretrained(snapshot, local_files_only=True)
-        model = AutoModelForZeroShotObjectDetection.from_pretrained(
+        self.processor = AutoProcessor.from_pretrained(snapshot, local_files_only=True)
+        self.model = AutoModelForZeroShotObjectDetection.from_pretrained(
             snapshot, local_files_only=True, use_safetensors=True
-        ).to(device)
-        model.eval()
-        model_load_sec = round(time.time() - t_load_start, 2)
+        ).to(self.device)
+        self.model.eval()
+        self.model_load_sec = round(time.time() - t_load_start, 2)
 
-        post_sig = inspect.signature(processor.post_process_grounded_object_detection)
-        has_new_thresh = "threshold" in post_sig.parameters
+        post_sig = inspect.signature(self.processor.post_process_grounded_object_detection)
+        self.has_new_thresh = "threshold" in post_sig.parameters
 
-        for s_idx, s_assets, s_file, m_file, ids_hash in pending_shards:
+        for s_idx, s_assets, s_file, m_file, ids_hash in self.pending_shards:
             t_s = time.time()
             shard_out: list[dict[str, Any]] = []
 
-            for b_start in range(0, len(s_assets), batch_size):
-                b_rows = s_assets[b_start : b_start + batch_size]
-                valid_imgs: list[Image.Image] = []
-                valid_indices: list[int] = []
-                decode_infos: list[tuple[int, int, str]] = []
-
-                for local_i, arow in enumerate(b_rows):
-                    pil_proc, orig_w, orig_h, img_status = open_rgb_and_downscale(
-                        resolve_blob_path(arow, blob_root), max_proc_side=1280
-                    )
-                    if pil_proc is not None and img_status == "ok":
-                        valid_imgs.append(pil_proc)
-                        valid_indices.append(local_i)
-                        decode_infos.append((orig_w, orig_h, "ok"))
-                    else:
-                        fallback_w = max(1, orig_w or int(arow.get("width") or 1))
-                        fallback_h = max(1, orig_h or int(arow.get("height") or 1))
-                        decode_infos.append((fallback_w, fallback_h, img_status))
-
-                peak_host_ram_mb = max(peak_host_ram_mb, get_host_ram_mb())
-                per_item_dets: dict[int, list[dict[str, Any]]] = defaultdict(list)
-
-                if valid_imgs:
-                    target_sizes = [(decode_infos[idx][1], decode_infos[idx][0]) for idx in valid_indices]
-                    for prompt_bank in (DINO_PROMPT_BANK_A, DINO_PROMPT_BANK_B):
-                        texts = [prompt_bank] * len(valid_imgs)
-                        inputs = processor(images=valid_imgs, text=texts, return_tensors="pt", padding=True).to(device)
-                        with torch.inference_mode():
-                            outputs = model(**inputs)
-                        post_kwargs: dict[str, Any] = {
-                            "target_sizes": target_sizes,
-                            "text_threshold": args.text_threshold,
-                        }
-                        if has_new_thresh:
-                            post_kwargs["threshold"] = args.box_threshold
-                        else:
-                            post_kwargs["box_threshold"] = args.box_threshold
-                        results = processor.post_process_grounded_object_detection(
-                            outputs, inputs.input_ids, **post_kwargs
-                        )
-
-                        for r_pos, det_res in enumerate(results):
-                            orig_i = valid_indices[r_pos]
-                            w_img, h_img, _ = decode_infos[orig_i]
-
-                            boxes = det_res["boxes"].detach().cpu().tolist()
-                            scores = det_res["scores"].detach().cpu().tolist()
-                            raw_labels = det_res.get("text_labels") or det_res.get("labels") or []
-
-                            for box, sc, r_lbl in zip(boxes, scores, raw_labels):
-                                if not isinstance(r_lbl, str):
-                                    r_lbl = str(r_lbl)
-                                x1, y1, x2, y2 = box
-                                nx1 = round(max(0.0, min(1.0, x1 / w_img)), 6)
-                                ny1 = round(max(0.0, min(1.0, y1 / h_img)), 6)
-                                nx2 = round(max(0.0, min(1.0, x2 / w_img)), 6)
-                                ny2 = round(max(0.0, min(1.0, y2 / h_img)), 6)
-                                bw, bh = nx2 - nx1, ny2 - ny1
-                                if bw < 0.018 or bh < 0.018 or (bw * bh) < args.min_area_norm:
-                                    continue
-                                if compute_iou([nx1, ny1, nx2, ny2], [0.0, 0.0, 1.0, 1.0]) > 0.94:
-                                    continue
-
-                                px1 = max(0, min(w_img - 1, int(round(nx1 * w_img))))
-                                py1 = max(0, min(h_img - 1, int(round(ny1 * h_img))))
-                                px2 = max(px1 + 1, min(w_img, int(round(nx2 * w_img))))
-                                py2 = max(py1 + 1, min(h_img, int(round(ny2 * h_img))))
-                                lbl_vi, lbl_en = map_observed_label(r_lbl)
-                                per_item_dets[orig_i].append(
-                                    {
-                                        "label": lbl_vi,
-                                        "label_en": lbl_en,
-                                        "bbox_pixel": [px1, py1, px2, py2],
-                                        "bbox_norm": [nx1, ny1, nx2, ny2],
-                                        "score": round(float(sc), 4),
-                                    }
-                                )
-
-                valid_imgs.clear()
-
-                for local_i, arow in enumerate(b_rows):
-                    aid = arow["asset_id"]
-                    w_img, h_img, img_status = decode_infos[local_i]
-                    usable = img_status == "ok"
-                    kept_rois = (
-                        nms_detections(per_item_dets.get(local_i, []), same_cls_iou=0.50, max_rois=args.max_rois)
-                        if usable
-                        else []
-                    )
-
-                    objects_list: list[dict[str, Any]] = [
-                        {
-                            "local_id": "O0",
-                            "asset_object_id": stable_id("vo_ast", aid, "O0_full"),
-                            "label": "toàn cảnh bức ảnh" if usable else "ảnh không khả dụng",
-                            "label_en": "full_image" if usable else "unusable_image",
-                            "is_full_frame": True,
-                            "is_usable_image": usable,
-                            "bbox_pixel": [0, 0, w_img, h_img],
-                            "bbox_norm": [0.0, 0.0, 1.0, 1.0],
-                            "score": 1.0 if usable else 0.0,
-                            "model_rev": "full_frame_baseline_v1",
-                        }
-                    ]
-                    for r_idx, roi in enumerate(kept_rois, start=1):
-                        lid = f"O{r_idx}"
-                        objects_list.append(
-                            {
-                                "local_id": lid,
-                                "asset_object_id": stable_id("vo_ast", aid, lid, roi["label"], str(roi["bbox_norm"])),
-                                "label": roi["label"],
-                                "label_en": roi["label_en"],
-                                "is_full_frame": False,
-                                "is_usable_image": True,
-                                "bbox_pixel": roi["bbox_pixel"],
-                                "bbox_norm": roi["bbox_norm"],
-                                "score": roi["score"],
-                                "model_rev": dino_rev,
-                            }
-                        )
-
-                    rec = {
-                        "asset_id": aid,
-                        "sha256": arow["sha256"],
-                        "blob_uri": arow["blob_uri"],
-                        "width": w_img,
-                        "height": h_img,
-                        "image_status": img_status,
-                        "is_usable_image": usable,
-                        "dino_model_rev": dino_rev,
-                        "roi_count": len(kept_rois),
-                        "objects": objects_list,
-                    }
-                    shard_out.append(rec)
-                    completed_map[aid] = rec
-
+            for b_start in range(0, len(s_assets), self.batch_size):
+                self._batch(s_assets[b_start : b_start + self.batch_size], shard_out)
             atomic_write_jsonl(s_file, shard_out)
             atomic_write_json(
                 m_file,
                 {
-                    "config_fingerprint": cfg_fp,
+                    "config_fingerprint": self.cfg_fp,
                     "chunk_asset_ids_sha256": ids_hash,
-                    "dino_model_rev": dino_rev,
+                    "dino_model_rev": self.dino_rev,
                     "count": len(shard_out),
                 },
             )
             roi_sum = sum(x["roi_count"] for x in shard_out)
             bad_cnt = sum(1 for x in shard_out if not x["is_usable_image"])
             print(
-                f"  [Shard {s_idx + 1}/{num_shards}] Lưu {len(shard_out)} ảnh "
+                f"  [Shard {s_idx + 1}/{self.num_shards}] Lưu {len(shard_out)} ảnh "
                 f"({roi_sum} ROIs, {bad_cnt} ảnh lỗi/quá nhỏ) -> {s_file.name} ({round(time.time() - t_s, 1)}s)",
                 flush=True,
             )
-
-        del model
-        del processor
+        del self.model
+        del self.processor
         gc.collect()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
-    else:
-        model_load_sec = 0.0
 
-    ordered_entities_rows = [completed_map[a["asset_id"]] for a in assets_all]
-    sql_visual_objects: list[dict[str, Any]] = []
-    label_counter: Counter[str] = Counter()
-    status_counter: Counter[str] = Counter()
+    def _batch(self, b_rows: list[dict[str, Any]], shard_out: list[dict[str, Any]]) -> None:
+        valid_imgs: list[Image.Image] = []
+        valid_indices: list[int] = []
+        decode_infos: list[tuple[int, int, str]] = []
 
-    for r_rec in ordered_entities_rows:
-        aid = r_rec["asset_id"]
-        status_counter[r_rec["image_status"]] += 1
-        for o in r_rec["objects"]:
-            if not o.get("is_full_frame", False):
-                label_counter[o["label"]] += 1
-            bx = o["bbox_norm"]
-            assert 0.0 <= bx[0] < bx[2] <= 1.0 and 0.0 <= bx[1] < bx[3] <= 1.0, f"BBox vi phạm [0,1]: {bx}"
-            # Khớp đúng cột chuẩn của bảng SQL semeval.visual_objects (lines 55-65 schema.sql)
-            sql_visual_objects.append(
-                {
-                    "object_id": o["asset_object_id"],
-                    "asset_id": aid,
-                    "label": o["label"],
-                    "bbox": bx,
-                    "score": o["score"],
-                    "model_rev": o["model_rev"],
-                }
+        for local_i, arow in enumerate(b_rows):
+            pil_proc, orig_w, orig_h, img_status = open_rgb_and_downscale(
+                resolve_blob_path(arow, self.blob_root), max_proc_side=1280
             )
-
-    occ_visual_objects: list[dict[str, Any]] = []
-    for orow in occs_all:
-        aid = orow["asset_id"]
-        if aid not in completed_map:
-            continue
-        occ_id = orow["occurrence_id"]
-        doc_id = orow["doc_id"]
-        sec_key = orow["section_key"]
-        src_rev = doc_rev_map.get(doc_id, "")
-        for o in completed_map[aid]["objects"]:
-            lid = o["local_id"]
-            if o.get("is_full_frame", False):
-                occ_oid = f"vo_{occ_id}_full"
-                occ_lbl = nfc(orow.get("caption") or o["label"] or "toàn cảnh bức ảnh")
+            if pil_proc is not None and img_status == "ok":
+                valid_imgs.append(pil_proc)
+                valid_indices.append(local_i)
+                decode_infos.append((orig_w, orig_h, "ok"))
             else:
-                occ_oid = stable_id("vo_roi", occ_id, lid, o["asset_object_id"])
-                occ_lbl = o["label"]
-            occ_visual_objects.append(
+                fallback_w = max(1, orig_w or int(arow.get("width") or 1))
+                fallback_h = max(1, orig_h or int(arow.get("height") or 1))
+                decode_infos.append((fallback_w, fallback_h, img_status))
+
+        self.peak_host_ram_mb = max(self.peak_host_ram_mb, get_host_ram_mb())
+        per_item_dets: dict[int, list[dict[str, Any]]] = defaultdict(list)
+
+        if valid_imgs:
+            self._prompts(valid_imgs, valid_indices, decode_infos, per_item_dets)
+        valid_imgs.clear()
+        self._records(b_rows, decode_infos, per_item_dets, shard_out)
+
+    def _prompts(self, valid_imgs: list[Image.Image], valid_indices: list[int], decode_infos: list[tuple[int, int, str]], per_item_dets: dict[int, list[dict[str, Any]]]) -> None:
+        import torch
+        target_sizes = [(decode_infos[idx][1], decode_infos[idx][0]) for idx in valid_indices]
+        for prompt_bank in (DINO_PROMPT_BANK_A, DINO_PROMPT_BANK_B):
+            texts = [prompt_bank] * len(valid_imgs)
+            inputs = self.processor(images=valid_imgs, text=texts, return_tensors="pt", padding=True).to(self.device)
+            with torch.inference_mode():
+                outputs = self.model(**inputs)
+            post_kwargs: dict[str, Any] = {
+                "target_sizes": target_sizes,
+                "text_threshold": self.args.text_threshold,
+            }
+            if self.has_new_thresh:
+                post_kwargs["threshold"] = self.args.box_threshold
+            else:
+                post_kwargs["box_threshold"] = self.args.box_threshold
+            results = self.processor.post_process_grounded_object_detection(
+                outputs, inputs.input_ids, **post_kwargs
+            )
+
+            for r_pos, det_res in enumerate(results):
+                orig_i = valid_indices[r_pos]
+                w_img, h_img, _ = decode_infos[orig_i]
+
+                self._boxes(det_res, w_img, h_img, per_item_dets[orig_i])
+
+    def _boxes(self, det_res: dict[str, Any], w_img: int, h_img: int, detections: list[dict[str, Any]]) -> None:
+        boxes = det_res["boxes"].detach().cpu().tolist()
+        scores = det_res["scores"].detach().cpu().tolist()
+        raw_labels = det_res.get("text_labels") or det_res.get("labels") or []
+
+        for box, sc, r_lbl in zip(boxes, scores, raw_labels):
+            if not isinstance(r_lbl, str):
+                r_lbl = str(r_lbl)
+            x1, y1, x2, y2 = box
+            nx1 = round(max(0.0, min(1.0, x1 / w_img)), 6)
+            ny1 = round(max(0.0, min(1.0, y1 / h_img)), 6)
+            nx2 = round(max(0.0, min(1.0, x2 / w_img)), 6)
+            ny2 = round(max(0.0, min(1.0, y2 / h_img)), 6)
+            bw, bh = nx2 - nx1, ny2 - ny1
+            if bw < 0.018 or bh < 0.018 or (bw * bh) < self.args.min_area_norm:
+                continue
+            if compute_iou([nx1, ny1, nx2, ny2], [0.0, 0.0, 1.0, 1.0]) > 0.94:
+                continue
+
+            px1 = max(0, min(w_img - 1, int(round(nx1 * w_img))))
+            py1 = max(0, min(h_img - 1, int(round(ny1 * h_img))))
+            px2 = max(px1 + 1, min(w_img, int(round(nx2 * w_img))))
+            py2 = max(py1 + 1, min(h_img, int(round(ny2 * h_img))))
+            lbl_vi, lbl_en = map_observed_label(r_lbl)
+            detections.append(
                 {
-                    "object_id": occ_oid,
-                    "asset_id": aid,
-                    "label": occ_lbl,
-                    "bbox": o["bbox_pixel"],
-                    "confidence": o["score"],
-                    "doc_id": doc_id,
-                    "source_revision": src_rev,
-                    "section_key": sec_key,
-                    "occurrence_id": occ_id,
-                    "src_object_id": o["asset_object_id"],
-                    "model_rev": o["model_rev"],
-                    "bbox_coord_system": "pixel_xyxy",
-                    "bbox_norm": o["bbox_norm"],
+                    "label": lbl_vi,
+                    "label_en": lbl_en,
+                    "bbox_pixel": [px1, py1, px2, py2],
+                    "bbox_norm": [nx1, ny1, nx2, ny2],
+                    "score": round(float(sc), 4),
                 }
             )
 
-    ent_out_path = out_dir / "image_entities_roi.jsonl"
-    atomic_write_jsonl(ent_out_path, ordered_entities_rows)
-    atomic_write_jsonl(out_dir / "visual_objects_sql.jsonl", sql_visual_objects)
-    atomic_write_jsonl(out_dir / "visual_objects.jsonl", occ_visual_objects)
+    def _records(self, b_rows: list[dict[str, Any]], decode_infos: list[tuple[int, int, str]], per_item_dets: dict[int, list[dict[str, Any]]], shard_out: list[dict[str, Any]]) -> None:
+        for local_i, arow in enumerate(b_rows):
+            aid = arow["asset_id"]
+            w_img, h_img, img_status = decode_infos[local_i]
+            usable = img_status == "ok"
+            kept_rois = (
+                nms_detections(per_item_dets.get(local_i, []), same_cls_iou=0.50, max_rois=self.args.max_rois)
+                if usable
+                else []
+            )
 
-    peak_vram_mb = (
-        round(torch.cuda.max_memory_allocated(0) / (1024**2), 2) if torch.cuda.is_available() else 0.0
-    )
-    peak_host_ram_mb = max(peak_host_ram_mb, get_host_ram_mb())
-    usable_total = sum(1 for x in ordered_entities_rows if x["is_usable_image"])
-    zero_roi_cnt = sum(1 for x in ordered_entities_rows if x["is_usable_image"] and x["roi_count"] == 0)
-    one_roi_cnt = sum(1 for x in ordered_entities_rows if x["is_usable_image"] and x["roi_count"] == 1)
-    two_plus_cnt = sum(1 for x in ordered_entities_rows if x["is_usable_image"] and x["roi_count"] >= 2)
+            objects_list: list[dict[str, Any]] = [
+                {
+                    "local_id": "O0",
+                    "asset_object_id": stable_id("vo_ast", aid, "O0_full"),
+                    "label": "toàn cảnh bức ảnh" if usable else "ảnh không khả dụng",
+                    "label_en": "full_image" if usable else "unusable_image",
+                    "is_full_frame": True,
+                    "is_usable_image": usable,
+                    "bbox_pixel": [0, 0, w_img, h_img],
+                    "bbox_norm": [0.0, 0.0, 1.0, 1.0],
+                    "score": 1.0 if usable else 0.0,
+                    "model_rev": "full_frame_baseline_v1",
+                }
+            ]
+            for r_idx, roi in enumerate(kept_rois, start=1):
+                lid = f"O{r_idx}"
+                objects_list.append(
+                    {
+                        "local_id": lid,
+                        "asset_object_id": stable_id("vo_ast", aid, lid, roi["label"], str(roi["bbox_norm"])),
+                        "label": roi["label"],
+                        "label_en": roi["label_en"],
+                        "is_full_frame": False,
+                        "is_usable_image": True,
+                        "bbox_pixel": roi["bbox_pixel"],
+                        "bbox_norm": roi["bbox_norm"],
+                        "score": roi["score"],
+                        "model_rev": self.dino_rev,
+                    }
+                )
 
-    script_sha256 = sha256_str(Path(__file__).read_text(encoding="utf-8"))
-    receipt = {
-        "status": "STEP1_IMAGE_ENTITIES_COMPLETED",
-        "pipeline_version": PIPELINE_STEP1_VERSION,
-        "script_sha256": script_sha256,
-        "config_fingerprint": cfg_fp,
-        "batch_size_used": batch_size,
-        "ALL_BBOX_CHECKS_PASSED": True,
-        "hardware": {
-            "gpu_name": gpu_name,
-            "vram_gb": vram_gb,
-            "peak_vram_mb": peak_vram_mb,
-            "peak_host_ram_mb": peak_host_ram_mb,
-        },
-        "dino_model_rev": dino_rev,
-        "image_decode_breakdown": dict(status_counter),
-        "counts": {
-            "unique_assets_total": len(ordered_entities_rows),
-            "usable_assets_total": usable_total,
-            "unusable_assets_total": len(ordered_entities_rows) - usable_total,
-            "usable_0_roi": zero_roi_cnt,
-            "usable_1_roi": one_roi_cnt,
-            "usable_2plus_rois_eligible_for_step2": two_plus_cnt,
-            "eligible_2plus_roi_rate": round(two_plus_cnt / max(1, usable_total), 4),
-            "fine_grained_rois_total": sum(x["roi_count"] for x in ordered_entities_rows),
-            "sql_visual_objects_incl_full": len(sql_visual_objects),
-            "occurrence_scoped_visual_objects": len(occ_visual_objects),
-        },
-        "top_20_observed_roi_labels": dict(label_counter.most_common(20)),
-        "timings_sec": {
-            "model_load_sec": model_load_sec,
-            "total_elapsed_sec": round(time.time() - t0, 2),
-        },
-        "output_for_notebook_2": str(ent_out_path),
-        "revision_lock_sha256": LOCK_SHA256,
-        "image_entities_roi_sha256": file_sha256(ent_out_path),
-    }
-    atomic_write_json(out_dir / "STEP1_IMAGE_ENTITIES_RECEIPT.json", receipt)
-    print("\n=== HOÀN TẤT BƯỚC 1 (EXTRACT ENTITY TRONG HÌNH) ===", flush=True)
-    print(json.dumps(receipt, ensure_ascii=False, indent=2), flush=True)
+            rec = {
+                "asset_id": aid,
+                "sha256": arow["sha256"],
+                "blob_uri": arow["blob_uri"],
+                "width": w_img,
+                "height": h_img,
+                "image_status": img_status,
+                "is_usable_image": usable,
+                "dino_model_rev": self.dino_rev,
+                "roi_count": len(kept_rois),
+                "objects": objects_list,
+            }
+            shard_out.append(rec)
+            self.completed_map[aid] = rec
+
+    def _asset_rows(self) -> None:
+        self.ordered_entities_rows = [self.completed_map[a["asset_id"]] for a in self.assets_all]
+        self.sql_visual_objects: list[dict[str, Any]] = []
+        self.label_counter: Counter[str] = Counter()
+        self.status_counter: Counter[str] = Counter()
+
+        for r_rec in self.ordered_entities_rows:
+            aid = r_rec["asset_id"]
+            self.status_counter[r_rec["image_status"]] += 1
+            for o in r_rec["objects"]:
+                if not o.get("is_full_frame", False):
+                    self.label_counter[o["label"]] += 1
+                bx = o["bbox_norm"]
+                assert 0.0 <= bx[0] < bx[2] <= 1.0 and 0.0 <= bx[1] < bx[3] <= 1.0, f"BBox vi phạm [0,1]: {bx}"
+                # Khớp đúng cột chuẩn của bảng SQL semeval.visual_objects (lines 55-65 schema.sql)
+                self.sql_visual_objects.append(
+                    {
+                        "object_id": o["asset_object_id"],
+                        "asset_id": aid,
+                        "label": o["label"],
+                        "bbox": bx,
+                        "score": o["score"],
+                        "model_rev": o["model_rev"],
+                    }
+                )
+
+    def _occurrence_rows(self) -> None:
+        self.occ_visual_objects: list[dict[str, Any]] = []
+        for orow in self.occs_all:
+            aid = orow["asset_id"]
+            if aid not in self.completed_map:
+                continue
+            occ_id = orow["occurrence_id"]
+            doc_id = orow["doc_id"]
+            sec_key = orow["section_key"]
+            src_rev = self.doc_rev_map.get(doc_id, "")
+            for o in self.completed_map[aid]["objects"]:
+                lid = o["local_id"]
+                if o.get("is_full_frame", False):
+                    occ_oid = f"vo_{occ_id}_full"
+                    occ_lbl = nfc(orow.get("caption") or o["label"] or "toàn cảnh bức ảnh")
+                else:
+                    occ_oid = stable_id("vo_roi", occ_id, lid, o["asset_object_id"])
+                    occ_lbl = o["label"]
+                self.occ_visual_objects.append(
+                    {
+                        "object_id": occ_oid,
+                        "asset_id": aid,
+                        "label": occ_lbl,
+                        "bbox": o["bbox_pixel"],
+                        "confidence": o["score"],
+                        "doc_id": doc_id,
+                        "source_revision": src_rev,
+                        "section_key": sec_key,
+                        "occurrence_id": occ_id,
+                        "src_object_id": o["asset_object_id"],
+                        "model_rev": o["model_rev"],
+                        "bbox_coord_system": "pixel_xyxy",
+                        "bbox_norm": o["bbox_norm"],
+                    }
+                )
+
+    def _export(self) -> None:
+        import torch
+        ent_out_path = self.out_dir / "image_entities_roi.jsonl"
+        atomic_write_jsonl(ent_out_path, self.ordered_entities_rows)
+        atomic_write_jsonl(self.out_dir / "visual_objects_sql.jsonl", self.sql_visual_objects)
+        atomic_write_jsonl(self.out_dir / "visual_objects.jsonl", self.occ_visual_objects)
+
+        peak_vram_mb = (
+            round(torch.cuda.max_memory_allocated(0) / (1024**2), 2) if torch.cuda.is_available() else 0.0
+        )
+        self.peak_host_ram_mb = max(self.peak_host_ram_mb, get_host_ram_mb())
+        usable_total = sum(1 for x in self.ordered_entities_rows if x["is_usable_image"])
+        zero_roi_cnt = sum(1 for x in self.ordered_entities_rows if x["is_usable_image"] and x["roi_count"] == 0)
+        one_roi_cnt = sum(1 for x in self.ordered_entities_rows if x["is_usable_image"] and x["roi_count"] == 1)
+        two_plus_cnt = sum(1 for x in self.ordered_entities_rows if x["is_usable_image"] and x["roi_count"] >= 2)
+
+        script_sha256 = sha256_str(Path(__file__).read_text(encoding="utf-8"))
+        receipt = {
+            "status": "STEP1_IMAGE_ENTITIES_COMPLETED",
+            "pipeline_version": PIPELINE_STEP1_VERSION,
+            "script_sha256": script_sha256,
+            "config_fingerprint": self.cfg_fp,
+            "batch_size_used": self.batch_size,
+            "ALL_BBOX_CHECKS_PASSED": True,
+            "hardware": {
+                "gpu_name": self.gpu_name,
+                "vram_gb": self.vram_gb,
+                "peak_vram_mb": peak_vram_mb,
+                "peak_host_ram_mb": self.peak_host_ram_mb,
+            },
+            "dino_model_rev": self.dino_rev,
+            "image_decode_breakdown": dict(self.status_counter),
+            "counts": {
+                "unique_assets_total": len(self.ordered_entities_rows),
+                "usable_assets_total": usable_total,
+                "unusable_assets_total": len(self.ordered_entities_rows) - usable_total,
+                "usable_0_roi": zero_roi_cnt,
+                "usable_1_roi": one_roi_cnt,
+                "usable_2plus_rois_eligible_for_step2": two_plus_cnt,
+                "eligible_2plus_roi_rate": round(two_plus_cnt / max(1, usable_total), 4),
+                "fine_grained_rois_total": sum(x["roi_count"] for x in self.ordered_entities_rows),
+                "sql_visual_objects_incl_full": len(self.sql_visual_objects),
+                "occurrence_scoped_visual_objects": len(self.occ_visual_objects),
+            },
+            "top_20_observed_roi_labels": dict(self.label_counter.most_common(20)),
+            "timings_sec": {
+                "model_load_sec": self.model_load_sec,
+                "total_elapsed_sec": round(time.time() - self.t0, 2),
+            },
+            "output_for_notebook_2": str(ent_out_path),
+            "revision_lock_sha256": LOCK_SHA256,
+            "image_entities_roi_sha256": file_sha256(ent_out_path),
+        }
+        atomic_write_json(self.out_dir / "STEP1_IMAGE_ENTITIES_RECEIPT.json", receipt)
+        print("\n=== HOÀN TẤT BƯỚC 1 (EXTRACT ENTITY TRONG HÌNH) ===", flush=True)
+        print(json.dumps(receipt, ensure_ascii=False, indent=2), flush=True)
+
+
+def main() -> None:
+    _RegionExtraction().run()
 
 
 if __name__ == "__main__":

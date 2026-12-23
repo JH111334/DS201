@@ -127,6 +127,63 @@ def _check_occurrence_rights(witnesses: list[Occurrence], entries: list[dict]) -
     )
 
 
+def _index_catalog(
+    assets: list[Asset], occurrences: list[Occurrence], chunks: list[Chunk],
+    docs: list[dict], sections: list[Section], rights: list[dict],
+) -> tuple[dict[str, list[Occurrence]], dict[str, Chunk], dict[Scope, list[str]], frozenset[Scope]]:
+    """Ràng buộc quyền ảnh, bản sửa đổi và đoạn văn trước khi dựng chỉ mục."""
+    known = {(r["doc_id"], r["source_revision"]): r["source_uri"] for r in docs}
+    eligible = {
+        row["asset_id"]: row for row in rights if row["rights_status"] == "LICENSE_RECORDED"
+    }
+    require(
+        len(rights) == len(eligible) == len(assets)
+        and set(eligible) == {a["asset_id"] for a in assets},
+        "Gallery có ảnh HOLD hoặc rights trùng/thiếu",
+    )
+    for index, asset in enumerate(assets):
+        require(asset["gallery_row_id"] == index, "gallery_row_id không liên tục")
+        require(
+            asset["asset_id"] == "sha256:" + asset["sha256"]
+            and eligible[asset["asset_id"]]["sha256"] == asset["sha256"]
+            and eligible[asset["asset_id"]]["image_path"] == GALLERY_PREFIX + asset["blob_uri"],
+            "Asset/rights SHA không khớp",
+        )
+    section_keys = frozenset(scope(row) for row in sections)
+    require(len(section_keys) == len(sections), "Section trùng khóa")
+    require(len(known) == len(docs), "Document trùng khóa")
+    require(len({row["asset_id"] for row in assets}) == len(assets), "Asset trùng ID")
+    require(
+        len({row["occurrence_id"] for row in occurrences}) == len(occurrences),
+        "Occurrence trùng ID",
+    )
+    by_asset: dict[str, list[Occurrence]] = defaultdict(list)
+    by_section: dict[Scope, list[str]] = defaultdict(list)
+    chunk_rows: dict[str, Chunk] = {}
+    for row in occurrences:
+        asset_id = row["asset_id"]
+        require(
+            scope(row) in section_keys
+            and asset_id in eligible
+            and known.get(scope(row)[:2]) == row["source_url"],
+            "Occurrence thiếu section, quyền ảnh hoặc lệch nguồn",
+        )
+        by_asset[asset_id].append(row)
+    for row in chunks:
+        require(
+            scope(row) in section_keys
+            and row["chunk_id"] not in chunk_rows
+            and known.get(scope(row)[:2]) == row["source_url"],
+            "Chunk trùng ID hoặc lệch nguồn",
+        )
+        chunk_rows[row["chunk_id"]] = row
+        by_section[scope(row)].append(row["chunk_id"])
+    require(set(by_asset) == {row["asset_id"] for row in assets}, "Gallery thiếu occurrence")
+    for aid, witnesses in by_asset.items():
+        _check_occurrence_rights(witnesses, eligible[aid]["rights_by_occurrence"])
+    return by_asset, chunk_rows, by_section, section_keys
+
+
 @dataclass(frozen=True, slots=True)
 class Catalog:
     """Giữ graph nối asset, occurrence, section và chunk canonical."""
@@ -175,55 +232,9 @@ class Catalog:
             ("documents", docs),
         ):
             require(len(items) == counts[name], f"Số dòng sai: {name}")
-        known = {(r["doc_id"], r["source_revision"]): r["source_uri"] for r in docs}
-        eligible = {
-            row["asset_id"]: row for row in rights if row["rights_status"] == "LICENSE_RECORDED"
-        }
-        require(
-            len(rights) == len(eligible) == len(assets)
-            and set(eligible) == {a["asset_id"] for a in assets},
-            "Gallery có ảnh HOLD hoặc rights trùng/thiếu",
+        by_asset, chunk_rows, by_section, section_keys = _index_catalog(
+            assets, occurrences, chunks, docs, sections, rights
         )
-        for index, asset in enumerate(assets):
-            require(asset["gallery_row_id"] == index, "gallery_row_id không liên tục")
-            require(
-                asset["asset_id"] == "sha256:" + asset["sha256"]
-                and eligible[asset["asset_id"]]["sha256"] == asset["sha256"]
-                and eligible[asset["asset_id"]]["image_path"] == GALLERY_PREFIX + asset["blob_uri"],
-                "Asset/rights SHA không khớp",
-            )
-        section_keys = frozenset(scope(row) for row in sections)
-        require(len(section_keys) == len(sections), "Section trùng khóa")
-        require(len(known) == len(docs), "Document trùng khóa")
-        require(len({row["asset_id"] for row in assets}) == len(assets), "Asset trùng ID")
-        require(
-            len({row["occurrence_id"] for row in occurrences}) == len(occurrences),
-            "Occurrence trùng ID",
-        )
-        by_asset: dict[str, list[Occurrence]] = defaultdict(list)
-        by_section: dict[Scope, list[str]] = defaultdict(list)
-        chunk_rows: dict[str, Chunk] = {}
-        for row in occurrences:
-            asset_id = row["asset_id"]
-            require(
-                scope(row) in section_keys
-                and asset_id in eligible
-                and known.get(scope(row)[:2]) == row["source_url"],
-                "Occurrence thiếu section, quyền ảnh hoặc lệch nguồn",
-            )
-            by_asset[asset_id].append(row)
-        for row in chunks:
-            require(
-                scope(row) in section_keys
-                and row["chunk_id"] not in chunk_rows
-                and known.get(scope(row)[:2]) == row["source_url"],
-                "Chunk trùng ID hoặc lệch nguồn",
-            )
-            chunk_rows[row["chunk_id"]] = row
-            by_section[scope(row)].append(row["chunk_id"])
-        require(set(by_asset) == {row["asset_id"] for row in assets}, "Gallery thiếu occurrence")
-        for aid, witnesses in by_asset.items():
-            _check_occurrence_rights(witnesses, eligible[aid]["rights_by_occurrence"])
         require(
             digest(checked("a1_bundle_manifest.json")) == manifest["a1_bundle_manifest_sha256"],
             "Manifest A1 sai",

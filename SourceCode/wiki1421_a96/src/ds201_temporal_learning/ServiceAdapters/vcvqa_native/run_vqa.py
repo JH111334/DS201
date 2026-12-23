@@ -1,5 +1,6 @@
 """Run the complete VietCultureVQA split and train its generator adapter."""
 
+from typing import Any
 import argparse
 from functools import partial
 import importlib.metadata
@@ -221,6 +222,35 @@ def load_model(args, config):
     return model, processor
 
 
+def _infer_group(*, args: argparse.Namespace, config: Any, group: Any, model: Any, packets: Any, processor: Any, queries: Any, torch: Any) -> Any:
+    """Generate one shard in query order using the selected backend."""
+    rows = []
+    for qid in group:
+        row = queries[qid]
+        started = time.perf_counter()
+        packet = packets.get(qid, {})
+        evidence, selected = evidence_text(processor.tokenizer, packet.get("passages", []))
+        image = open_image(args.dataset, row)
+        with torch.inference_mode():
+            if config["generator"] == "culturalpangea":
+                prediction, generated = processor.generate(model, row["question"], image, evidence, MAX_NEW_TOKENS)
+            else:
+                prompt = processor.apply_chat_template(conversation(row["question"], evidence), tokenize=False,
+                                                       add_generation_prompt=True)
+                inputs = encode(processor, [prompt], [image]).to("cuda")
+                output = model.generate(**inputs, do_sample=False, max_new_tokens=MAX_NEW_TOKENS)
+                continuation = output[:, inputs["input_ids"].shape[1]:]
+                prediction = processor.batch_decode(continuation, skip_special_tokens=True)[0].strip()
+                generated = continuation.shape[1]
+        rows.append(dict(query_id=qid, prediction=prediction,
+                         abstained=not prediction or prediction.rstrip(".!?…").casefold() == "chưa đủ thông tin",
+                         latency_ms=round((time.perf_counter() - started) * 1000, 1),
+                         candidate_doc_ids=packet.get("candidate_doc_ids", []),
+                         input_unit_ids=[item["unit_id"] for item in selected],
+                         input_sources=[item["source_url"] for item in selected], generated_tokens=generated))
+    return rows
+
+
 def infer(args, queries, packets, config, shard_dir):
     import torch
     from peft import PeftModel
@@ -240,30 +270,7 @@ def infer(args, queries, packets, config, shard_dir):
                 if args.adapter:
                     model = PeftModel.from_pretrained(model, args.adapter, local_files_only=True)
                 model = model.to("cuda").eval()
-            rows = []
-            for qid in group:
-                row = queries[qid]
-                started = time.perf_counter()
-                packet = packets.get(qid, {})
-                evidence, selected = evidence_text(processor.tokenizer, packet.get("passages", []))
-                image = open_image(args.dataset, row)
-                with torch.inference_mode():
-                    if config["generator"] == "culturalpangea":
-                        prediction, generated = processor.generate(model, row["question"], image, evidence, MAX_NEW_TOKENS)
-                    else:
-                        prompt = processor.apply_chat_template(conversation(row["question"], evidence), tokenize=False,
-                                                               add_generation_prompt=True)
-                        inputs = encode(processor, [prompt], [image]).to("cuda")
-                        output = model.generate(**inputs, do_sample=False, max_new_tokens=MAX_NEW_TOKENS)
-                        continuation = output[:, inputs["input_ids"].shape[1]:]
-                        prediction = processor.batch_decode(continuation, skip_special_tokens=True)[0].strip()
-                        generated = continuation.shape[1]
-                rows.append(dict(query_id=qid, prediction=prediction,
-                                 abstained=not prediction or prediction.rstrip(".!?…").casefold() == "chưa đủ thông tin",
-                                 latency_ms=round((time.perf_counter() - started) * 1000, 1),
-                                 candidate_doc_ids=packet.get("candidate_doc_ids", []),
-                                 input_unit_ids=[item["unit_id"] for item in selected],
-                                 input_sources=[item["source_url"] for item in selected], generated_tokens=generated))
+            rows = _infer_group(args=args, config=config, group=group, model=model, packets=packets, processor=processor, queries=queries, torch=torch)
             atomic_text(destination, "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows))
         shards.append(destination)
         print(f"{offset + len(group)}/{len(ids)}", flush=True)
@@ -309,6 +316,23 @@ def train(args, queries, answers, config):
     print(adapter_directory)
 
 
+def _validate_action(args: argparse.Namespace, parser: argparse.ArgumentParser) -> tuple[Any, Any]:
+    """Reject inconsistent tracks and split combinations before I/O."""
+    training = args.action == "train-lora"
+    split = args.split or ("train" if training else "test")
+    if training and (split != "train" or args.adapter or args.track != "closed" or args.dtype == "float16"):
+        parser.error("LoRA fits the original train split, in closed-book mode with BF16")
+    if (args.track == "closed") == bool(args.evidence):
+        parser.error("Give --evidence for ds201-flat or ds201-graph only")
+    if args.paired_flat_evidence and args.track != "ds201-graph":
+        parser.error("--paired-flat-evidence is for ds201-graph only")
+    if args.action != "check" and args.out is None:
+        parser.error("--out is required")
+    if args.generator == "culturalpangea" and args.model_dir:
+        parser.error("--model-dir is only supported for the Qwen backend")
+    return training, split
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("check", "infer", "train-lora"))
@@ -326,18 +350,7 @@ def main():
     parser.add_argument("--dtype", choices=("float16", "bfloat16"))
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
-    training = args.action == "train-lora"
-    split = args.split or ("train" if training else "test")
-    if training and (split != "train" or args.adapter or args.track != "closed" or args.dtype == "float16"):
-        parser.error("LoRA fits the original train split, in closed-book mode with BF16")
-    if (args.track == "closed") == bool(args.evidence):
-        parser.error("Give --evidence for ds201-flat or ds201-graph only")
-    if args.paired_flat_evidence and args.track != "ds201-graph":
-        parser.error("--paired-flat-evidence is for ds201-graph only")
-    if args.action != "check" and args.out is None:
-        parser.error("--out is required")
-    if args.generator == "culturalpangea" and args.model_dir:
-        parser.error("--model-dir is only supported for the Qwen backend")
+    training, split = _validate_action(args, parser)
     queries = load_queries(args.inference, split)
     images = image_paths(queries, args.dataset)
     packets = load_evidence(args.evidence, queries) if args.evidence else {}

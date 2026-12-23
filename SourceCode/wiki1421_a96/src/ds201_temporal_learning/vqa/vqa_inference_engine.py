@@ -4,7 +4,6 @@ from __future__ import annotations
 
 
 from ..contracts import EvidencePacket, MultimodalQuery, VQAResult
-from ..errors import ProjectContractError
 
 
 class VQAInferenceEngine:

@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
 from hashlib import file_digest
 from pathlib import Path
@@ -76,6 +77,39 @@ def _source_chunk(
 
 
 @dataclass(frozen=True, slots=True)
+class _GraphTables:
+    """Các bảng tra cứu theo khóa nguồn của cùng một gói đồ thị."""
+
+    by_block: dict[tuple[Scope, str], str]
+    sections: dict[Scope, dict]
+    units: dict[str, dict]
+    citations: dict[str, dict]
+    relations: dict[str, dict]
+    entities: dict[str, dict]
+    by_relation: dict[str, dict]
+
+
+def _read_graph_tables(rows: Callable[[str], list[dict]], catalog: Catalog) -> _GraphTables:
+    """Kiểm tra khóa duy nhất của khối và quyết định trước khi lọc cạnh."""
+    by_block = {
+        (scope(c), c["source_block_id"]): c["chunk_id"] for c in catalog.chunks.values()
+    }
+    require(len(by_block) == len(catalog.chunks), "Block canonical có ID không đơn trị")
+    sections = {scope(r): r for r in rows(CLEAN + "document_sections.jsonl")}
+    units = _unique_id(rows(CLEAN + "text_units.jsonl"), "chunk_id")
+    citations = _unique_id(rows(GRAPH + "kg_evidence.jsonl"), "evidence_id")
+    relations = _unique_id(rows(GRAPH + "kg_relations.jsonl"), "relation_id")
+    entities = _unique_id(rows(GRAPH + "kg_entities.jsonl"), "entity_id")
+    decisions = rows(GRAPH + "decisions/edge_decisions_rules.jsonl")
+    by_relation = {row["input_ids"]["relation_id"]: row for row in decisions}
+    require(
+        len(by_relation) == len(decisions) and by_relation.keys() == relations.keys(),
+        "Quyết định graph thiếu hoặc trùng relation ID",
+    )
+    return _GraphTables(by_block, sections, units, citations, relations, entities, by_relation)
+
+
+@dataclass(frozen=True, slots=True)
 class B2Graph:
     """Giữ các cạnh có thể truy ngược về đoạn thật, chỉ trong bài và revision."""
 
@@ -99,33 +133,19 @@ class B2Graph:
         def rows(name: str) -> list[dict]:
             return read_jsonl(read_member(archive, name))
 
-        by_block = {
-            (scope(c), c["source_block_id"]): c["chunk_id"] for c in catalog.chunks.values()
-        }
-        require(len(by_block) == len(catalog.chunks), "Block canonical có ID không đơn trị")
-        sections = {scope(r): r for r in rows(CLEAN + "document_sections.jsonl")}
-        units = _unique_id(rows(CLEAN + "text_units.jsonl"), "chunk_id")
-        citations = _unique_id(rows(GRAPH + "kg_evidence.jsonl"), "evidence_id")
-        relations = _unique_id(rows(GRAPH + "kg_relations.jsonl"), "relation_id")
-        entities = _unique_id(rows(GRAPH + "kg_entities.jsonl"), "entity_id")
-        decisions = rows(GRAPH + "decisions/edge_decisions_rules.jsonl")
-        by_relation = {row["input_ids"]["relation_id"]: row for row in decisions}
-        require(
-            len(by_relation) == len(decisions) and by_relation.keys() == relations.keys(),
-            "Quyết định graph thiếu hoặc trùng relation ID",
-        )
+        tables = _read_graph_tables(rows, catalog)
         counts: Counter[str] = Counter()
         scoped: dict[tuple[str, str], list[GraphEdge]] = defaultdict(list)
-        for relation_id, decision in sorted(by_relation.items()):
+        for relation_id, decision in sorted(tables.by_relation.items()):
             state = decision["final_status"], decision["evidence_role"]
             counts[state[0]] += 1
             if state != ("supported", "asserted_evidence"):
                 continue
             ref = decision["source_refs"]
             identity = decision["input_ids"]
-            relation = relations[relation_id]
+            relation = tables.relations[relation_id]
             ev_id = ref["evidence_id"]
-            citation = citations[ev_id]
+            citation = tables.citations[ev_id]
             section_key = scope(ref)
             require(
                 decision["versions"]["corpus"] == catalog.release
@@ -143,15 +163,15 @@ class B2Graph:
                 and all(
                     relation[k] == identity[k] for k in ("predicate", "subject_id", "object_id")
                 )
-                and all(identity[k] in entities for k in ("subject_id", "object_id")),
+                and all(identity[k] in tables.entities for k in ("subject_id", "object_id")),
                 f"Cạnh graph lệch lineage: {relation_id}",
             )
             cid = _source_chunk(
                 ref,
-                units[ref["unit_id"]],
-                sections[section_key],
+                tables.units[ref["unit_id"]],
+                tables.sections[section_key],
                 catalog,
-                by_block,
+                tables.by_block,
             )
             if cid is None:
                 counts["unsupported_canonical_quote"] += 1

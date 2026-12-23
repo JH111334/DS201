@@ -55,8 +55,16 @@ class CulturalRetrievalPipeline:
         entities: Sequence[KGEntity] = (),
         relations: Sequence[KGRelation] = (),
         visual_objects: Sequence[VisualObject] = (),
-        alignments: Sequence[EvidenceAlignment] = (),
+        *legacy_alignments: Sequence[EvidenceAlignment],
+        alignments: Sequence[EvidenceAlignment] | None = None,
     ) -> None:
+        """Giữ đối số liên kết ở vị trí thứ bảy cho các trình gọi cũ."""
+        if len(legacy_alignments) > 1 or (legacy_alignments and alignments is not None):
+            raise TypeError("alignments supplied more than once")
+        if legacy_alignments:
+            alignments = legacy_alignments[0]
+        elif alignments is None:
+            alignments = ()
         self.doc_map = {d.doc_id: d for d in documents}
         self.text_units = tuple(text_units)
         self.image_assets = tuple(image_assets)
@@ -113,73 +121,8 @@ class CulturalRetrievalPipeline:
         return self.vqa_engine.answer_query(query, packet)
 
 
-def build_sample_pipeline() -> CulturalRetrievalPipeline:
-    """Create a self-contained sample pipeline with verified Vietnamese cultural entities."""
-    docs = [
-        SemEvalDocument(
-            doc_id="doc_cot_co",
-            source_revision="75688039",
-            title="Cột cờ Hà Nội",
-            url="https://vi.wikipedia.org/wiki/C%E1%BB%99t_c%E1%BB%9D_H%C3%A0_N%E1%BB%99i",
-        ),
-        SemEvalDocument(
-            doc_id="doc_van_mieu",
-            source_revision="76123456",
-            title="Văn Miếu - Quốc Tử Giám",
-            url="https://vi.wikipedia.org/wiki/V%C4%83n_Mi%E1%BA%BFu_-_Qu%E1%BB%91c_T%E1%BB%AD_Gi%C3%A1m",
-        ),
-        SemEvalDocument(
-            doc_id="doc_chua_mot_cot",
-            source_revision="75987654",
-            title="Chùa Một Cột",
-            url="https://vi.wikipedia.org/wiki/Ch%C3%B9a_M%E1%BB%99t_C%E1%BB%99t",
-        ),
-    ]
-
-    units = [
-        SemEvalTextUnit(
-            unit_id="u_cc_01",
-            block_id="b_cc_01",
-            doc_id="doc_cot_co",
-            text="Cột cờ Hà Nội còn gọi là Kỳ đài Hà Nội là một di tích lịch sử nằm trong khuôn viên Bảo tàng Lịch sử Quân sự Việt Nam.",
-        ),
-        SemEvalTextUnit(
-            unit_id="u_cc_02",
-            block_id="b_cc_02",
-            doc_id="doc_cot_co",
-            text="Công trình được xây dựng từ năm 1805 đến năm 1812 dưới thời vua Gia Long triều Nguyễn với chiều cao tổng cộng 33,4 mét.",
-        ),
-        SemEvalTextUnit(
-            unit_id="u_vm_01",
-            block_id="b_vm_01",
-            doc_id="doc_van_mieu",
-            text="Văn Miếu được xây dựng vào năm 1070 dưới thời vua Lý Thánh Tông là nơi thờ Khổng Tử và các bậc hiền triết Nho giáo.",
-        ),
-        SemEvalTextUnit(
-            unit_id="u_cmc_01",
-            block_id="b_cmc_01",
-            doc_id="doc_chua_mot_cot",
-            text="Chùa Một Cột tên chữ là Diên Hựu tự được xây dựng vào năm 1049 dưới thời vua Lý Thái Tông có kiến trúc tựa đài sen trên mặt nước.",
-        ),
-    ]
-
-    assets = [
-        SemEvalImageAsset(
-            asset_id="asset_cot_co_01",
-            sha256="8a3f890a56b1c7849e89d20c3a887b21e8d90fa3b4c12d5e6f7a8b9c0d1e2f3a",
-            file_path="data/raw/images/cot_co_01.jpg",
-            width=1024,
-            height=768,
-        ),
-        SemEvalImageAsset(
-            asset_id="asset_van_mieu_01",
-            sha256="1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c",
-            file_path="data/raw/images/van_mieu_01.jpg",
-            width=1024,
-            height=768,
-        ),
-    ]
-
+def _sample_graph():
+    """Tạo thực thể và liên kết ảnh theo mã tài liệu mẫu."""
     entities = [
         KGEntity(
             entity_id="e_cot_co",
@@ -248,6 +191,81 @@ def build_sample_pipeline() -> CulturalRetrievalPipeline:
             confidence=0.92,
         )
     ]
+    return entities, relations, visual_objects, alignments
+
+def _sample_corpus():
+    """Dữ liệu mẫu dùng chung cho hai chế độ truy xuất."""
+    docs = [
+        SemEvalDocument(
+            doc_id="doc_cot_co",
+            source_revision="75688039",
+            title="Cột cờ Hà Nội",
+            url="https://vi.wikipedia.org/wiki/C%E1%BB%99t_c%E1%BB%9D_H%C3%A0_N%E1%BB%99i",
+        ),
+        SemEvalDocument(
+            doc_id="doc_van_mieu",
+            source_revision="76123456",
+            title="Văn Miếu - Quốc Tử Giám",
+            url="https://vi.wikipedia.org/wiki/V%C4%83n_Mi%E1%BA%BFu_-_Qu%E1%BB%91c_T%E1%BB%AD_Gi%C3%A1m",
+        ),
+        SemEvalDocument(
+            doc_id="doc_chua_mot_cot",
+            source_revision="75987654",
+            title="Chùa Một Cột",
+            url="https://vi.wikipedia.org/wiki/Ch%C3%B9a_M%E1%BB%99t_C%E1%BB%99t",
+        ),
+    ]
+
+    units = [
+        SemEvalTextUnit(
+            unit_id="u_cc_01",
+            block_id="b_cc_01",
+            doc_id="doc_cot_co",
+            text="Cột cờ Hà Nội còn gọi là Kỳ đài Hà Nội là một di tích lịch sử nằm trong khuôn viên Bảo tàng Lịch sử Quân sự Việt Nam.",
+        ),
+        SemEvalTextUnit(
+            unit_id="u_cc_02",
+            block_id="b_cc_02",
+            doc_id="doc_cot_co",
+            text="Công trình được xây dựng từ năm 1805 đến năm 1812 dưới thời vua Gia Long triều Nguyễn với chiều cao tổng cộng 33,4 mét.",
+        ),
+        SemEvalTextUnit(
+            unit_id="u_vm_01",
+            block_id="b_vm_01",
+            doc_id="doc_van_mieu",
+            text="Văn Miếu được xây dựng vào năm 1070 dưới thời vua Lý Thánh Tông là nơi thờ Khổng Tử và các bậc hiền triết Nho giáo.",
+        ),
+        SemEvalTextUnit(
+            unit_id="u_cmc_01",
+            block_id="b_cmc_01",
+            doc_id="doc_chua_mot_cot",
+            text="Chùa Một Cột tên chữ là Diên Hựu tự được xây dựng vào năm 1049 dưới thời vua Lý Thái Tông có kiến trúc tựa đài sen trên mặt nước.",
+        ),
+    ]
+
+    assets = [
+        SemEvalImageAsset(
+            asset_id="asset_cot_co_01",
+            sha256="8a3f890a56b1c7849e89d20c3a887b21e8d90fa3b4c12d5e6f7a8b9c0d1e2f3a",
+            file_path="data/raw/images/cot_co_01.jpg",
+            width=1024,
+            height=768,
+        ),
+        SemEvalImageAsset(
+            asset_id="asset_van_mieu_01",
+            sha256="1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c",
+            file_path="data/raw/images/van_mieu_01.jpg",
+            width=1024,
+            height=768,
+        ),
+    ]
+    return docs, units, assets
+
+def build_sample_pipeline() -> CulturalRetrievalPipeline:
+    """Create a self-contained sample pipeline with verified Vietnamese cultural entities."""
+    docs, units, assets = _sample_corpus()
+
+    entities, relations, visual_objects, alignments = _sample_graph()
 
     return CulturalRetrievalPipeline(
         documents=docs,

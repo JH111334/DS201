@@ -16,6 +16,27 @@ COHORT_SIZES = {"DEV_A96": 96, "DEV_B64": 64, "DEV_CONFIRM96": 96}
 GENERIC_QUESTION = re.compile(r"^(?:đây là gì|ảnh (?:này )?chụp gì|hình (?:ảnh )?này là gì)[?.!]*$")
 
 
+class SplitManifest(TypedDict):
+    """Mã câu được đóng băng cho từng phân tập."""
+
+    query_ids: dict[str, list[str]]
+
+
+class Exposure(TypedDict):
+    """Lịch sử truy vấn từng dùng để chọn cấu hình."""
+
+    query_ids: list[str]
+    complete: bool
+    provenance: str
+    source_sha256: list[str]
+
+
+class QueryRow(TypedDict):
+    """Hai trường bắt buộc để phân nhóm câu hỏi theo ảnh."""
+
+    image_path: str
+    question: str
+
 class CohortRow(TypedDict):
     """Khóa truy vấn và nhóm ảnh phục vụ đối chứng theo cặp."""
 
@@ -24,7 +45,7 @@ class CohortRow(TypedDict):
     image_sha256: str
 
 
-def image_path(row: dict[str, Any]) -> str:
+def image_path(row: QueryRow) -> str:
     """Lấy đường dẫn tương đối canonical đang có trong A2."""
     value = row.get("image_path")
     require(isinstance(value, str) and bool(value), "Thiếu image_path")
@@ -41,7 +62,7 @@ def image_path(row: dict[str, Any]) -> str:
 
 
 def split_membership(
-    splits: dict[str, Any], query_ids: set[str], *, expected_counts: dict[str, int]
+    splits: SplitManifest, query_ids: set[str], *, expected_counts: dict[str, int]
 ) -> dict[str, str]:
     """Đối chiếu đúng thành viên và số lượng các split gốc."""
     source = splits.get("query_ids")
@@ -93,7 +114,7 @@ def connect_groups(
     return resolved, near_witness
 
 
-def question_stratum(query: dict[str, Any]) -> str:
+def question_stratum(query: QueryRow) -> str:
     """Giữ phân loại câu hỏi nếu manifest có, nếu thiếu dùng heuristic câu chung."""
     for field in ("question_type", "category"):
         if isinstance(query.get(field), str) and query[field].strip():
@@ -103,7 +124,7 @@ def question_stratum(query: dict[str, Any]) -> str:
 
 
 def stratified_order(
-    rows: list[CohortRow], queries: dict[str, dict[str, Any]], seed: int
+    rows: list[CohortRow], queries: dict[str, QueryRow], seed: int
 ) -> list[CohortRow]:
     """Xen kẽ theo loại câu hỏi và tạo thứ tự cố định trong mỗi loại."""
     groups: dict[str, deque[CohortRow]] = defaultdict(deque)
@@ -120,7 +141,7 @@ def stratified_order(
 
 
 def historical_exposure(
-    exposure: dict[str, Any] | None, members: dict[str, str]
+    exposure: Exposure | None, members: dict[str, str]
 ) -> tuple[set[str], bool]:
     """Chỉ đánh dấu xác nhận độc lập khi đã có hồ sơ phạm vi đầy đủ."""
     if exposure is None:
@@ -143,21 +164,8 @@ def historical_exposure(
     return set(rows), exposure["complete"]
 
 
-def build_cohorts(
-    queries: dict[str, dict[str, Any]],
-    members: dict[str, str],
-    lineage: dict[str, tuple[str, str]],
-    exposure: dict[str, Any] | None,
-    *,
-    seed: int = 42,
-    role_sizes: dict[str, int] | None = None,
-    prompt_size: int = 32,
-) -> dict[str, Any]:
-    """Khóa tập chọn cấu hình, kiểm lại và Train theo nhóm ảnh rời nhau."""
-    sizes = COHORT_SIZES if role_sizes is None else role_sizes
-    require(set(sizes) == set(COHORT_SIZES), "Sai vai trò của cohort")
-    require(all(type(size) is int and size > 0 for size in sizes.values()), "Cỡ mẫu sai")
-    require(type(prompt_size) is int and 0 < prompt_size <= sizes["DEV_A96"], "Sai cỡ prompt")
+def _index_split_groups(members, queries, lineage):
+    """Nhận diện nhóm xuất hiện ở nhiều phân tập."""
     by_split: dict[str, list[CohortRow]] = defaultdict(list)
     grouped_splits: dict[str, set[str]] = defaultdict(set)
     sha_splits: dict[str, set[str]] = defaultdict(set)
@@ -171,6 +179,37 @@ def build_cohorts(
         sha_splits[sha].add(split)
         by_split[split].append({"query_id": uid, "image_group_id": group, "image_sha256": sha})
     cross_split = {group for group, splits in grouped_splits.items() if len(splits) > 1}
+    return by_split, sha_splits, cross_split
+
+class CohortPlan(TypedDict):
+    """Phân tập sau khi loại các nhóm ảnh có nguy cơ rò rỉ."""
+
+    schema_version: str
+    status: str
+    blockers: list[str]
+    seed: int
+    historical_exposure_status: str
+    cross_split_image_groups: int
+    cross_split_exact_sha256: int
+    cohorts: dict[str, list[CohortRow]]
+
+
+def build_cohorts(
+    queries: dict[str, QueryRow],
+    members: dict[str, str],
+    lineage: dict[str, tuple[str, str]],
+    exposure: Exposure | None,
+    *,
+    seed: int = 42,
+    role_sizes: dict[str, int] | None = None,
+    prompt_size: int = 32,
+) -> CohortPlan:
+    """Khóa tập chọn cấu hình, kiểm lại và Train theo nhóm ảnh rời nhau."""
+    sizes = COHORT_SIZES if role_sizes is None else role_sizes
+    require(set(sizes) == set(COHORT_SIZES), "Sai vai trò của cohort")
+    require(all(type(size) is int and size > 0 for size in sizes.values()), "Cỡ mẫu sai")
+    require(type(prompt_size) is int and 0 < prompt_size <= sizes["DEV_A96"], "Sai cỡ prompt")
+    by_split, sha_splits, cross_split = _index_split_groups(members, queries, lineage)
     exposed, complete = historical_exposure(exposure, members)
     blocked_groups = cross_split | {lineage[image_path(queries[uid])][1] for uid in exposed}
     ordered = stratified_order(by_split["validation"], queries, seed)

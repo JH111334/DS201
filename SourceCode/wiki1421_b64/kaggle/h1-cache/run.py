@@ -306,10 +306,10 @@ def run_h1(work: Path, status: dict) -> None:
     status.update(status="H1_COMPLETE", phase="stage2_cache", queries=result["queries"],
                   index_identity=result["index_identity"], runtime_seconds=result["runtime_seconds"],
                   h1_receipt_sha256=file_sha(OUTPUT / "DEV_B64" / "receipt.json"))
-    encode_cache(work, snapshot, overlay, train, released, env, status)
+    encode_cache(work, snapshot, overlay, train, released, env, status=status)
 
 
-def encode_cache(work, snapshot, overlay, selected, encoder_receipt, env, status):
+def encode_cache(work, snapshot, overlay, selected, encoder_receipt, env, *, status):
     """Tạo cache ảnh/chữ cho đúng 64 query H1 đã sinh."""
     slug = "ds201-stage2-a96-code"
     mount = mounted_dir(INPUT_ROOT / slug, INPUT_ROOT / "datasets" / OWNER / slug)

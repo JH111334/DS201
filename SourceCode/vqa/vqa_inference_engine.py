@@ -7,10 +7,6 @@ try:
     from contracts import EvidencePacket, MultimodalQuery, VQAResult
 except (ImportError, ValueError):
     from SourceCode.contracts import EvidencePacket, MultimodalQuery, VQAResult
-try:
-    from errors import ProjectContractError
-except (ImportError, ValueError):
-    from SourceCode.errors import ProjectContractError
 
 
 class VQAInferenceEngine:

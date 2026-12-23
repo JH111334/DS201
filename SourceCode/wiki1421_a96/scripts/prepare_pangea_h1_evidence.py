@@ -411,35 +411,10 @@ def check_inputs(
     return corpus, vectors, provenance
 
 
-def run_native(
-    args: argparse.Namespace,
-    protocol: dict,
-    receipt: dict,
-    queries: list[dict],
-    corpus: list[dict],
-    corpus_vecs: Any,
-) -> float:
-    """Dùng helper native cho cả hai nhánh điểm, RRF và đóng gói evidence."""
-    import numpy as np
-    import torch
-
-    if receipt.get("compute_release") != "APPROVED_H1_QUERY_ONLY" or not torch.cuda.is_available():
-        raise ValueError("Cần release compute H1 và runtime CUDA trước khi chạy")
-    max_seconds = receipt["max_gpu_seconds"]
-    if (
-        not str(receipt.get("reviewer", "")).strip()
-        or type(max_seconds) is not int
-        or max_seconds <= 0
-    ):
-        raise ValueError("Release H1 thiếu người duyệt hoặc trần thời gian dương")
-    started = time.monotonic()
-
-    def remaining() -> float:
-        seconds = max_seconds - (time.monotonic() - started)
-        if seconds <= 0:
-            raise ValueError("Hết ngân sách thời gian H1")
-        return seconds
-
+def _native_modules(
+    args: argparse.Namespace, corpus: Any, protocol: Any,
+) -> tuple[Any, Any, Any, Any, str, Any, Any]:
+    """Chỉ nạp hai mô-đun từ thư mục native đã ghim."""
     cfg, parameters = protocol["h1_native"], protocol["inference_reference"]
     by_unit = _unique(corpus, "id")
     helpers, worker = native_stage(_json(args.notebook))
@@ -450,6 +425,14 @@ def run_native(
     for module in (core, fusion):
         if Path(module.__file__).resolve().parent != args.native.resolve():
             raise ValueError("Module H1 được nạp từ ngoài thư mục đã ghim")
+    return cfg, parameters, by_unit, helpers, worker, core, fusion
+
+
+def _encode_queries(
+    *, args: argparse.Namespace, cfg: Any, core: Any, corpus_vecs: Any, np: Any, queries: Any,
+    receipt: Any, remaining: Any, worker: str,
+) -> Any:
+    """Mã hóa mỗi ảnh một lần và kiểm kích thước ma trận truy vấn."""
     unique_imgs = list(dict.fromkeys(q["image_path"] for q in queries))
     positions = {name: position for position, name in enumerate(unique_imgs)}
     questions = core.raw_text_vi(queries, "query")
@@ -493,23 +476,14 @@ def run_native(
         or not np.isfinite(query_vecs).all()
     ):
         raise ValueError("Query vectors lệch shape hoặc có NaN/Inf")
-    by_sha = _sha_indices(corpus)
-    scope = {
-        "np": np,
-        "math": math,
-        "Counter": Counter,
-        "torch": torch,
-        "WIKI_CORPUS": corpus,
-        "SHA_TO_CORPUS_IDX": {k: np.asarray(v, dtype=np.int32) for k, v in by_sha.items()},
-        "raw_text_vi": core.raw_text_vi,
-        "VietnameseBM25Retriever": core.VietnameseBM25Retriever,
-    }
-    exec(compile(helpers, str(args.notebook), "exec"), scope)
-    top = parameters["h1_candidate_units"]
-    bm25 = scope["run_fast_bm25"](*scope["build_fast_bm25_index"](corpus), queries, top_k=top)
-    remaining()
-    dense = scope["fast_dense_rank_gpu"](corpus_vecs, query_vecs, queries, top_k=top)
-    remaining()
+    return query_vecs
+
+
+def _export_rankings(
+    *, args: argparse.Namespace, bm25: Any, by_unit: Any, core: Any, dense: Any, fusion: Any,
+    parameters: Any, queries: Any, top: int,
+) -> None:
+    """Hợp nhất thứ hạng theo loại câu hỏi và lưu cả hai kênh."""
     rankings, components = [], []
     for q, sparse_ranks, dense_ranks in zip(queries, bm25, dense, strict=True):
         generic = core.is_generic_question_vi(q["question"])
@@ -543,6 +517,78 @@ def run_native(
         ("evidence.jsonl", evidence),
     ):
         _write(args.out / name, output)
+
+
+def _rank_channels(
+    *, args: argparse.Namespace, core: Any, corpus: Any, corpus_vecs: Any, helpers: str,
+    parameters: Any, queries: Any, query_vecs: Any, remaining: Any, torch: Any,
+) -> tuple[Any, Any, int]:
+    """Duy trì thứ tự BM25 và Jina cùng trần thời gian."""
+    import numpy as np
+
+    by_sha = _sha_indices(corpus)
+    scope = {
+        "np": np,
+        "math": math,
+        "Counter": Counter,
+        "torch": torch,
+        "WIKI_CORPUS": corpus,
+        "SHA_TO_CORPUS_IDX": {k: np.asarray(v, dtype=np.int32) for k, v in by_sha.items()},
+        "raw_text_vi": core.raw_text_vi,
+        "VietnameseBM25Retriever": core.VietnameseBM25Retriever,
+    }
+    exec(compile(helpers, str(args.notebook), "exec"), scope)
+    top = parameters["h1_candidate_units"]
+    bm25 = scope["run_fast_bm25"](*scope["build_fast_bm25_index"](corpus), queries, top_k=top)
+    remaining()
+    dense = scope["fast_dense_rank_gpu"](corpus_vecs, query_vecs, queries, top_k=top)
+    remaining()
+    return bm25, dense, top
+
+
+def run_native(
+    args: argparse.Namespace,
+    protocol: dict,
+    receipt: dict,
+    queries: list[dict],
+    corpus: list[dict],
+    corpus_vecs: Any,
+) -> float:
+    """Dùng helper native cho cả hai nhánh điểm, RRF và đóng gói evidence."""
+    import numpy as np
+    import torch
+
+    if receipt.get("compute_release") != "APPROVED_H1_QUERY_ONLY" or not torch.cuda.is_available():
+        raise ValueError("Cần release compute H1 và runtime CUDA trước khi chạy")
+    max_seconds = receipt["max_gpu_seconds"]
+    if (
+        not str(receipt.get("reviewer", "")).strip()
+        or type(max_seconds) is not int
+        or max_seconds <= 0
+    ):
+        raise ValueError("Release H1 thiếu người duyệt hoặc trần thời gian dương")
+    started = time.monotonic()
+
+    def remaining() -> float:
+        seconds = max_seconds - (time.monotonic() - started)
+        if seconds <= 0:
+            raise ValueError("Hết ngân sách thời gian H1")
+        return seconds
+
+    cfg, parameters, by_unit, helpers, worker, core, fusion = _native_modules(args, corpus, protocol)
+    query_vecs = _encode_queries(
+        args=args, cfg=cfg, core=core, corpus_vecs=corpus_vecs, np=np, queries=queries,
+        receipt=receipt, remaining=remaining, worker=worker,
+    )
+    bm25, dense, top = _rank_channels(
+        args=args, core=core, corpus=corpus, corpus_vecs=corpus_vecs, helpers=helpers,
+        parameters=parameters, queries=queries, query_vecs=query_vecs, remaining=remaining,
+        torch=torch,
+    )
+    _export_rankings(
+        args=args, bm25=bm25, by_unit=by_unit, core=core, dense=dense, fusion=fusion,
+        parameters=parameters, queries=queries, top=top,
+    )
     return time.monotonic() - started
 
 

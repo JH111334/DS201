@@ -309,43 +309,8 @@ def _verified_bridges(
     return {key: tuple(items) for key, items in result.items()}
 
 
-def load_bundle(root: Path, mapping: Iterable[Row]) -> Stage2Bundle:
-    """Kiểm graph, row map và hai ma trận A4 trước khi tạo index Stage 2."""
-    root = root.resolve(strict=True)
-    graph_path = "graph/graph_build_manifest.json"
-    vector_path = "embeddings/vector_manifest.json"
-    graph = json.loads(_checked(root, graph_path, _PINS[graph_path]).read_bytes())
-    vector = json.loads(_checked(root, vector_path, _PINS[vector_path]).read_bytes())
-    if (
-        graph["build_run_signature"] != GRAPH_BUILD_SIGNATURE
-        or vector["build_run_signature"] != GRAPH_BUILD_SIGNATURE
-        or graph["gt_stage_signature"] != vector["gt_stage_signature"]
-        or graph["pipeline_version"] != vector["pipeline_version"]
-        or vector["multimodal_encoder_model_id"] != JINA_MODEL
-        or vector["multimodal_encoder_revision"] != JINA_REVISION
-        or vector["dimension"] != 1024
-        or vector["dtype"] != "float32"
-        or vector["l2_normalized"] is not True
-    ):
-        raise ValueError("Manifest không khớp gói Wiki1421/A4 đã khóa")
-    tables = _tables(root, graph)
-    nodes = _unique(_rows(tables["kg_entities.jsonl"]), "entity_id")
-    relations = _unique(_rows(tables["kg_relations.jsonl"]), "relation_id")
-    decisions = _unique(_rows(tables[graph["decision_file"]]), "relation_id")
-    evidence = _unique(_rows(tables["kg_evidence.jsonl"]), "evidence_id")
-    source_rows = _unique(evidence.values(), "relation_id")
-    docs = _unique(_rows(tables["per_doc_graphs/gi_subgraphs.jsonl"]), "doc_id")
-    mappings = _unique(mapping, "evidence_id")
-    if (
-        relations.keys() != source_rows.keys()
-        or relations.keys() != decisions.keys()
-        or mappings.keys() != evidence.keys()
-    ):
-        raise ValueError("Mapping, quyết định và nguồn phải phủ đủ đồ thị")
-    entity_ids = {key for key, row in nodes.items() if _embedded_by_a4(row)}
-    entity_rows, entity_matrix = _vectors(root, vector, "entity", entity_ids)
-    relation_rows, relation_matrix = _vectors(root, vector, "relation", set(relations))
-    entities = _verify_entities(nodes, docs, entity_rows)
+def _verified_edges(*, entities, relations, source_rows, decisions, relation_rows, nodes, docs, mappings):
+    """Chỉ lập chỉ mục cạnh có bằng chứng đã đối chiếu."""
     seeds = {row.entity_id for row in entities}
     edges: list[Edge] = []
     accepted: dict[str, Row] = {}
@@ -389,6 +354,75 @@ def load_bundle(root: Path, mapping: Iterable[Row]) -> Stage2Bundle:
             ):
                 if entity_id in seeds and _mentions(source["quote"], source[key]):
                     unit_entities[unit_ids[0]].add(entity_id)
+    return edges, accepted, stored, unit_entities
+
+def _read_graph_tables(root, graph, mapping):
+    """Liên kết bảng nguồn với quyết định duyệt cạnh."""
+    tables = _tables(root, graph)
+    nodes = _unique(_rows(tables["kg_entities.jsonl"]), "entity_id")
+    relations = _unique(_rows(tables["kg_relations.jsonl"]), "relation_id")
+    decisions = _unique(_rows(tables[graph["decision_file"]]), "relation_id")
+    evidence = _unique(_rows(tables["kg_evidence.jsonl"]), "evidence_id")
+    source_rows = _unique(evidence.values(), "relation_id")
+    docs = _unique(_rows(tables["per_doc_graphs/gi_subgraphs.jsonl"]), "doc_id")
+    mappings = _unique(mapping, "evidence_id")
+    if (
+        relations.keys() != source_rows.keys()
+        or relations.keys() != decisions.keys()
+        or mappings.keys() != evidence.keys()
+    ):
+        raise ValueError("Mapping, quyết định và nguồn phải phủ đủ đồ thị")
+    return tables, nodes, relations, decisions, source_rows, docs, mappings
+
+def _read_bundle_manifests(root):
+    """Kiểm tra phiên bản đồ thị và chỉ mục vector."""
+    graph_path = "graph/graph_build_manifest.json"
+    vector_path = "embeddings/vector_manifest.json"
+    graph = json.loads(_checked(root, graph_path, _PINS[graph_path]).read_bytes())
+    vector = json.loads(_checked(root, vector_path, _PINS[vector_path]).read_bytes())
+    if (
+        graph["build_run_signature"] != GRAPH_BUILD_SIGNATURE
+        or vector["build_run_signature"] != GRAPH_BUILD_SIGNATURE
+        or graph["gt_stage_signature"] != vector["gt_stage_signature"]
+        or graph["pipeline_version"] != vector["pipeline_version"]
+        or vector["multimodal_encoder_model_id"] != JINA_MODEL
+        or vector["multimodal_encoder_revision"] != JINA_REVISION
+        or vector["dimension"] != 1024
+        or vector["dtype"] != "float32"
+        or vector["l2_normalized"] is not True
+    ):
+        raise ValueError("Manifest không khớp gói Wiki1421/A4 đã khóa")
+    return graph, vector
+
+def _load_embedding_tables(root, vector, nodes, relations, docs):
+    """Kiểm tra mã hàng trước khi khởi tạo chỉ mục vector."""
+    entity_ids = {key for key, row in nodes.items() if _embedded_by_a4(row)}
+    entity_rows, entity_matrix = _vectors(root, vector, "entity", entity_ids)
+    relation_rows, relation_matrix = _vectors(root, vector, "relation", set(relations))
+    entities = _verify_entities(nodes, docs, entity_rows)
+    return entities, entity_matrix, relation_rows, relation_matrix
+
+
+def load_bundle(root: Path, mapping: Iterable[Row]) -> Stage2Bundle:
+    """Kiểm graph, row map và hai ma trận A4 trước khi tạo index Stage 2."""
+    root = root.resolve(strict=True)
+    graph, vector = _read_bundle_manifests(root)
+    tables, nodes, relations, decisions, source_rows, docs, mappings = _read_graph_tables(
+        root,
+        graph,
+        mapping,
+    )
+    entities, entity_matrix, relation_rows, relation_matrix = _load_embedding_tables(root, vector, nodes, relations, docs)
+    edges, accepted, stored, unit_entities = _verified_edges(
+        entities=entities,
+        relations=relations,
+        source_rows=source_rows,
+        decisions=decisions,
+        relation_rows=relation_rows,
+        nodes=nodes,
+        docs=docs,
+        mappings=mappings,
+    )
     bridges = _verified_bridges(tables, accepted)
     return Stage2Bundle(
         RetrievalIndex(entities, edges, entity_matrix, relation_matrix),
