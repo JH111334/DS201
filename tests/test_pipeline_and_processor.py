@@ -4,11 +4,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from contracts import (
+from SourceCode.contracts import (
     MultimodalQuery,
 )
-from pipeline_orchestrator import build_sample_pipeline
-from preprocessing.data_processor import DataProcessor, compute_sha256
+from SourceCode.pipeline_orchestrator import build_sample_pipeline
+from SourceCode.preprocessing.data_processor import DataProcessor, compute_sha256
 
 
 class PipelineAndProcessorTest(unittest.TestCase):
@@ -113,7 +113,7 @@ class PipelineAndProcessorTest(unittest.TestCase):
         import io
         import json
         from PIL import Image
-        from preprocessing.section_ingest.__main__ import export_bundle
+        from SourceCode.preprocessing.section_ingest.__main__ import export_bundle
 
         img_buf = io.BytesIO()
         Image.new("RGB", (64, 48), (40, 80, 120)).save(img_buf, format="JPEG")

@@ -2,13 +2,13 @@
 
 **Deep Learning trong Khoa học Dữ liệu** · Hoàng Nguyễn Minh Khang, Huỳnh Lâm Bảo Khang, Phạm Ngọc Minh
 
-[Chạy nhanh](#quick-start) · [Notebook](#notebooks) · [Kết quả](results/README.md) · [Báo cáo PDF](results/report.pdf) · [Mã nguồn](SourceCode/baseline/flat_hybrid_search.py)
+[Chạy nhanh](#quick-start) · [Notebook](notebooks/README.md) · [Kết quả](results/README.md) · [Báo cáo PDF](results/report.pdf) · [Mã nguồn](SourceCode/baseline/flat_hybrid_search.py)
 
 <a id="topic"></a>
 
 ## Bài toán
 
-Một bức ảnh chụp môn đẩy gậy đã được nhận diện đúng. Khi đọc thêm tư liệu thể thao, mô hình lại trả lời “Đá cầu”. Với câu hỏi ngắn bằng tiếng Việt, khi nào bộ sinh nên dựa vào ảnh, và khi nào một đoạn văn mang lại thông tin còn thiếu?
+Hỏi đáp ảnh văn hóa Việt Nam đòi hỏi mô hình nhận diện chủ thể trong ảnh và chọn đúng thông tin mà câu hỏi yêu cầu. Thí nghiệm khảo sát hai cách sử dụng tư liệu ngoài, gồm bổ sung đoạn văn khi suy luận và huấn luyện bộ sinh cùng bằng chứng truy xuất.
 
 Trên **20.418 câu kiểm thử**, CulturalPangea sau LoRA đạt **47,73% Token F1** khi chỉ nhận ảnh và câu hỏi. Đưa tài liệu vào lúc suy luận làm điểm giảm còn 41,45%. Học cùng tài liệu từ đầu đưa V6-RAFT trở lại 47,72%.
 
@@ -22,12 +22,18 @@ Từ thư mục gốc với Python 3.12, kiểm tra SHA-256 và đối chiếu b
 
 ```bash
 python -B notebooks/review.py
-python -B notebooks/test_review.py
+python -B -m unittest discover -s notebooks
 python -B scripts/replay_final.py
 python -B SourceCode/ragaware_final/score_semantic.py
 ```
 
-Lệnh thứ hai chấm lại EM và Token F1 cho B1–B3 từ [dự đoán từng câu](SourceCode/ragaware_final/results/201FINAL.csv). Lệnh cuối đối chiếu ROUGE-L và BERTScore mBERT tầng 9 đã lưu. Bảng chính dùng multilingual-e5-small tầng 12 cho cột E5.
+`scripts/replay_final.py` chấm lại EM và Token F1 cho B1–B3 từ [dự đoán từng câu](SourceCode/ragaware_final/results/201FINAL.csv). Lệnh cuối đối chiếu ROUGE-L và BERTScore mBERT tầng 9 đã lưu. Bảng chính dùng multilingual-e5-small tầng 12 cho cột E5.
+
+Bộ kiểm thử tích hợp dùng NumPy, Pillow và các [phụ thuộc của ứng dụng](SourceCode/demo_ui/requirements.txt). Chạy từ gốc repo sau khi cài các phụ thuộc.
+
+```bash
+python -B -m unittest discover -s tests
+```
 
 <a id="notebooks"></a>
 
@@ -35,11 +41,11 @@ Lệnh thứ hai chấm lại EM và Token F1 cho B1–B3 từ [dự đoán từ
 
 | Thí nghiệm | Notebook | Kết quả hoặc cấu hình |
 |---|---|---|
-| Vi-WIT | [Bộ mã hóa và mẫu âm](notebooks/01_retrieval.ipynb) | [8 hệ thống, 16 lượt test](results/retrieval/summary.csv) |
-| Wiki1421 | [Vùng ảnh, thực thể và RRF](notebooks/02_evidence.ipynb) | [Ngưỡng và ngân sách đồ thị](results/config/stage2.json) |
-| LoRA | [Lịch học và đường loss](notebooks/03_training.ipynb) | [127 bước học tiếp từ G1](results/config/train.json) |
-| VietCultureVQA | [Phân tích lỗi theo nhóm](notebooks/04_answers.ipynb) | [9 cấu hình, 20.418 câu](results/vqa/models.csv) |
-| Đối chiếu | [Chấm lại từng câu](notebooks/05_replay.ipynb) | [B1–B3 và các lát cắt](results/vqa/graph.json) |
+| Vi-WIT | [Bộ mã hóa và mẫu âm](notebooks/01_viwit_retrieval.ipynb) | [8 hệ thống, 16 lượt test](results/retrieval/summary.csv) |
+| Wiki1421 | [Vùng ảnh, thực thể và RRF](notebooks/02_wiki1421_evidence.ipynb) | [Ngưỡng và ngân sách đồ thị](results/config/stage2.json) |
+| LoRA | [Lịch học và đường loss](notebooks/03_lora_training.ipynb) | [127 bước học tiếp từ G1](results/config/train.json) |
+| VietCultureVQA | [Phân tích lỗi theo nhóm](notebooks/04_vqa_errors.ipynb) | [9 cấu hình, 20.418 câu](results/vqa/models.csv) |
+| Đối chiếu | [Chấm lại từng câu](notebooks/05_a2_replay.ipynb) | [B1–B3 và các lát cắt](results/vqa/graph.json) |
 
 ## Kiến trúc hệ thống
 
@@ -75,6 +81,8 @@ Mỗi danh sách cộng **w/(60 + hạng)** cho đoạn có mặt. B1–B3 giữ
 V6-RAFT khớp chính xác thêm 14 câu so với G1. Tuy vậy, [chênh lệch E5](results/vqa/report_ci.csv) là −0,009 điểm với KTC 95% từ −0,057 đến 0,041. Trong [12 chủ đề](results/vqa/topics.csv), Flat đều thấp hơn G1. Thể thao giảm nhiều nhất, 7,82 điểm phần trăm Token F1.
 
 [Đường loss huấn luyện](results/training/loss.svg) · [Cấu hình bộ sinh](results/config/generation.json) · [Từng bước giải mã](results/config/full_test.json)
+
+**B1 thắng nhiều câu hơn nhưng B2 có điểm trung bình cao hơn.** Trong [đối chiếu từng câu](results/vqa/paired_counts.csv), Token F1 của B1 cao hơn ở 3.923 câu, bằng nhau ở 12.608 câu và thấp hơn ở 3.887 câu. Tính cả độ lớn chênh lệch, B2 nhỉnh hơn 0,033 điểm phần trăm. [Chấm lại trên CPU](notebooks/05_a2_replay.ipynb)
 
 ## Hạn chế và đánh đổi
 

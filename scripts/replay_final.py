@@ -7,6 +7,8 @@ import math
 import runpy
 from pathlib import Path
 from typing import NamedTuple
+from collections.abc import Iterator
+from itertools import combinations
 
 ROOT = Path(__file__).resolve().parents[1]
 FINAL = ROOT / "SourceCode/ragaware_final"
@@ -24,26 +26,47 @@ class A2Score(NamedTuple):
     token_f1: float
 
 
-def replay(path: Path, count: int) -> dict[str, tuple[float, float]]:
-    """Dùng bản xuất không có lượt từ chối, giữ nguyên chuỗi NA và dấu tiếng Việt."""
+def scored_rows(path: Path, count: int) -> Iterator[tuple[str, dict[str, A2Score]]]:
+    """Chấm cả ba nhánh trên cùng câu. Chỉ dùng khi hồ sơ xác nhận không có lượt từ chối."""
+    if type(count) is not int or count < 1:
+        raise ValueError("Mẫu số phải là số nguyên dương")
     ids: set[str] = set()
-    totals = {arm: [0.0, 0.0] for arm in ARMS}
     with path.open(encoding="utf-8-sig", newline="") as stream:
-        reader = csv.DictReader(stream)
+        reader = csv.DictReader(stream, strict=True)
         if reader.fieldnames != ["query_id", "reference", *ARMS]:
             raise ValueError("Sai cột dự đoán")
         for row in reader:
             key = row["query_id"]
-            if not key or key in ids or None in row or any(not v or not v.strip() for v in row.values()):
-                raise ValueError("Câu hỏi trùng hoặc thiếu dữ liệu")
+            if None in row or any(not v or not v.strip() for v in row.values()):
+                raise ValueError("Thiếu dữ liệu dự đoán")
+            if key != key.strip() or key in ids:
+                raise ValueError("Mã câu hỏi trùng hoặc có khoảng trắng thừa")
             ids.add(key)
-            for arm in ARMS:
-                em, f1 = answer_scores(row[arm], row["reference"], False)
-                totals[arm][0] += em
-                totals[arm][1] += f1
-    if len(ids) != count or not ids:
+            yield key, {arm: A2Score(*answer_scores(row[arm], row["reference"], False)) for arm in ARMS}
+    if len(ids) != count:
         raise ValueError("Sai số câu hỏi")
-    return {arm: (em / count, f1 / count) for arm, (em, f1) in totals.items()}
+
+
+def replay(path: Path, count: int) -> dict[str, A2Score]:
+    """Lấy trung bình theo câu, kể cả câu có điểm bằng không."""
+    totals = {arm: [0.0, 0.0] for arm in ARMS}
+    for _, scores in scored_rows(path, count):
+        for arm, score in scores.items():
+            totals[arm][0] += score.em
+            totals[arm][1] += score.token_f1
+    return {arm: A2Score(em / count, f1 / count) for arm, (em, f1) in totals.items()}
+
+
+def paired_counts(path: Path, count: int) -> list[dict[str, str | int]]:
+    """Đếm thắng, hòa và thua của nhánh bên trái theo từng tiêu chí A2."""
+    pairs = [(a, b, metric) for a, b in combinations(ARMS, 2) for metric in A2Score._fields]
+    totals = {pair: {"wins": 0, "ties": 0, "losses": 0} for pair in pairs}
+    for _, scores in scored_rows(path, count):
+        for (a, b, metric), counts in totals.items():
+            delta = getattr(scores[a], metric) - getattr(scores[b], metric)
+            counts["wins" if delta > 0 else "losses" if delta < 0 else "ties"] += 1
+    return [{"left": a, "right": b, "metric": m, **counts}
+            for (a, b, m), counts in totals.items()]
 
 
 def _read_summary(path: Path, count: int) -> dict[str, A2Score]:
@@ -74,9 +97,9 @@ def _read_reference(folder: Path) -> tuple[int, dict[str, A2Score]]:
     test = json.loads((folder / "results/test.json").read_bytes())["overall"]
     count = conf["n"]
     width = conf["batch"]["B3"]
-    if conf["split"] != "test" or set(conf["arms"]) != set(ARMS) or count != test["n"]:
+    if conf["split"] != "test" or tuple(conf["arms"]) != ARMS or count != test["n"]:
         raise ValueError("Sai phạm vi đánh giá")
-    if width <= 0 or width != batch["decode_batch_size"] or count % width != conf["tail_B3"]:
+    if type(width) is not int or width <= 0 or width != batch["decode_batch_size"] or count % width != conf["tail_B3"]:
         raise ValueError("Sai kích thước lô cuối")
     if conf["tail_B3"] and conf["tail_B3"] not in batch["allowed_decode_widths"]:
         raise ValueError("Lô cuối nằm ngoài hợp đồng giải mã")
