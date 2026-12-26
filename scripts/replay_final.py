@@ -69,6 +69,30 @@ def paired_counts(path: Path, count: int) -> list[dict[str, str | int]]:
             for (a, b, m), counts in totals.items()]
 
 
+def exact_match_states(path: Path, count: int) -> dict[str, int]:
+    """Đếm đủ tám trạng thái EM theo thứ tự B1, B2, B3 trên cùng mã câu."""
+    counts = {f"{value:03b}": 0 for value in range(8)}
+    for _, scores in scored_rows(path, count):
+        mask = "".join(str(int(scores[arm].em)) for arm in ARMS)
+        counts[mask] += 1
+    return counts
+
+
+def verify_states() -> dict[str, int]:
+    """Kiểm tra phân bố ba nhánh và số lần từng nhánh khớp đáp án A2."""
+    count, expected = _read_reference(FINAL)
+    actual = exact_match_states(FINAL / "results/201FINAL.csv", count)
+    with (ROOT / "results/vqa/em_states.csv").open(encoding="utf-8-sig", newline="") as file:
+        rows = list(csv.reader(file, strict=True))
+    if rows != [["B1", "B2", "B3", "questions"], *([*k, str(v)] for k, v in actual.items())]:
+        raise ValueError("Bảng trạng thái EM lệch với dự đoán từng câu")
+    for position, arm in enumerate(ARMS):
+        correct = sum(n for key, n in actual.items() if key[position] == "1")
+        if not math.isclose(correct / count, expected[arm].em, rel_tol=0, abs_tol=1e-10):
+            raise ValueError(f"Số câu khớp của {arm} lệch với hồ sơ")
+    return actual
+
+
 def _read_summary(path: Path, count: int) -> dict[str, A2Score]:
     """Kiểm đủ chín cấu hình trước khi đổi phần trăm sang tỷ lệ."""
     summary: dict[str, A2Score] = {}
@@ -112,11 +136,11 @@ def _read_reference(folder: Path) -> tuple[int, dict[str, A2Score]]:
     return count, reference
 
 
-def verify_results() -> dict[str, tuple[float, float]]:
+def verify_results() -> dict[str, A2Score]:
     """Chấm B1–B3 trên CPU và đối chiếu cả bảng chín cấu hình lẫn hồ sơ từng nhánh."""
     runpy.run_path(str(FINAL / "verify.py"))["verify"]()
     count, reference = _read_reference(FINAL)
-    summary = _read_summary(ROOT / "experiment/DS201_VQA_9_Experiments.csv", count)
+    summary = _read_summary(ROOT / "results/vqa/models.csv", count)
     results = replay(FINAL / "results/201FINAL.csv", count)
     for arm, values in results.items():
         for source, expected in (("bảng", summary[arm]), ("hồ sơ", reference[arm])):
@@ -128,6 +152,7 @@ def verify_results() -> dict[str, tuple[float, float]]:
 
 def main() -> None:
     """Xuất tỷ lệ EM và Token F1 cho từng nhánh."""
+    verify_states()
     print(json.dumps(verify_results(), indent=2))
 
 

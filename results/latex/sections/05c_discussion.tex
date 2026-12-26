@@ -1,0 +1,68 @@
+\section{Điểm số phản ánh phần nào của quá trình học?}
+\subsection{Học nội dung và học độ dài}
+Hai bộ sinh ban đầu gặp hai khó khăn gần như đối lập. CulturalPangea thường tạo một đoạn diễn giải dài. Qwen lại có nhiều đầu ra được bộ chấm nhận diện là từ chối. Bảng~\ref{tab:behavior} đặt độ chính xác từ vựng $P$ và độ bao phủ từ vựng $R$ cạnh hành vi sinh để phân biệt hai hiện tượng.
+
+\begin{table}[!ht]
+\caption{Hành vi sinh trên 20.418 câu. Các tỷ lệ tính theo phần trăm, số từ lấy trung vị. Hai số trong cột cuối lần lượt là tỷ lệ từ chối và tỷ lệ chạm giới hạn 128 token.}
+\label{tab:behavior}
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrr}
+\toprule
+Cấu hình & $P$ & $R$ & Số từ & Từ chối / Đạt trần\\
+\midrule
+Q0 & 8,31 & 23,04 & 8 & 45,99 / 5,89\\
+Q1 & 45,87 & 43,47 & 11 & 0,00 / 0,31\\
+G0 & 8,20 & 52,40 & 100 & 4,02 / 51,95\\
+G1 & 51,74 & 47,44 & 11 & 0,00 / 0,00\\
+G1+Flat & 44,50 & 42,23 & 11 & 0,00 / 0,03\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Với đầu ra có $m$ đơn vị, tham chiếu có $n$ đơn vị và phần giao đa tập có kích thước $c$, Token F1 của một câu hợp lệ là $2c/(m+n)$. Giả sử tên cần tìm gồm hai đơn vị. Một câu trả lời chứa đủ tên trong tổng cộng mười đơn vị chỉ đạt $4/12$, trong khi trả lời đúng hai đơn vị đạt 1. Phép tính minh họa này giải thích vì sao mô hình có thể tăng F1 dù giảm độ bao phủ. Khi tổng hợp toàn tập, điểm được tính từng câu rồi mới lấy trung bình. Áp dụng trung bình điều hòa trực tiếp lên hai cột $P,R$ sẽ cho một giá trị khác.
+
+Ở CulturalPangea, sau khi tinh chỉnh, $P$ tăng 43,54 điểm phần trăm trong khi $R$ giảm 4,96 điểm. Hơn nửa số đầu ra G0 chạm giới hạn sinh. Với G1, tỷ lệ này về 0 và trung vị độ dài giảm 89 từ. Một phần lợi ích của tinh chỉnh phù hợp với việc loại bỏ nội dung ngoài đáp án. Để ước lượng riêng phần đó, có thể so G1 với một phiên bản G0 được trích xuất cụm trả lời bằng quy tắc xác lập trên tập kiểm định, giữ nguyên dự đoán gốc và báo cả hai mức điểm.
+
+Qwen đi theo hướng khác. Trung vị tăng từ 8 lên 11 từ, tỷ lệ từ chối giảm từ 45,99\% về 0 và cả $P$ lẫn $R$ đều tăng. Chỉ nhìn sự thay đổi số từ sẽ bỏ qua việc mô hình bắt đầu đưa ra đáp án cho nhiều câu từng bị từ chối. A2 cho lượt từ chối điểm 0. Trong ứng dụng đòi hỏi độ tin cậy cao, trả lời sai tên di tích và từ chối do ảnh mờ có thể dẫn tới chi phí khác nhau. Cần có nhãn về khả năng trả lời để đánh giá lựa chọn này.
+
+\subsection{Khi độ dài trung vị giữ nguyên}
+So sánh G1 với G1+Flat cho phép kiểm tra một cách giải thích hẹp hơn. Cả hai có trung vị 11 từ, cùng tỷ lệ từ chối bằng 0 và rất ít đầu ra chạm giới hạn. Dù vậy, $P$ giảm 7,24 điểm và $R$ giảm 5,21 điểm. Khác biệt về mức độ dài điển hình khó giải thích đầy đủ mức giảm. Cùng trung vị vẫn cho phép từng câu dài lên hoặc ngắn đi. Kiểm tra tiếp cần ghép cả độ dài lẫn phần giao từ vựng theo mã câu.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[x=.57cm,y=1cm,font=\footnotesize]
+\foreach \x in {-10,-8,-6,-4,-2,0}{
+ \draw[black!18] (\x,.55)--(\x,3.48);
+ \node[below] at (\x,.55) {$\x$};}
+\foreach \y/\t/\lo/\midv/\hi in {
+3/{Toàn tập}/-6.621/-6.283/-5.947,
+2/{Khác ảnh}/-6.587/-6.250/-5.903,
+1/{Trùng ảnh}/-8.421/-6.924/-5.446}{
+ \node[anchor=east] at (-10,\y) {\t};
+ \draw[teal!80!black,thick,|-|] (\lo,\y)--(\hi,\y);
+ \fill[teal!75!black] (\midv,\y) circle (2.2pt);}
+\end{tikzpicture}
+\caption{Hiệu Token F1 của G1+Flat trừ G1 và KTC 95\% theo điểm phần trăm. Trùng ảnh được xác định theo nội dung byte với tập huấn luyện. Hai nhóm con hợp thành toàn tập.}
+\label{fig:overlap}
+\end{figure}
+
+\subsection{Ảnh trùng có chi phối kết luận?}
+Có 1.026 câu gắn với ảnh trùng byte và 19.392 câu còn lại. Với nhóm thứ nhất, G1 đạt 49,49\% Token F1 và G1+Flat đạt 42,57\%. Hiệu trong nhóm này có khoảng tin cậy rộng hơn đáng kể so với nhóm thứ hai (Hình~\ref{fig:overlap}). Gọi $\Delta_o$ và $\Delta_u$ là hiệu trên hai nhóm. Từ cách tính trung bình theo câu,
+\[
+ \Delta=\frac{1\,026}{20\,418}\Delta_o+
+          \frac{19\,392}{20\,418}\Delta_u .
+\]
+Tính trên các hiệu chưa làm tròn đến hai chữ số, hai số hạng lần lượt xấp xỉ $-0{,}35$ và $-5{,}94$ điểm phần trăm. Phần lớn mức suy giảm đến từ nhóm khác ảnh vì nhóm này chiếm gần 95\% số câu. Loại toàn bộ nhóm trùng chỉ làm thay đổi ước lượng chung khoảng 0,03 điểm. Dấu của kết quả vì thế bền với phép loại trừ này.
+
+Có hai giới hạn cần giữ khi diễn giải. Một ảnh được nén lại có thể mang mã băm khác nhưng vẫn mô tả cùng cảnh. Hai ảnh chụp khác góc của một hiện vật cũng có khả năng chia sẻ thông tin định danh. Phép lọc byte không đo khả năng khái quát sang hiện vật hoàn toàn mới. Hơn nữa, khoảng tin cậy của từng nhóm trả lời câu hỏi về hiệu trong nhóm đó. Muốn kết luận ảnh trùng làm thay đổi tác động của tài liệu, cần ước lượng trực tiếp khoảng cho $\Delta_o-\Delta_u$.
+
+\subsection{Chi phí của một lần trả lời}
+Trong các lượt đo tương ứng, trung vị độ trễ của G0 là 8.488,4 ms và G1 là 1.846,4 ms. Mức giảm đi cùng việc sinh ít từ hơn. Q0 có trung vị 660,0 ms, thấp hơn 1.220,3 ms của Q1, song gần một nửa lượt Q0 bị chấm là từ chối. Đánh giá hệ thống chỉ bằng tốc độ sẽ ưu tiên cả những đầu ra không cung cấp thông tin cho người hỏi.
+
+Ở G1+Flat, trung vị là 2.140,9 ms, cao hơn G1 294,5 ms. Đây là hiệu của hai trung vị, khác với trung vị độ trễ tăng thêm trên từng câu. Các lượt đo chưa cô lập thời gian đọc chỉ mục, xử lý ảnh và giải mã trong cùng môi trường. Vì thế, gán trọn 294,5 ms cho bộ truy xuất sẽ đánh giá sai chi phí của thành phần này.
+
+\subsection{Thiết kế phép kiểm tra tiếp theo}
+Một phép thử có thể phân biệt lỗi truy xuất với lỗi sử dụng bằng chứng bằng cách ghi nhận ba đầu ra cho mỗi câu. Đầu ra thứ nhất chỉ dựa trên ảnh và câu hỏi. Đầu ra thứ hai nhận đoạn có chi tiết phân biệt đã được kiểm chứng. Đầu ra thứ ba nhận đoạn cùng chủ đề và độ dài tương đương nhưng mô tả một đối tượng lân cận. Người gán nhãn cần xác định chi tiết nào đủ để trả lời trước khi xem dự đoán. Câu có nhiều tên địa phương hợp lệ cần lưu tập tên được chấp nhận.
+
+Trên những câu ban đầu sai, đại lượng cần đo là tỷ lệ chuyển sang đúng khi có đoạn đủ căn cứ. Trên những câu ban đầu đúng, rủi ro là tỷ lệ mất khớp khi có đoạn gây nhiễu. Hai mẫu số này phải được báo riêng cho từng mô hình. Để so sánh trực tiếp hai bộ trọng số, có thể giới hạn thêm ở các câu mà cả hai cùng đúng hoặc cùng sai lúc chưa nhận đoạn. Cách phân tầng đó tách năng lực ban đầu khỏi khả năng sử dụng thông tin mới. Đây là thiết kế đề xuất, còn các đối chứng hiện tại chỉ quan sát những đoạn mà hệ thống thực sự truy xuất được.

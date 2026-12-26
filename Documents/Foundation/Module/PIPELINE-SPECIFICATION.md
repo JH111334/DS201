@@ -10,7 +10,7 @@
 
 Hệ thống được thiết kế theo nguyên tắc phân tách ranh giới rõ ràng, phân định làm 2 giai đoạn phát triển:
 1. **Pipeline Baseline (Flat-Hybrid Retrieval):** Kết hợp tìm kiếm từ khóa kinh điển (BM25) và vector nhúng đặc trưng phẳng (BGE-M3 + SigLIP/HSV) trên toàn bộ kho tài liệu và hình ảnh; hòa điểm xếp hạng tài liệu bằng Reciprocal Rank Fusion (RRF); chuyển trực tiếp sang khối VQA ban đầu.
-2. **Pipeline Full Development (Top-K Graph Search / mKG-RAG):** Từ danh sách Top-K documents tiềm năng nhất của bộ lọc Flat-Hybrid, khởi tạo đồ thị con đa phương thức cục bộ (local multimodal subgraph) từ các bảng thực thể và quan hệ SemEval; thực hiện thuật toán duyệt đồ thị có giới hạn (Bounded BFS / PPR) để mở rộng ngữ cảnh, đóng gói gói bằng chứng cấu trúc cao (`EvidencePacket`) và cấp cho mô hình VLM trả lời có dẫn chứng, triệt tiêu hiện tượng ảo giác (hallucination).
+2. **Pipeline Full Development (Top-K Graph Search / mKG-RAG):** Từ danh sách Top-K documents tiềm năng nhất của bộ lọc Flat-Hybrid, khởi tạo đồ thị con đa phương thức cục bộ (local multimodal subgraph) từ các bảng thực thể và quan hệ SemEval; thực hiện thuật toán duyệt đồ thị có giới hạn (Bounded BFS / PPR) để mở rộng ngữ cảnh, đóng gói gói bằng chứng cấu trúc cao (`EvidencePacket`) và cấp cho mô hình VLM trả lời có dẫn chứng, hỗ trợ đối chiếu câu trả lời với nguồn.
 
 ```
 ========================================================================================================
@@ -193,7 +193,7 @@ Gói bằng chứng `EvidencePacket` là hợp đồng giao tiếp dữ liệu b
 ### MODULE 5: ĐÓNG GÓI BẰNG CHỨNG & KHỐI VLM TRẢ LỜI VQA (`SourceCode/development/` & `SourceCode/vqa/`)
 
 11. **`evidence_packager.py` (Trình Đóng Gói Gói Bằng Chứng EvidencePacket)**
-    - **Chức năng:** Gom toàn bộ kết quả văn bản trích dẫn (`quote_spans`), thông tin định vị hình ảnh (`asset_id`, bounding boxes) và các bộ ba thực thể từ đồ thị con thành cấu trúc JSON chuẩn hóa `EvidencePacket` tuân thủ schema `semeval-vqa-evidence-2.2`.
+    - **Chức năng:** Gom toàn bộ kết quả văn bản trích dẫn (`quote_spans`), thông tin định vị hình ảnh (`asset_id`, bounding boxes) và các bộ ba thực thể từ đồ thị con thành cấu trúc JSON chuẩn hóa `EvidencePacket` theo [lược đồ đóng gói bằng chứng](../../../SourceCode/development/evidence_packager.py).
     - **Đầu vào:** Đồ thị con bằng chứng từ Module 4 (hoặc danh sách trích đoạn từ Module 3).
     - **Đầu ra:** Tệp dữ liệu `evidence_packet.json` chuẩn tắc.
 
@@ -222,7 +222,7 @@ Gói bằng chứng `EvidencePacket` là hợp đồng giao tiếp dữ liệu b
 |---|---|
 | Tiền xử lý | [Đọc dữ liệu theo mục](../../../SourceCode/preprocessing/section_ingest/) và [kiểm thử](../../../tests/test_section_ingest.py) |
 | Truy xuất | [Xếp hạng lai](../../../SourceCode/baseline/flat_hybrid_search.py), [tìm kiếm đồ thị](../../../SourceCode/development/topk_graph_search.py) và [đóng gói bằng chứng](../../../SourceCode/development/evidence_packager.py) |
-| Hỏi đáp | [Hồ sơ B1–B3](../../../SourceCode/ragaware_final/README.md) và [chấm lại từng câu](../../../notebooks/05_replay.ipynb) |
+| Hỏi đáp | [Hồ sơ B1–B3](../../../SourceCode/ragaware_final/README.md) và [chấm lại từng câu](../../../notebooks/05_a2_replay.ipynb) |
 | Thực nghiệm | [Bảng kết quả](../../../results/README.md), [cấu hình](../../../results/config/) và [báo cáo](../../../results/report.pdf) |
 
 [Hướng dẫn chạy](../../../README.md#quick-start) · [Quy tắc cộng tác](../../COLLABORATION.md) · [Quyết định](../../DECISIONS.md)

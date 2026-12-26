@@ -1,0 +1,110 @@
+\section{Phân tích thay đổi trên từng câu hỏi}
+\label{sec:paired-depth}
+
+Mức tăng $0{,}03$ điểm phần trăm của B2 so với B1 có thể xuất hiện theo hai cách rất khác nhau. Một số ít dự đoán được sửa còn phần lớn giữ nguyên, hoặc hàng nghìn dự đoán thay đổi theo hai hướng gần như triệt tiêu nhau. Dự đoán của ba nhánh trên cùng 20.418 câu cho phép phân biệt hai khả năng này. Kết quả nghiêng về khả năng thứ hai. Có 7.810 câu thay đổi Token F1 giữa B1 và B2, chiếm 38,25\% tập kiểm thử.
+
+\subsection{Tần suất và biên độ thay đổi}
+
+Với hai nhánh $A$ và $B$, ký hiệu $d_i$ là Token F1 của $A$ trừ Token F1 của $B$ trên câu $i$, cùng tính theo thang từ 0 đến 1. Gọi $n_+$, $n_-$ là số câu có $d_i$ dương và âm. Ký hiệu $\mu_+$ là mức tăng trung bình trên nhóm tăng, $\mu_-$ là trị tuyệt đối của mức giảm trung bình trên nhóm giảm. Khi đó, hiệu điểm tính theo điểm phần trăm trên $N$ câu là
+\begin{equation}
+\label{eq:pair-decomposition}
+\Delta_{A,B}=\frac{100}{N}
+ \left(n_+\mu_+ - n_-\mu_-\right).
+\end{equation}
+Mẫu số $N$ giữ cả các câu bằng điểm. Mỗi mã câu chỉ xuất hiện một lần trong phép ghép. Cả ba nhánh đều không có lượt từ chối theo bản ghi đánh giá. Điểm được tính lại từ chuỗi dự đoán và đáp án chuẩn trước khi làm tròn.
+
+\begin{table}[!t]
+\centering\small
+\caption{Phân rã thay đổi Token F1. Dấu của hiệu lấy theo nhánh đứng trước. Cột cuối ghi hai biên độ trung bình, theo thứ tự tăng rồi giảm, tính bằng điểm phần trăm.}
+\label{tab:pair-directions}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Cặp & Tăng & Bằng & Giảm & Biên độ $(+/-)$\\
+\midrule
+B2--B1 & 3\,887 & 12\,608 & 3\,923 & 17,98 / 17,64\\
+B3--B2 & 5\,563 & 9\,058 & 5\,797 & 17,81 / 18,16\\
+B3--B1 & 5\,588 & 8\,920 & 5\,910 & 17,93 / 17,88\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Trong Bảng~\ref{tab:pair-directions}, B2 có ít hơn 36 câu tăng so với số câu giảm. Tuy nhiên, mỗi lần tăng đem lại trung bình 17,98 điểm, nhỉnh hơn mức 17,64 điểm mất đi mỗi lần giảm. Thay các giá trị chưa làm tròn vào~\eqref{eq:pair-decomposition} cho hiệu $+0{,}0329$ điểm phần trăm. Nếu chỉ đếm số câu có điểm cao hơn, kết luận về chiều thay đổi sẽ đảo ngược.
+
+Xét tỷ lệ khớp hoàn toàn, hai nhánh cũng chỉ cách nhau 13 câu. B2 khôi phục 194 câu B1 chưa khớp và đánh mất 181 câu B1 đã khớp. Hiệu số này che khuất 375 lần đổi trạng thái. Đáng chú ý hơn, trong 12.608 câu bằng Token F1, có 1.009 cặp câu trả lời khác nhau sau chuẩn hóa A2. Hai dự đoán cùng trùng một phần đáp án có thể khác nhau ở chính danh từ quyết định đối tượng. Vì vậy, đếm số câu bằng điểm sẽ ước lượng quá cao số câu có đầu ra ổn định.
+
+Ở cặp B3 và B2, nhánh mở rộng đồ thị vừa giảm điểm trên nhiều câu hơn, vừa mất nhiều điểm hơn trong một lần giảm. Trong số những thay đổi có biên độ ít nhất 50 điểm phần trăm, 392 câu tăng và 415 câu giảm. Ngưỡng này dành cho việc tìm trường hợp cần đọc lại. Một thay đổi lớn về độ trùng từ chưa đủ để khẳng định thông tin văn hóa trong câu trả lời đã thay đổi tương ứng.
+
+\subsection{Mối liên hệ với độ dài đáp án}
+
+Câu trả lời chỉ gồm tên riêng đặt ra yêu cầu khác với một đoạn giải thích. Sai một tiếng trong tên nhạc cụ dài hai tiếng có thể làm mất một nửa số điểm, trong khi một mô tả dài vẫn giữ được nhiều từ chung sau khi đổi tên chủ thể. Để xem mức chênh giữa các nhánh phân bố ra sao, mỗi câu được xếp vào một trong năm khoảng theo số đơn vị cách trắng của đáp án chuẩn sau chuẩn hóa A2. Cả ba nhánh dùng chung cách chia này. Nếu chia theo độ dài dự đoán, một câu có thể thuộc ba nhóm khác nhau khi thay bộ chọn bằng chứng.
+
+\begin{table}[!t]
+\centering\small
+\caption{Token F1 (\%) theo độ dài đáp án chuẩn. Độ dài tính theo đơn vị tách bằng khoảng trắng.}
+\label{tab:reference-length}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Độ dài & Số câu & B1 & B2 & B3\\
+\midrule
+1--2 & 908 & 51,64 & 52,31 & 52,49\\
+3--5 & 1\,900 & 53,42 & 53,79 & 53,08\\
+6--10 & 5\,474 & 43,95 & 44,14 & 43,77\\
+11--20 & 10\,129 & 43,79 & 43,61 & 43,44\\
+Trên 20 & 2\,007 & 35,41 & 35,50 & 34,90\\
+\midrule
+Toàn tập & 20\,418 & 44,26 & 44,29 & 43,99\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:reference-length} cho thấy B2 nhỉnh hơn B1 ở bốn khoảng độ dài. Ngoại lệ là nhóm 11--20 đơn vị, chiếm gần một nửa tập kiểm thử. Với $N_g$ câu trong nhóm $g$, phần đóng góp của nhóm vào chênh lệch toàn tập bằng $(N_g/N)\Delta_g$. Ba nhóm ngắn nhất đóng góp tổng cộng $+0{,}114$ điểm cho B2 so với B1. Riêng nhóm 11--20 kéo hiệu xuống $0{,}088$ điểm. Phần tăng ở nhóm dài nhất chỉ còn $0{,}008$ điểm. Sự bù trừ diễn ra ngay cả khi so sánh các nhóm có quy mô rất khác nhau.
+
+B3 giảm mạnh nhất so với B2 ở nhóm 3--5 đơn vị. Tuy vậy, nhóm 6--10 đóng góp mức giảm lớn hơn vào kết quả chung, khoảng $0{,}098$ điểm so với $0{,}066$ điểm ở nhóm 3--5. Nếu mục tiêu là xác định nguồn gốc của mức giảm toàn tập, số câu bị ảnh hưởng quan trọng ngang với mức giảm trung bình của nhóm.
+
+EM bộc lộ một giới hạn khác. Trong 2.007 câu có đáp án dài hơn 20 đơn vị, cả ba nhánh đều không có lần khớp hoàn toàn. Token F1 vẫn đạt từ 34,90\% đến 35,50\%. Phần từ vựng dùng chung có thể thuộc về chủ thể, cũng có thể chỉ là cụm từ thường gặp trong lời giải thích. Với nhóm này, việc đánh dấu riêng tên gọi, thuộc tính và quan hệ cần có trong câu trả lời sẽ giúp phân biệt hai nguồn trùng khớp. Phân tích hiện tại chưa có nhãn ở mức mệnh đề để lượng hóa tỷ lệ đó.
+
+\subsection{Thông tin nào đã thay đổi?}
+
+Ba trường hợp dưới đây được chọn sau khi chấm để minh họa các kiểu sai khác nhau. Mã trong ngoặc là tám ký tự đầu sau tiền tố \texttt{vqa:} của mã câu hỏi, giúp đối chiếu trực tiếp với bản dự đoán.
+
+\emph{Độ cụ thể của tên gọi} (\texttt{9d843000}). B1 và B3 trả lời “Đua bò”, còn B2 trả lời “Đua bò Bảy Núi”, trùng đáp án chuẩn. Hai tiếng đầu cho phép nhận diện hoạt động. Hai tiếng sau xác định địa danh gắn với hoạt động ấy. Token F1 tăng từ $2/3$ lên 1 khi tên riêng được giữ lại. Chỉ từ dự đoán chưa thể xác định bộ sinh đã đọc địa danh trong đoạn nào hay nhớ tên gọi từ quá trình học.
+
+\emph{Cùng loại, khác nhạc cụ} (\texttt{84d440ce}). B1 trả lời đúng “Đàn đáy”. B2 và B3 cùng trả lời “Đàn bầu”. Từ “đàn” mang lại 0,5 Token F1 cho cả hai dự đoán sau, mặc dù phần phân biệt hai nhạc cụ đã sai. Trong một ứng dụng tra cứu, lỗi này có thể dẫn người đọc sang tư liệu của một nhạc cụ khác. Kiểm tra riêng tên thực thể vì thế có ý nghĩa ngay cả khi điểm từ vựng vẫn dương.
+
+\emph{Biến thể chính tả} (\texttt{837f57e6}). Đáp án chuẩn ghi “Bánh Pia”. B2 trả lời “Bánh pia”, còn B1 và B3 ghi “Bánh pía”. Quy tắc giữ dấu khiến hai cách viết nhận điểm lần lượt là 1 và 0,5. Mức giảm bằng trường hợp nhạc cụ, nhưng ở đây sự khác biệt chỉ nằm ở dấu thanh. Tập tham chiếu có một cách viết nên phép chấm chưa phân biệt được một biến thể tên gọi với lỗi nhận diện. Việc bổ sung tên thay thế cần được thẩm định trước khi chấm để tránh chấp nhận tùy tiện một dự đoán đã quan sát.
+
+\subsection{Đáp án nào được giữ qua cả ba cách chọn?}
+\label{sec:three}
+Một câu được B2 sửa đúng so với B1 có thể lại mất khớp ở B3. Để đo tỷ lệ giữ lại, mỗi mã câu được ghép với ba cờ EM sau chuẩn hóa A2. Bảng~\ref{tab:paths} chia toàn bộ tập kiểm thử thành tám nhóm rời nhau. B1, B2 và B3 cùng dùng bộ trọng số sau 127 bước và chỉ khác nhau về cách chọn bằng chứng cùng điều kiện giải mã đã nêu.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Trạng thái khớp trên 20.418 câu. Số 1 chỉ đáp án khớp hoàn toàn, số 0 chỉ các trường hợp còn lại.}
+\label{tab:paths}
+\begin{tabular}{cccrl}
+\toprule
+B1 & B2 & B3 & Số câu & Nhánh khớp\\
+\midrule
+0 & 0 & 0 & 18\,876 & Không có\\
+0 & 0 & 1 & 201 & Chỉ B3\\
+0 & 1 & 0 & 113 & Chỉ B2\\
+0 & 1 & 1 & 81 & B2 và B3\\
+1 & 0 & 0 & 111 & Chỉ B1\\
+1 & 0 & 1 & 70 & B1 và B3\\
+1 & 1 & 0 & 184 & B1 và B2\\
+1 & 1 & 1 & 782 & Cả ba\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Trong 194 câu B2 sửa đúng so với B1, B3 giữ được 81 câu, tức 41,8\%. Ở 113 câu còn lại, lợi ích quan sát được khi thêm thực thể biến mất. Theo chiều ngược lại, B3 lấy lại 70 trong 181 câu từng khớp ở B1 rồi mất khớp ở B2. Có thêm 201 câu chỉ B3 trả lời khớp. Như vậy, 271 lần B3 cải thiện so với B2 bao gồm cả những lần quay về một đáp án đã có và những lần hai nhánh trước đều không đạt.
+
+Sự khác biệt hiện rõ khi đối chiếu hai tên gọi ngắn. Với câu \texttt{2b41ad5f}, đáp án là “Mõ gỗ”. B1 và B3 chỉ trả lời “Mõ”, còn B2 giữ được thuộc tính vật liệu. Ở câu \texttt{834fd946}, B1 và B3 trả lời “Xe máy”, trong khi B2 chuyển sang “Xe ôm”. Cả hai cụm có từ “xe” nhưng một cụm chỉ phương tiện, cụm kia chỉ dịch vụ. Hai ví dụ minh họa hướng thay đổi của đầu ra, chưa đủ để kết luận một cạnh cụ thể đã gây ra thay đổi đó.
+
+Nếu sau khi xem tham chiếu được phép chọn câu trả lời khớp từ bất kỳ nhánh nào, tối đa 1.542 câu sẽ khớp, tương ứng 7,55\%. B2 có 1.160 câu khớp. Khoảng cách 382 câu là dư địa tối đa của một bộ chọn chỉ được lấy nguyên một trong ba đáp án có sẵn. Với 18.876 câu còn lại, dù chọn nhánh nào cũng không thể đạt EM bằng 1. Giới hạn này gắn với phép khớp chuỗi và một đáp án tham chiếu. Nó không hàm ý toàn bộ các câu còn lại đều sai về nội dung.
+
+\subsection{Giới hạn diễn giải}
+
+Các khoảng tin cậy trong Bảng~\ref{tab:paired} áp dụng cho hiệu trung bình trên toàn tập. Chúng không chuyển trực tiếp sang từng khoảng độ dài trong Bảng~\ref{tab:reference-length}. Các nhóm được phân tích sau khi có dự đoán, có thể khác nhau về chủ đề và số câu cùng dùng một ảnh. Độ dài đáp án chuẩn cũng chưa biết tại thời điểm suy luận. Dùng trực tiếp thông tin này để quyết định lúc nào mở rộng đồ thị sẽ đưa nhãn kiểm thử vào hệ thống.
+
+Một phép đối chứng tiếp theo có thể giữ cố định lô giải mã, bộ sinh và ngân sách token, sau đó chỉ thay đoạn được chọn. Cần ghi lại cả mã đoạn lẫn văn bản thực sự còn lại sau khi cắt theo ngân sách. Khi đó có thể tách câu giữ nguyên đầu vào, câu đổi đoạn nhưng giữ nguyên chủ thể và câu nhận tư liệu về chủ thể khác. Sự phân biệt này sẽ giúp xác định lỗi phát sinh ở bước mở rộng quan hệ, ở khâu rút gọn bằng chứng hay trong quá trình sinh đáp án.

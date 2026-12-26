@@ -1,6 +1,10 @@
 # Quyết định chung
 
-File ghi các quyết định ảnh hưởng [đề tài](../README.md#topic), dữ liệu và cách cộng tác.
+## Phạm vi hiện hành
+
+[Đề tài](../README.md#topic) đã có mã nguồn, cấu hình, kiểm thử, notebook và kết quả. Các giới hạn chỉ bàn giao tài liệu hoặc thư mục trống bên dưới thuộc giai đoạn khởi tạo. [Trạng thái từng mốc](PIPELINE-STATUS.md) phân biệt thử nghiệm Wiki40, kiểm định Wiki1421 và kiểm thử 20.418 câu. Việc học tiếp từ G1 đã có [biên nhận riêng](../SourceCode/ragaware_final/README.md). Các điều kiện HOLD về dữ liệu, nhãn liên quan và lượt chạy mới vẫn áp dụng theo phạm vi tương ứng.
+
+## Nhật ký quyết định
 
 - 13/10/2026 — `MKG-RAG-20261013`: chọn mKG-RAG làm hướng phát triển chung. Mô tả VQA ban đầu được cập nhật bởi quyết định tiếp theo.
 - 13/10/2026 — `TEAM-BOUNDARY-001`: repo DS201 riêng tư, phần nhóm viết dùng MIT; Documents phẳng được viết riêng, không nhập vault hoặc Git history cá nhân.

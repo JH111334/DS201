@@ -1,0 +1,63 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\hypersetup{
+  unicode=true,
+  pdftitle={Hỏi đáp thị giác về văn hóa Việt Nam với LoRA và truy xuất bằng chứng đa phương thức},
+  pdfauthor={Hoàng Nguyễn Minh Khang, Huỳnh Lâm Bảo Khang, Phạm Ngọc Minh},
+  pdfsubject={DS201 — Deep Learning trong Khoa học Dữ liệu},
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\setlength{\emergencystretch}{2em}
+\begin{document}
+
+\title{Hỏi đáp thị giác về văn hóa Việt Nam với LoRA và truy xuất bằng chứng đa phương thức}
+\author{\IEEEauthorblockN{Hoàng Nguyễn Minh Khang, Huỳnh Lâm Bảo Khang, Phạm Ngọc Minh}
+\IEEEauthorblockA{Trường Đại học Công nghệ Thông tin, ĐHQG-HCM\\
+DS201 --- Deep Learning trong Khoa học Dữ liệu}}
+\maketitle
+\begin{abstract}
+Trong hỏi đáp thị giác về văn hóa, tài liệu truy xuất có thể cung cấp tên gọi còn thiếu hoặc khiến mô hình thay đổi một đáp án vốn đã đúng. Nghiên cứu đo hai chiều thay đổi này trên cùng 20.418 câu hỏi của VietCultureVQA. Khi bổ sung trực tiếp các đoạn Wikipedia vào CulturalPangea-7B đã tinh chỉnh, 203 câu chuyển sang khớp hoàn toàn với đáp án tham chiếu và 906 câu mất khớp. V6-RAFT, mô hình học cùng tài liệu ngay từ đầu, khôi phục 731 trong 906 câu mất khớp nhưng chỉ giữ được 52 trong 203 lần sửa đúng. Dù V6-RAFT và mô hình chỉ nhận ảnh cùng câu hỏi đều đạt 88,14 điểm BERTScore E5 sau làm tròn, mỗi cấu hình trả lời đúng một tập câu hỏi khác nhau. Trong thí nghiệm dùng chung trọng số bộ sinh, xếp hạng lại theo thực thể làm Token F1 tăng 0,03 điểm phần trăm, với khoảng tin cậy 95\% chứa 0. Kết quả cho thấy cần đánh giá riêng khả năng tiếp nhận bằng chứng hữu ích và nguy cơ đánh mất đáp án đúng.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Hỏi đáp thị giác, truy xuất đa phương thức, CulturalPangea, LoRA, văn hóa Việt Nam.
+\end{IEEEkeywords}
+
+\input{sections/01_introduction}
+\input{sections/02_related_work}
+\input{sections/03_dataset_preprocessing}
+\input{sections/04_system_architecture}
+\input{sections/04b_training}
+
+\input{sections/04c_validation}
+
+\input{sections/05_verified_experiments}
+\input{sections/05b_pairs}
+
+\input{sections/05c_discussion}
+
+\input{sections/06_conclusion_roadmap}
+
+\IEEEtriggeratref{2}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

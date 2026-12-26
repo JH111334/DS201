@@ -29,3 +29,14 @@ Keys/
 *.onnx
 .DS_Store
 Thumbs.db
+
+.ipynb_checkpoints/
+/data/processed/
+/data/splits/
+/results/latex/*.aux
+/results/latex/*.bbl
+/results/latex/*.blg
+/results/latex/*.log
+/results/latex/*.out
+/results/latex/main.pdf
+/results/latex/*.synctex.gz

@@ -37,8 +37,20 @@
 | [Đối chứng với G1 và Flat](vqa/paired.json) · [KTC trong báo cáo](vqa/report_ci.csv) | Tệp JSON dùng tỷ lệ 0–1. Tệp CSV dùng điểm phần trăm F1 hoặc điểm E5 đã nhân 100. |
 | [Câu đổi trạng thái](vqa/cases.json) | Số trường hợp, các đáp án theo thứ tự G1, Flat, V6 và phép thử phụ tách khỏi bảng chín cấu hình. |
 
+## Đối chiếu theo câu
+
+[Tám trạng thái Exact Match](vqa/em_states.csv) phân nhóm từng câu theo thứ tự B1, B2, B3. Giá trị 1 biểu thị khớp đáp án sau chuẩn hóa. Chẳng hạn, 011 gồm 81 câu B2 và B3 cùng trả lời đúng khi B1 sai. Tổng tám hàng bằng 20.418 câu.
+
+[Bộ chấm A2](../scripts/replay_final.py) tính lại từng trạng thái từ [dự đoán đầy đủ](../SourceCode/ragaware_final/results/201FINAL.csv). Chênh lệch Token F1 được tính riêng vì một câu sai Exact Match vẫn có thể khớp một phần đáp án.
+
 ## Nguồn và mức tái lập
 
 [Bản kê 12 notebook gốc](training/source_notebooks.csv) lưu dấu vết các bước trích xuất, huấn luyện, suy luận và demo của nhóm tại revision `14d02b1`. [Bảng nguồn](sources.json) ghi SHA-256 của CSV và trạng thái Trainer trước khi trích xuất. Các bảng bổ sung về trường hợp, cấu hình và KTC được tổng hợp từ báo cáo, slide và hồ sơ chạy của nhóm.
 
 [Chương trình đối chiếu](../notebooks/review.py) kiểm tra SHA-256, tập seed, trung bình, độ lệch chuẩn, phân vị, số câu và chênh lệch điểm. Các khoảng bootstrap được đọc từ bảng gốc. Tái huấn luyện cần dữ liệu và trọng số ngoài repo.
+
+Các đường dẫn `experiment/` trong [bảng nguồn](sources.json) ghi vị trí ở phiên bản gốc. Bản hiện hành lưu mỗi bảng một lần trong [truy xuất](retrieval/) hoặc [hỏi đáp](vqa/). [Danh sách SHA-256](sha256.json) dùng đường dẫn tương đối từ thư mục này.
+
+[Báo cáo](report.pdf) · [Nguồn LaTeX](latex/) · [Cấu hình](config/README.md)
+
+Biên dịch từ `results/latex/` với IEEEtran và gói tiếng Việt bằng `pdflatex main.tex`, `bibtex main` rồi `pdflatex main.tex` hai lần.

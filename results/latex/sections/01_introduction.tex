@@ -1,0 +1,8 @@
+\section{Đặt vấn đề}
+Hỏi đáp thị giác về văn hóa Việt Nam đòi hỏi mô hình liên kết đặc điểm quan sát được với tên gọi, công dụng và bối cảnh của đối tượng. Một phần thông tin có thể suy ra trực tiếp từ ảnh. Phần còn lại phụ thuộc vào tri thức mà mô hình đã học hoặc vào tài liệu cung cấp lúc suy luận.
+
+Truy xuất tài liệu mở rộng nguồn tri thức cho bộ sinh \cite{lewis2020rag}. Tuy nhiên, một đoạn văn liên quan đến câu hỏi vẫn có thể mô tả một đối tượng khác. Khi đó, bộ sinh phải cân nhắc giữa thông tin trong văn bản và dấu hiệu thị giác. Điểm trung bình trên cả tập kiểm thử dễ che khuất hai diễn biến trái chiều: một số câu được sửa đúng trong khi những câu khác mất đáp án đúng ban đầu.
+
+Với ảnh $I$, câu hỏi $q$ và tập đoạn trích $D$, mô hình sinh câu trả lời ngắn bằng tiếng Việt theo phân phối $p_\theta(y\mid I,q,D)$. Trường hợp $D=\varnothing$ cung cấp mốc đối chiếu để đo ảnh hưởng của tài liệu khi giữ cố định trọng số $\theta$.
+
+Trọng tâm của nghiên cứu là xác định khi nào việc đưa tư liệu vào quá trình tinh chỉnh giúp mô hình giữ được những lần sửa đúng. Trên VietCultureVQA \cite{vqa}, các dự đoán được ghép theo cùng cặp ảnh và câu hỏi để theo dõi từng lần đổi đáp án. Một thí nghiệm riêng giữ cố định trọng số bộ sinh và thay đổi cách chọn đoạn, qua đó đánh giá vai trò của thông tin thực thể và quan hệ.

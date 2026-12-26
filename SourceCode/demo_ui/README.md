@@ -1,4 +1,4 @@
-# VCQA - Văn hóa việt nam
+# DS201 · Hỏi đáp ảnh văn hóa Việt Nam
 
 Giao diện hỏi đáp ảnh của DS201. Chạy độc lập với ứng dụng hiện có trong SourceCode/app.py.
 
