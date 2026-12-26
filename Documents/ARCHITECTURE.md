@@ -23,3 +23,13 @@
 ## Chấm đáp án
 
 [Chương trình chấm lại](../scripts/replay_final.py) đối chiếu dự đoán B1–B3 với tham chiếu theo mã câu. [Chương trình đối chiếu ngữ nghĩa](../SourceCode/ragaware_final/score_semantic.py) đọc các điểm đã lưu. Hai bước chạy trên CPU, không cần tải trọng số mô hình. [Giao thức đánh giá](EXPERIMENTS.md) phân biệt điểm từ vựng, điểm ngữ nghĩa và thứ hạng tài liệu.
+
+## Kiểm tra chiều phụ thuộc
+
+[Hợp đồng phân tầng](arch-layers.json) cho phép mỗi mô-đun nhập mô-đun cùng tầng hoặc có `rank` thấp hơn. Tên mô-đun ứng với đường dẫn tính từ gốc repo. Tệp `__init__.py` nhận tên của gói.
+
+[Bộ điều phối](../SourceCode/pipeline_orchestrator.py) gọi các nhánh truy xuất và suy luận. [DataProcessor](../SourceCode/preprocessing/data_processor.py) tạo pipeline từ dữ liệu đã nạp nên nằm cao hơn bộ điều phối. Các hàm đọc dữ liệu và nhập từng mục vẫn ở tầng thấp. Các bản chạy A96, B64, demo và bộ chấm cuối có gốc import riêng.
+
+[Trình kiểm tra](../scripts/check_architecture.py) dùng thư viện chuẩn Python để phân tích import tĩnh, kể cả trong thân hàm. Mỗi mô-đun thuộc đúng một tầng. Danh sách `import_roots` mô tả thứ tự tìm tên ngắn trong từng gói. Số cặp phụ thuộc phân biệt có thể khác số câu lệnh import. Lệnh nạp mã động không thuộc phạm vi kiểm tra.
+
+Từ thư mục gốc, chạy `python scripts/check_architecture.py` và [bộ kiểm thử](../tests/test_architecture.py) để kiểm tra trên bản clone mới. Với môi trường có `arch-check`, chạy `python scripts/check_architecture.py --install` sau khi nhận hoặc sửa hợp đồng. Lệnh này đồng bộ riêng `.agents/arch-layers.json` trên máy. Sau đó chạy `arch-check --path . --strict` qua CLI cục bộ. Nếu bản cục bộ đã cũ, kiểm thử sẽ báo sai lệch.
