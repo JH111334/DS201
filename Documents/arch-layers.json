@@ -1,0 +1,189 @@
+{
+  "include_lazy_imports": true,
+  "script_import_root": "SourceCode",
+  "import_roots": {
+    "SourceCode.demo_ui.*": [
+      "SourceCode.demo_ui.src"
+    ],
+    "SourceCode.wiki1421_a96.*": [
+      "SourceCode.wiki1421_a96.src",
+      "SourceCode.wiki1421_a96.scripts"
+    ],
+    "SourceCode.wiki1421_b64.gv.*": [
+      "SourceCode.wiki1421_b64.gv"
+    ],
+    "SourceCode.wiki1421_b64.*": [
+      "SourceCode.wiki1421_b64.overlay.src",
+      "SourceCode.wiki1421_b64.overlay.scripts",
+      "SourceCode.wiki1421_a96.src",
+      "SourceCode.wiki1421_a96.scripts"
+    ],
+    "SourceCode.ragaware_final.*": [
+      "SourceCode.ragaware_final.runtime.project.src",
+      "SourceCode.ragaware_final.runtime.project.src.ds201_temporal_learning.ServiceAdapters.vcvqa_native"
+    ]
+  },
+  "layers": [
+    {
+      "rank": 0,
+      "name": "Package roots and errors",
+      "modules": [
+        "SourceCode",
+        "SourceCode.errors",
+        "SourceCode.demo_ui.src.ds201_temporal_learning.errors",
+        "SourceCode.wiki1421_a96.src.ds201_temporal_learning.errors",
+        "SourceCode.wiki1421_b64.gv.SourceCode",
+        "SourceCode.wiki1421_b64.gv.SourceCode.errors"
+      ]
+    },
+    {
+      "rank": 1,
+      "name": "Normalization and encoders",
+      "modules": [
+        "SourceCode.encoders",
+        "SourceCode.demo_ui.src.ds201_temporal_learning.normalization",
+        "SourceCode.demo_ui.src.ds201_temporal_learning.encoders",
+        "SourceCode.wiki1421_a96.src.ds201_temporal_learning.normalization"
+      ],
+      "globs": [
+        "SourceCode.encoders.*",
+        "SourceCode.demo_ui.src.ds201_temporal_learning.normalization.*",
+        "SourceCode.demo_ui.src.ds201_temporal_learning.encoders.*",
+        "SourceCode.wiki1421_a96.src.ds201_temporal_learning.normalization.*"
+      ]
+    },
+    {
+      "rank": 2,
+      "name": "Contracts",
+      "modules": [
+        "SourceCode.contracts",
+        "SourceCode.demo_ui.src.ds201_temporal_learning",
+        "SourceCode.demo_ui.src.ds201_temporal_learning.contracts",
+        "SourceCode.wiki1421_a96.src.ds201_temporal_learning",
+        "SourceCode.wiki1421_a96.src.ds201_temporal_learning.contracts",
+        "SourceCode.wiki1421_b64.gv.SourceCode.contracts"
+      ]
+    },
+    {
+      "rank": 3,
+      "name": "Corpus and experiment inputs",
+      "modules": [
+        "SourceCode.preprocessing.wiki_ingest_contracts",
+        "SourceCode.preprocessing.corpus_readers",
+        "SourceCode.wiki1421_a96.src.ds201_temporal_learning.vqa.experiments",
+        "SourceCode.wiki1421_b64.overlay.src.ds201_temporal_learning.vqa.experiments"
+      ]
+    },
+    {
+      "rank": 4,
+      "name": "Ingest, baseline and retrieval",
+      "modules": [
+        "SourceCode.preprocessing.section_ingest",
+        "SourceCode.baseline",
+        "SourceCode.demo_ui.src.ds201_temporal_learning.retrieval",
+        "SourceCode.wiki1421_a96.src.ds201_temporal_learning.graph",
+        "SourceCode.ragaware_final.runtime.project.src.ds201_temporal_learning.graph"
+      ],
+      "globs": [
+        "SourceCode.preprocessing.section_ingest.*",
+        "SourceCode.baseline.*",
+        "SourceCode.demo_ui.src.ds201_temporal_learning.retrieval.*",
+        "SourceCode.wiki1421_a96.src.ds201_temporal_learning.graph.*",
+        "SourceCode.ragaware_final.runtime.project.src.ds201_temporal_learning.graph.*"
+      ]
+    },
+    {
+      "rank": 5,
+      "name": "Graph, inference and adapters",
+      "modules": [
+        "SourceCode.development",
+        "SourceCode.vqa",
+        "SourceCode.demo_ui.src.ds201_temporal_learning.graph",
+        "SourceCode.demo_ui.src.ds201_temporal_learning.evidence",
+        "SourceCode.wiki1421_a96.src.ds201_temporal_learning.vqa",
+        "SourceCode.wiki1421_a96.src.ds201_temporal_learning.ServiceAdapters",
+        "SourceCode.wiki1421_b64.overlay.src.ds201_temporal_learning.vqa.a2_experiment_scores",
+        "SourceCode.wiki1421_a96.src.ds201_temporal_learning.vqa.a2_experiment_scores",
+        "SourceCode.wiki1421_a96.src.ds201_temporal_learning.vqa.oracle",
+        "SourceCode.wiki1421_a96.src.ds201_temporal_learning.vqa.pangea_cohorts",
+        "SourceCode.wiki1421_a96.src.ds201_temporal_learning.vqa.vqa_inference_engine"
+      ],
+      "globs": [
+        "SourceCode.development.*",
+        "SourceCode.vqa.*",
+        "SourceCode.demo_ui.src.ds201_temporal_learning.graph.*",
+        "SourceCode.demo_ui.src.ds201_temporal_learning.evidence.*",
+        "SourceCode.wiki1421_a96.src.ds201_temporal_learning.ServiceAdapters.*",
+        "SourceCode.ragaware_final.runtime.project.src.ds201_temporal_learning.ServiceAdapters.*",
+        "SourceCode.ragaware_final.runtime.project.src.ds201_temporal_learning.vqa.*"
+      ]
+    },
+    {
+      "rank": 6,
+      "name": "Orchestration and evidence",
+      "modules": [
+        "SourceCode.pipeline_orchestrator",
+        "SourceCode.demo_ui.src.ds201_temporal_learning.ui",
+        "SourceCode.wiki1421_a96.src.ds201_temporal_learning.evidence"
+      ],
+      "globs": [
+        "SourceCode.demo_ui.src.ds201_temporal_learning.ui.*",
+        "SourceCode.wiki1421_a96.src.ds201_temporal_learning.evidence.*",
+        "SourceCode.wiki1421_b64.overlay.src.ds201_temporal_learning.evidence.*",
+        "SourceCode.ragaware_final.runtime.project.src.ds201_temporal_learning.evidence.*"
+      ]
+    },
+    {
+      "rank": 7,
+      "name": "Bundle loading and experiment runners",
+      "modules": [
+        "SourceCode.preprocessing",
+        "SourceCode.preprocessing.data_processor",
+        "SourceCode.wiki1421_b64.assemble",
+        "SourceCode.ragaware_final.runtime.modal_batch_verify",
+        "SourceCode.ragaware_final.verify",
+        "SourceCode.ragaware_final.paired",
+        "SourceCode.ragaware_final.score_semantic"
+      ],
+      "globs": [
+        "SourceCode.wiki1421_a96.scripts.*",
+        "SourceCode.wiki1421_b64.gv.scripts.*",
+        "SourceCode.wiki1421_b64.overlay.scripts.*"
+      ]
+    },
+    {
+      "rank": 8,
+      "name": "Application entry points",
+      "modules": [
+        "SourceCode.app",
+        "SourceCode.demo_ui.app"
+      ],
+      "globs": [
+        "SourceCode.wiki1421_a96.kaggle.*",
+        "SourceCode.wiki1421_b64.kaggle.*"
+      ]
+    },
+    {
+      "rank": 9,
+      "name": "Offline tools and review",
+      "modules": [
+        "notebooks.review"
+      ],
+      "globs": [
+        "scripts.*"
+      ]
+    },
+    {
+      "rank": 10,
+      "name": "Tests",
+      "modules": [
+        "notebooks.test_review"
+      ],
+      "globs": [
+        "tests.*",
+        "SourceCode.wiki1421_a96.tests.*",
+        "SourceCode.wiki1421_b64.overlay.tests.*"
+      ]
+    }
+  ]
+}
