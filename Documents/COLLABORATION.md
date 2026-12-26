@@ -1,19 +1,15 @@
-# Làm việc chung — DS201
+# Cộng tác trong DS201
 
-Hướng dẫn project chuẩn; đọc [đề tài và hợp đồng](../README.md#topic), [quyết định](DECISIONS.md), [data card](../data/DATA-CARD.md) và [tiến độ](PROGRESS.md) trước thay đổi. [Thành viên](../README.md#team) có đúng ba người.
+[Đề tài và thành viên](../README.md) · [Quyết định](DECISIONS.md) · [Hồ sơ dữ liệu](../data/DATA-CARD.md) · [Tiến độ](PROGRESS.md)
 
-## Phạm vi hiện hành
+## Phạm vi bàn giao
 
-- DS201: truy xuất ảnh và trả lời VQA với gold/evaluator riêng. Basic RAG baseline trước mKG-RAG; thiết kế chưa là implementation hoặc metric thực nghiệm.
-- README root gộp giới thiệu, đề tài, mục lục và thành viên. PDF DS201 đặt trong Documents/Pipelines. `Documents` chứa kỹ thuật, định hướng, decisions/states và notices; `Reference` chứa nguồn tham khảo bên ngoài.
-- Nhánh `Khang` chứa [phần nền tảng đã bàn giao](Foundation/README.md) và kiểm thử offline. Giữ vault, lịch sử, thông tin xác thực và cấu hình máy trong workspace cá nhân. Dữ liệu, model và compute theo gate hiện hành.
-- Metadata/dữ liệu cần quyền, revision/checksum và Git LFS. Giữ nguyên license, attribution, mirror receipts và trạng thái HOLD/UNKNOWN; không sửa dữ liệu để làm đẹp cấu trúc.
-- Root không chứa AGENTS; dùng global host pointer đến file này và README. Quy tắc bỏ AGENTS chỉ áp dụng repo chung, không workspace cá nhân.
+Tách đầu ra truy xuất khỏi đáp án VQA. Khi điều chỉnh cách chọn đoạn, giữ được liên kết đến bài, phiên bản và đơn vị nguồn. Khi thay bộ sinh, ghi rõ trọng số khởi tạo, mẫu học, chỉ dẫn và giải mã. [Kiến trúc](ARCHITECTURE.md) và [giao thức đánh giá](EXPERIMENTS.md) là căn cứ để đối chiếu các thay đổi.
 
-## Cộng tác và xuất bản
+- [Nền tảng](Foundation/README.md) và biên nhận Wiki40 giữ phạm vi lịch sử. B1–B3 ở lượt kiểm thử dùng quy ước trong [bảng trạng thái](PIPELINE-STATUS.md).
+- Thay đổi phương pháp hoặc dữ liệu cần ghi lý do, ảnh hưởng tới phép so sánh và đầu ra có thể kiểm tra. Bảo toàn biên nhận gốc. Phân biệt kết quả phát lại trên CPU với kết quả huấn luyện hoặc suy luận mới.
+- Dữ liệu chia sẻ cần quyền, phiên bản và mã băm. Giữ thông tin xác thực, đường dẫn cá nhân và bộ nhớ đệm ngoài kho. Xem [giấy phép và nguồn](THIRD_PARTY_NOTICES.md).
 
-Mỗi issue có người phụ trách, đầu ra và người review; không tự gán nhiệm vụ. Dùng branch/PR cho thay đổi chung. Đồng bộ quyết định dữ liệu/protocol khi phù hợp, đối chiếu kết quả với đúng giao thức đánh giá. Đọc [cách đóng góp](../.github/CONTRIBUTING.md).
+## Quy trình
 
-Viết tiếng Việt có dấu, gọn, có nguồn; không nâng evidence class từ scaffold. Writing style không hạn chế format, màu, font, layout hoặc graphics. PDF gốc được bảo toàn, không render lại trong đợt sắp xếp này.
-
-Bàn giao module và tài liệu qua nhánh `Khang`. Review thay đổi trước khi nhập vào `main`. Kiểm liên kết, license và LFS theo phạm vi thay đổi.
+Theo [hướng dẫn đóng góp](../.github/CONTRIBUTING.md), xác định đầu ra, người phụ trách và người rà soát trên issue. Bàn giao thay đổi trên nhánh `Khang` qua pull request. Đối chiếu kiểm thử, liên kết, quyền dữ liệu và tính nhất quán của [bảng kết quả](../results/README.md) trước khi nhập vào `main`.

@@ -1,5 +1,7 @@
 # DS201 · Bài toán, pipeline và kế hoạch chạy đối chứng
 
+Kế hoạch dưới đây thuộc giai đoạn Wiki40. [Các mốc đánh giá](PIPELINE-STATUS.md) phân biệt thử nghiệm này với kết quả cuối trên 20.418 câu.
+
 Phạm vi triển khai đầu tiên là **Wiki40**. Nhóm đã chốt bài toán, dữ liệu vào, phân công module và cách so sánh. Index Wiki40 đã dựng từ cache bàn giao và kiểm replay. Hai mục còn chờ trước khi host là **truy vấn ảnh mới qua B2** và **runner Online Stage 2 cho Flat RAG và Graph RAG**. [Giao thức đánh giá](EXPERIMENTS.md) · [Trạng thái dự án](PROGRESS.md)
 
 ## Bài toán và kiến trúc
@@ -19,7 +21,7 @@ DS201 dùng schema canonical theo bài, revision, section và block, cùng cách
 | Online Stage 2 · Flat/Graph RAG | Cùng ứng viên B2 → evidence v2 → VLM nhận ảnh, câu hỏi, đoạn nguồn và trả lời | Huỳnh Khang phụ trách. Flat lấy đoạn theo B2. Graph mở từ section của ảnh trong cùng bài và revision, rồi dùng Flat khi thiếu seed phù hợp. Đã kiểm đóng gói evidence. Runner thật còn chờ nghiệm thu. |
 | Đánh giá và host | Predictions và evidence IDs → kết quả VQA theo cặp query, ca lỗi và độ trễ | Dùng scorer A2 cho cùng split. Host bắt đầu sau khi hai đầu vào nghiệm thu và cổng inference được mở. |
 
-Hai nhánh RAG giữ cùng danh sách ứng viên, tối đa **4 đoạn khác ID và 1.024 token evidence**. Replay Wiki40 có một ca Graph đổi đoạn và một ca fallback về Flat. Bằng chứng hiện tại xác nhận luồng đóng gói bằng cache và bộ đếm thử. [Đặc tả module](Foundation/Module/PIPELINE-SPECIFICATION.md) · [Biên nhận Flat–Graph](B2-VQA-REPLAY-RECEIPT.json) · [Mã B2 đã phát hành](https://github.com/JH111334/DS201-Temporal-Retrieval-Learning/tree/794c8fbf79cd17049a62c5723590721ad635ca75)
+Hai nhánh RAG giữ cùng danh sách ứng viên, tối đa **4 đoạn khác ID và 1.024 token evidence**. Replay Wiki40 có một ca Graph đổi đoạn và một ca fallback về Flat. Bằng chứng hiện tại xác nhận luồng đóng gói bằng cache và bộ đếm thử. [Đặc tả module](Foundation/Module/PIPELINE-SPECIFICATION.md) · [Biên nhận Flat–Graph](B2-VQA-REPLAY-RECEIPT.json) · [Chỉ mục và mã B2](B2-EMBEDDING-INDEX-STATUS.md)
 
 ## Dữ liệu và vai trò đã chốt
 

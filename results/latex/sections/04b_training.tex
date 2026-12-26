@@ -1,0 +1,90 @@
+\section{Thiết kế và phân tích quá trình học}
+\label{sec:learning}
+
+\begin{figure*}[!ht]
+\centering
+\begin{tikzpicture}[font=\small,box/.style={draw=black!65,rounded corners=2pt,minimum height=1.05cm,align=center,fill=black!3,text width=3.25cm},learn/.style={box,fill=teal!9,draw=teal!70!black},outcome/.style={box,text width=3.9cm,fill=white},link/.style={-{Latex[length=2.1mm]},semithick}]
+\node[box] (g) at (0,0) {CulturalPangea-7B\\trọng số ban đầu};
+\node[learn] (g1) at (4.6,0) {G1\\ảnh và câu hỏi};
+\node[learn] (b) at (9.25,0) {Học tiếp từ G1\\2.017 mẫu};
+\node[learn] (v) at (4.6,-1.85) {V6-RAFT\\94.884 mẫu};
+\node[outcome] (o1) at (13.95,1.85) {G1 và G1+Flat\\giữ trọng số, đổi đầu vào};
+\node[outcome] (o2) at (13.95,0) {B1, B2 và B3\\đổi cách chọn đoạn};
+\node[outcome] (o3) at (13.95,-1.85) {V6-RAFT\\tối đa bốn đoạn};
+\draw[link] (g)--node[above,font=\footnotesize]{LoRA} (g1);
+\draw[link] (g1)--(b);
+\draw[link] (g1) |- node[pos=.64,above,font=\footnotesize]{Không cập nhật thêm} (o1);
+\draw[link] (g) |- (v);
+\draw[link] (b)--(o2);
+\draw[link] (v)--node[above,font=\footnotesize]{Hợp nhất Vi-QM và Jina} (o3);
+\end{tikzpicture}
+\caption{Nguồn gốc trọng số và đối chứng khi suy luận. Ô tô xanh biểu thị bước học. Hai đường rẽ từ CulturalPangea bắt đầu ở cùng mô hình gốc. Chỉ nhánh giữa tiếp tục cập nhật từ G1.}
+\label{fig:lineage}
+\end{figure*}
+
+Hình~\ref{fig:lineage} tách các lần cập nhật tham số khỏi những thay đổi chỉ diễn ra khi suy luận. Ký hiệu Q1 trong phần học bộ sinh chỉ Qwen sau tinh chỉnh. Ở thí nghiệm xếp hạng Vi-WIT, tiền tố Vi-QM phân biệt bộ truy xuất Vi-QM Q1 với bộ sinh này.
+
+\subsection{Phạm vi thích nghi của bộ giải mã}
+
+Điều gì có thể thay đổi khi phần trích xuất đặc trưng ảnh được giữ cố định? Trong một tầng tự chú ý, trạng thái ẩn ở vị trí đang sinh quyết định truy vấn $Q$. Các vị trí trước đó, gồm cả vùng ảnh và đoạn văn, cung cấp khóa $K$ cùng giá trị $V$. Với một đầu chú ý có chiều khóa $d_k$, đầu ra trước phép chiếu được tính theo
+\[
+ H=\operatorname{softmax}\!\left(
+ \frac{QK^\top}{\sqrt{d_k}}+M\right)V,
+\]
+trong đó $M$ chặn các vị trí tương lai. Điều chỉnh hai phép chiếu tạo $Q$ và $K$ có thể thay đổi phân bố trọng số giữa các vị trí được phép đọc. Hai phép chiếu tạo $V$ và đầu ra $O$ lại chi phối nội dung được đưa trở về dòng trạng thái ẩn. Vì thế, ngay cả với cùng đặc trưng ảnh, một bộ giải mã sau tinh chỉnh có thể khai thác thông tin khác trước. Giả thuyết này giải thích lựa chọn gắn LoRA vào bốn phép chiếu. Điểm hỏi đáp cuối cùng chưa cho biết đầu chú ý nào thực sự thay đổi.
+
+Với ma trận $W_0$ có $d_{\mathrm{out}}$ hàng và $d_{\mathrm{in}}$ cột, hai thừa số hạng thấp chỉ cần $r(d_{\mathrm{in}}+d_{\mathrm{out}})$ tham số thay cho $d_{\mathrm{in}}d_{\mathrm{out}}$ phần tử của một cập nhật toàn phần~\cite{hu2022lora}. Nếu hai chiều đều bằng $d$, tỷ lệ này là $2r/d$. Ở hạng 16, tỷ lệ giảm khi chiều ẩn tăng. Các phép chiếu khóa và giá trị có thể có kích thước khác phép chiếu truy vấn, vì vậy công thức cho ma trận vuông chỉ minh họa một lớp. Trong CulturalPangea, cấu hình đặt bốn phép chiếu tại mỗi tầng của bộ giải mã 28 tầng vào phạm vi thích nghi. Các ma trận gốc vẫn tham gia tính toán trong lượt truyền thuận. Mức giảm tham số cần tối ưu vì thế không chuyển trực tiếp thành mức giảm bộ nhớ cho toàn mô hình.
+
+\subsection{Ranh giới giữa ngữ cảnh và đáp án}
+
+Mỗi câu hỏi cung cấp một tín hiệu giám sát khác nhau, kể cả khi nhiều câu cùng gắn với một ảnh. Câu hỏi định danh thường kết thúc sau tên riêng. Câu hỏi về chức năng hoặc ý nghĩa có thể đòi hỏi cả một mệnh đề. Nếu dùng toàn bộ chuỗi hội thoại làm đích dự đoán, một đoạn tư liệu dài sẽ tạo nhiều vị trí tính mất mát hơn chính đáp án mà mô hình cần học. Khoảng cách này càng đáng kể khi tên gọi chỉ gồm vài âm tiết.
+
+Ở lượt học tiếp, bộ xử lý tạo hai chuỗi từ cùng ảnh, câu hỏi và các đoạn tư liệu đã chọn. Chuỗi thứ nhất dừng tại vị trí chuẩn bị sinh. Chuỗi thứ hai nối thêm đáp án và ký hiệu kết thúc lượt. Phần tiền tố của hai chuỗi phải giống nhau. Trong chuỗi đầy đủ, nhãn ở phần tiền tố và vị trí đệm nhận giá trị bỏ qua. Sau khi dịch nhãn một vị trí để dự đoán token kế tiếp, trạng thái cuối tiền tố chịu trách nhiệm dự đoán token đầu của đáp án. Ký hiệu kết thúc cũng là một đích học, giúp mô hình nhận biết khi nào câu trả lời đã đủ.
+
+Ranh giới này cần được kiểm tra trên biểu diễn mà bộ giải mã thực sự nhận. Một ký hiệu ảnh trong chuỗi ban đầu có thể mở rộng thành nhiều vector thị giác. Đếm ký tự trong câu nhắc hoặc giữ một độ dài cố định cho mọi ảnh sẽ không phản ánh chính xác phép mở rộng ấy. Bộ xử lý đối chiếu phần nhãn còn hiệu lực với chuỗi token đáp án, kể cả ký hiệu kết thúc. Với tư liệu, mã đoạn và số token sau khi ghép vào câu nhắc cũng được đối chiếu với mẫu huấn luyện. Hai danh sách truy xuất giống nhau vẫn có thể dẫn tới hai đầu vào khác nhau nếu cắt đoạn ở vị trí khác nhau.
+
+\subsection{Ngân sách cập nhật và độ dài mẫu}
+
+Lô hiệu dụng của một lượt học đủ 94.884 mẫu có 5.930 nhóm trọn vẹn và một nhóm cuối gồm bốn mẫu. Cùng quy tắc giữ phần dư, lượt học tiếp chỉ có 126 nhóm đủ 16 mẫu và một nhóm cuối còn đúng một mẫu. Hai phép phân rã
+\[
+ 94\,884=5\,930\times16+4,\quad
+ 2\,017=126\times16+1
+\]
+giải thích vì sao số lần cập nhật lần lượt là 5.931 và 127. Một bước tối ưu và một lần đưa ảnh qua mạng là hai đơn vị khác nhau. Ở lượt học tiếp, mỗi lần truyền thuận nhận một mẫu. Gradient được tích lũy qua tối đa 16 mẫu trước khi AdamW cập nhật các tham số LoRA.
+
+Tốc độ học ban đầu của lượt học tiếp là $2\times10^{-5}$, bằng một phần năm mức dùng khi học G1. Lịch giảm tuyến tính bắt đầu ngay từ đầu, không có pha tăng dần. Hạt giống cho lấy mẫu và tối ưu đều bằng 42. Mô hình dùng BF16 và tính lại một phần kích hoạt khi lan truyền ngược để giảm bộ nhớ phải giữ. Tiến trình học tiếp ghi nhận khoảng 947 giây trên GPU và mức cấp phát cực đại 22,33~GiB. Hai số đo này chỉ bao quát tiến trình học tiếp, chưa tính chi phí lập chỉ mục, tạo bằng chứng hoặc huấn luyện bộ trọng số khởi đầu.
+
+\subsection{Diễn biến mất mát qua một lượt học}
+
+Nhật ký của Qwen và CulturalPangea có cùng nhịp ghi, mỗi mô hình gồm 296 mốc cách nhau 20 bước. Để hạn chế ảnh hưởng của một lô dễ hoặc khó ở đúng vị trí quan sát, Bảng~\ref{tab:training-windows} tổng hợp các cửa sổ gồm mười mốc liên tiếp. Cửa sổ cuối dừng ở bước 5.920. Mười một bước còn lại có trong tổng số cập nhật nhưng không có điểm ghi riêng trong hai chuỗi dùng ở đây.
+
+\begin{table}[t]
+\centering
+\caption{Mất mát huấn luyện trung bình và độ lệch chuẩn mẫu của mười mốc trong từng cửa sổ. Q1 và G1 là hai bộ sinh học từ ảnh và câu hỏi.}
+\label{tab:training-windows}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Bước cập nhật & Qwen (Q1) & CulturalPangea (G1)\\
+\midrule
+20--200      & $1{,}301\pm0{,}145$ & $1{,}127\pm0{,}161$\\
+220--400     & $1{,}147\pm0{,}021$ & $0{,}994\pm0{,}040$\\
+1\,400--1\,580 & $0{,}990\pm0{,}037$ & $0{,}872\pm0{,}036$\\
+2\,880--3\,060 & $0{,}901\pm0{,}034$ & $0{,}787\pm0{,}028$\\
+4\,240--4\,420 & $0{,}869\pm0{,}027$ & $0{,}760\pm0{,}025$\\
+5\,740--5\,920 & $0{,}833\pm0{,}025$ & $0{,}727\pm0{,}025$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ngay giữa hai cửa sổ đầu, mất mát trung bình của Qwen giảm 0,154 và của CulturalPangea giảm 0,133. Từ cửa sổ giữa lượt học đến cửa sổ cuối, mức giảm tương ứng chỉ còn 0,068 và 0,060 dù khoảng cách giữa hai cửa sổ dài hơn nhiều. Phần giảm nhanh ban đầu phù hợp với khả năng mô hình sớm thích nghi với khuôn dạng hỏi đáp. Để tách hiệu ứng này khỏi việc học tên gọi văn hóa, cần đo riêng xác suất của các token mang tên thực thể và của ký hiệu kết thúc. Hai chuỗi tổng hợp hiện có chưa cho phép phân rã như vậy.
+
+Độ lệch chuẩn trong bảng mô tả dao động theo thời gian của cùng một lượt học. Các mốc kế tiếp dùng trọng số kế thừa từ mốc trước, vì thế không thể xem chúng như mười lần huấn luyện độc lập. Mất mát thấp hơn ở G1 cũng chưa đủ để xếp hạng hai mô hình. Cách tách token và không gian dự đoán của hai bộ sinh ảnh hưởng đến giá trị trung bình trên token. Phép so sánh có ý nghĩa trực tiếp hơn là chấm các chuỗi trả lời trên cùng câu hỏi và đáp án chuẩn.
+
+\subsection{Điều kiện diễn giải các đối chứng}
+
+Việc bổ sung tư liệu thay đổi cả phân bố đầu vào lẫn yêu cầu đối với bộ sinh. Khi huấn luyện V6-RAFT, một phần mẫu được ẩn toàn bộ tư liệu. Những mẫu đó tạo cơ hội học cách trả lời từ ảnh, nhưng không trực tiếp dạy cách bác bỏ một đoạn văn có vẻ phù hợp mà lại mô tả sai chủ thể. Hai tình huống cần được phân biệt khi phân tích lỗi. Trong tình huống thứ hai, mô hình phải xử lý một tín hiệu cạnh tranh với bằng chứng thị giác.
+
+Với B1--B3, một khác biệt khác xuất hiện ngay ở ngân sách ngữ cảnh. Lượt học tiếp cho phép tối đa hai đoạn mỗi mẫu, trong khi suy luận cho phép đến bốn đoạn. Tăng số đoạn có thể đưa thêm một chi tiết cần thiết vào ngữ cảnh, đồng thời làm tăng số thực thể cùng xuất hiện. Do giới hạn độ dài, một đoạn mới được chọn chưa chắc được giữ trọn vẹn. Tác động của xếp hạng lại vì vậy cần được đọc qua cả danh sách đoạn cuối cùng lẫn câu trả lời sinh ra.
+
+Ba nhánh dùng chung trọng số sau bước 127. Bộ trọng số được nạp lại sau khi lưu để đối chiếu cấu trúc với G1 và xác nhận có tham số thực sự thay đổi. Điều này thu hẹp phạm vi khác biệt giữa các nhánh ở bước sinh. Tuy nhiên, chỉ B1 và B2 cùng giải mã từng câu. Khi đối chiếu với B3, việc chuyển sang lô 32 câu vẫn là một yếu tố có thể ảnh hưởng đến kết quả. Phần thực nghiệm tiếp theo lần lượt xét khả năng tìm đoạn, mức cải thiện sau tinh chỉnh và những câu đổi đáp án khi thay bằng chứng.

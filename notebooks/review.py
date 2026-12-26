@@ -225,25 +225,27 @@ def token_f1(prediction: str, reference: str) -> float:
 
 
 def verify_files() -> None:
-    """Kiểm tra SHA-256 và bản gốc CSV nếu có trong checkout."""
+    """Đòi hỏi đủ tệp công bố và đối chiếu những bảng giữ nguyên byte gốc."""
     manifest = config("sha256.json")
-    files = {p.relative_to(RESULTS).as_posix() for p in RESULTS.rglob("*")
-             if p.suffix in {".pdf", ".csv", ".json", ".svg"} and p.name != "sha256.json"}
-    require({"report.pdf", "vqa/models.csv", "retrieval/all_runs.csv"} <= files == manifest.keys(),
-            "Danh sách SHA-256 không khớp bộ kết quả")
-    for key, expected in manifest.items():
-        path = (RESULTS / key).resolve()
-        require(path.is_relative_to(RESULTS), f"Sai đường dẫn {key}")
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        require(digest == expected, f"SHA-256 lệch tại {key}")
-    folder = ROOT / "experiment"
-    if (folder / "retrieval").is_dir():
-        for path in (RESULTS / "retrieval").glob("*.csv"):
-            source = folder / "retrieval" / ("stage1_viwit_" + path.name)
-            require(source.read_bytes().splitlines() == path.read_bytes().splitlines(), path.name)
-    for path in folder.glob("*_VQA_9_Experiments.csv"):
-        require(path.read_bytes().splitlines() == (RESULTS / "vqa/models.csv").read_bytes().splitlines(),
-                "Bảng VQA thay đổi")
+    required = {"report.pdf", "latex/main.tex", "latex/references.bib", "sources.json", "config/retrieval.json",
+                "config/generation.json", "vqa/models.csv", "retrieval/summary.csv",
+                "retrieval/all_runs.csv", "vqa/report_ci.csv", "vqa/em_states.csv", "vqa/paired_counts.csv"}
+    actual = {
+        p.relative_to(RESULTS).as_posix()
+        for p in RESULTS.rglob("*")
+        if p.is_file() and p.suffix in {".json", ".csv", ".svg", ".pdf", ".tex", ".bib", ".jpeg"}
+        and p != RESULTS / "sha256.json"
+    }
+    require(required <= actual == manifest.keys(), "Danh sách SHA-256 không khớp bộ kết quả")
+    for name, expected in manifest.items():
+        path = (RESULTS / name).resolve()
+        require(path.is_relative_to(RESULTS), f"Sai đường dẫn {name}")
+        require(hashlib.sha256(path.read_bytes()).hexdigest() == expected, f"SHA-256 lệch tại {name}")
+    original = config("sources.json")["sha256"]
+    for key in ("all_runs", "cross_paired_ci", "paired_ci", "seed_sd", "summary"):
+        source = f"experiment/retrieval/stage1_viwit_{key}.csv"
+        require(original[source] == manifest[f"retrieval/{key}.csv"], f"Lệch bảng gốc {key}")
+    require(original["vqa/models.csv"] == manifest["vqa/models.csv"], "Bảng VQA thay đổi")
 
 
 if __name__ == "__main__":

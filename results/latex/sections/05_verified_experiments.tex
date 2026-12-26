@@ -1,0 +1,130 @@
+\section{Kết quả thực nghiệm}
+\subsection{Thứ hạng đoạn tham chiếu trên Vi-WIT}
+\begin{table}[!t]
+\centering\small
+\caption{Xếp hạng trên 1.000 truy vấn Vi-WIT. Các cột Recall tính theo phần trăm. Các mô hình tinh chỉnh lấy trung bình ba lượt.}
+\label{tab:retr}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Bộ truy xuất & R@1 & R@10 & MRR@10\\
+\midrule
+Jina-CLIP v2 & 6,50 & 20,80 & 0,10440\\
+Vi-QM Q1 & 3,27 & 11,57 & 0,05594\\
+Vi-QM Q2 & 3,37 & 11,63 & 0,05593\\
+Vi-QM Q3 & 3,33 & 11,70 & 0,05559\\
+Vintern Q4 & 1,47 & 7,53 & 0,02947\\
+BGE-VL & 0,60 & 4,90 & 0,01659\\
+BM25 & 0,30 & 0,40 & 0,00320\\
+Vintern-Emb & 0,00 & 0,10 & 0,00033\\
+\bottomrule
+\end{tabular}
+\end{table}
+Jina đưa đoạn nguồn lên đầu ở 65 truy vấn, thêm 143 truy vấn có đoạn nguồn ở hạng 2 đến 10. Ngay cả với bộ truy xuất tốt nhất ở Bảng~\ref{tab:retr}, 792 truy vấn còn lại không gặp đoạn tham chiếu trong mười kết quả đầu. Ở chiều ngược lại, Vintern-Emb trả danh sách rỗng cho 946 truy vấn. Kết quả rất thấp của nhánh này phản ánh cả khả năng trả ứng viên.
+
+Chênh lệch MRR@10 giữa Jina và Vi-QM Q3 đạt 0,04882, KTC 95\% từ 0,03171 đến 0,06595. Bổ sung PhoBERT vào Q2 tăng Recall@10 khoảng 0,07 điểm phần trăm, KTC từ $-0{,}73$ đến $+0{,}84$. Trong họ Vi-QM, Q3 có Recall@10 cao nhất nhưng Q1 dẫn đầu về MRR@10. Cải thiện độ phủ ở cuối danh sách có thể đi cùng việc hạ hạng một số đoạn đúng ở đầu danh sách. Các điểm tổng hợp chưa cho biết câu nào chịu tác động.
+
+\subsection{Học cách trả lời ngắn}
+\begin{table*}[!t]
+\centering
+\caption{Chín cấu hình trên cùng 20.418 câu VietCultureVQA. Pangea trong bảng chỉ CulturalPangea-7B. E5 là BERTScore F1 nhân 100. EM và Token F1 theo phần trăm. BLEU-4 và ROUGE-L dùng thang từ 0 đến 1.}
+\label{tab:full}
+\begin{tabular*}{.93\textwidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Cấu hình & E5 & EM & Token F1 & BLEU-4 & ROUGE-L\\
+\midrule
+Q0, Qwen gốc & 78,226 & 0,41 & 11,07 & 0,0267 & 0,0985 \\
+Q1, Qwen LoRA & 87,000 & 5,49 & 42,92 & 0,1946 & 0,3979 \\
+\midrule
+G0, Pangea gốc & 79,438 & 0,00 & 13,44 & 0,0207 & 0,1091 \\
+G1, Pangea LoRA & 88,145 & 7,70 & 47,73 & 0,2269 & 0,4452 \\
+G1+Flat & 86,475 & 4,26 & 41,45 & 0,1958 & 0,3831 \\
+\midrule
+B1, truy xuất lai & 87,139 & 5,62 & 44,26 & 0,2060 & 0,4110 \\
+B2, thêm thực thể & 87,158 & 5,68 & 44,29 & 0,2052 & 0,4117 \\
+B3, thêm đồ thị & 87,071 & 5,55 & 43,99 & 0,2037 & 0,4086 \\
+\midrule
+V6-RAFT & 88,136 & 7,77 & 47,72 & 0,2264 & 0,4455 \\
+\bottomrule
+\end{tabular*}
+\end{table*}
+Sau khi tinh chỉnh với ảnh và câu hỏi, Qwen tăng 31,85 điểm phần trăm Token F1. Ở CulturalPangea, mức tăng là 34,28 điểm, KTC 95\% từ 33,89 đến 34,69. Trung vị độ dài đáp án của CulturalPangea giảm từ 100 xuống 11 từ. Khi tham chiếu chỉ gồm một tên gọi, phần diễn giải thừa làm giảm độ chính xác từ vựng ngay cả khi mô hình đã nêu đúng tên. Vì vậy, một phần mức tăng có thể đến từ việc học định dạng câu trả lời. Bảng~\ref{tab:full} chưa tách được phần đó khỏi mức cải thiện nhận diện.
+
+\subsection{Ảnh hưởng của tài liệu theo chủ đề}
+G1+Flat giảm 6,28 điểm phần trăm Token F1 so với G1. Bảng~\ref{tab:cat} cho thấy điểm giảm ở cả 12 chủ đề, từ 4,47 điểm ở đời sống đến 7,82 điểm ở thể thao. Riêng nhóm câu nhận diện ngắn đóng góp khoảng 51,8\% mức giảm ròng. Hiện tượng này đặc biệt rõ khi người hỏi muốn biết tên chủ thể. Với ảnh môn đẩy gậy, G1 gọi đúng tên môn thể thao. Sau khi nhận thêm tài liệu, mô hình đổi sang “Đá cầu”. Hai lượt chạy dùng phiên bản thư viện xử lý ảnh khác nhau nên mức giảm chưa cô lập tác dụng của văn bản.
+
+\begin{table}[!t]
+\centering\small
+\caption{Token F1 theo chủ đề (\%). Flat dùng bộ trọng số G1. Các số được làm tròn từ điểm gốc.}
+\label{tab:cat}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Chủ đề & Số câu & G1 & Flat & V6-RAFT\\
+\midrule
+Trang phục & 1\,793 & 52,08 & 45,42 & 52,03 \\
+Thể thao & 1\,724 & 50,60 & 42,78 & 50,78 \\
+Ẩm thực & 2\,166 & 49,96 & 42,40 & 49,97 \\
+Đời sống & 2\,108 & 49,58 & 45,10 & 49,30 \\
+Phong cảnh & 2\,122 & 47,57 & 42,05 & 47,71 \\
+Giao thông & 1\,068 & 46,98 & 40,07 & 46,25 \\
+Nhạc cụ & 1\,048 & 46,23 & 39,37 & 45,80 \\
+Kiến trúc & 2\,173 & 46,22 & 40,20 & 46,58 \\
+Lễ hội & 1\,698 & 46,08 & 40,01 & 45,83 \\
+Thủ công mỹ nghệ & 1\,457 & 45,77 & 40,72 & 45,77 \\
+Văn hóa dân gian & 1\,407 & 44,58 & 38,73 & 45,25 \\
+Trò chơi dân gian & 1\,654 & 44,46 & 37,33 & 44,34 \\
+\bottomrule
+\end{tabular}
+\end{table}
+Ở 490 câu mà tài liệu có nguyên chuỗi đáp án, G1+Flat đạt 74,60\% Token F1. Tập con này chỉ nhận biết được khi đã đọc đáp án chuẩn. Nếu dùng nó để dự đoán hiệu quả trên câu hỏi mới, ta vô tình trao cho bộ chọn đoạn thông tin mà nó không có khi suy luận.
+
+\subsection{Biến động ở cấp câu hỏi}
+V6-RAFT tăng 1,66 điểm E5 so với G1+Flat, KTC 95\% từ 1,58 đến 1,75. So với G1, chênh lệch còn $-0{,}009$ điểm, KTC từ $-0{,}057$ đến $+0{,}041$. V6-RAFT đạt EM cao nhất, G1 nhỉnh hơn về Token F1. Các chênh lệch nhỏ này không xác lập ưu thế chung hay chứng minh hai hệ thống tương đương.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\definecolor{kept}{RGB}{30,75,100}
+\definecolor{lost}{RGB}{227,232,236}
+\foreach \y/\w/\a/\b/\lbl in {1.6/6.132/731/175/{G1 đúng, Flat sai (906 câu)},0/1.947/52/151/{G1 sai, Flat đúng (203 câu)}}{
+\node[anchor=west] at (0,\y+1) {\lbl};
+\fill[lost] (0,\y) rectangle (7.6,\y+.62);
+\fill[kept] (0,\y) rectangle (\w,\y+.62);
+\node[white] at (\w/2,\y+.31) {\textbf{\a}};
+\node at (3.8+\w/2,\y+.31) {\b};}
+\end{tikzpicture}
+\caption{Hai nhóm câu đổi trạng thái khớp chính xác khi thêm tài liệu vào G1. Phần đậm biểu thị số câu V6-RAFT trả lời khớp, phần nhạt là số câu còn sai. Mỗi thanh có mẫu số riêng.}
+\label{fig:changes}
+\end{figure}
+
+Hình~\ref{fig:changes} cho thấy một sự bất cân xứng. V6-RAFT khôi phục 731/906 câu mất khớp (80,7\%) nhưng chỉ giữ 52/203 lần sửa đúng (25,6\%). Trong 151 lần sửa đúng bị mất, ảnh Hát Xoan 000006 minh họa rõ sự đảo chiều. Với câu hỏi “Đây là gì?”, G1 trả lời “Múa xoang”. Khi có tư liệu, G1 sửa thành “Hát Xoan”, còn V6-RAFT lại dự đoán “Múa xoang”. Trái lại, ở hai ảnh Tuồng 000003 và 000031, Flat lần lượt sửa “Cải lương” thành “Tuồng” và đổi “Tuồng” thành “Múa rối nước”. V6-RAFT trả lời đúng cả hai. Mẫu số của hai tỷ lệ chỉ gồm những câu thay đổi trạng thái khớp chính xác giữa G1 và Flat.
+
+Việc quy chênh lệch cho quá trình huấn luyện gặp một trở ngại. Trong 20.418 cặp đầu vào Flat và V6-RAFT, chỉ 35 cặp có cùng danh sách mã đoạn theo đúng thứ tự. Có tới 7.324 cặp không có mã đoạn chung. Hai mã khác nhau vẫn có thể chứa nội dung tương tự. Tuy vậy, sự thay đổi đồng thời của bộ truy xuất và trọng số bộ sinh khiến hai nguyên nhân chưa thể tách riêng.
+
+\subsection{Tác động của thực thể và quan hệ}
+\begin{table}[!t]
+\centering\small
+\caption{Chênh lệch Token F1 ghép cặp, đơn vị điểm phần trăm.}
+\label{tab:paired}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+So sánh & Hiệu & Cận dưới 95\% & Cận trên 95\%\\
+\midrule
+B2 trừ Flat & $+2{,}85$ & $+2{,}57$ & $+3{,}13$\\
+B2 trừ G1 & $-3{,}44$ & $-3{,}74$ & $-3{,}14$\\
+B2 trừ B1 & $+0{,}03$ & $-0{,}19$ & $+0{,}26$\\
+B3 trừ B2 & $-0{,}30$ & $-0{,}57$ & $-0{,}04$\\
+\bottomrule
+\end{tabular}
+\end{table}
+Ở phép thử trên 64 câu kiểm định, cách mở rộng đồ thị có kiểm soát đạt 44,08\% Token F1, cao hơn 2,89 điểm so với xếp hạng theo thực thể. Tuy nhiên, nó giữ nguyên gói bằng chứng của nhánh thực thể ở 57 câu. Chỉ bảy câu còn lại có thể phản ánh việc thay đoạn. Ngay trong bốn trường hợp đã rà có tài liệu hỗ trợ, câu về thuyền thúng tăng từ 0,50 lên 1,00 F1 trong khi câu về cà phê phin vẫn bỏ sót ý nghĩa cộng đồng. Danh sách ứng viên, đoạn thực sự được chọn và thông tin có mặt trong đáp án là ba đối tượng cần kiểm tra riêng.
+
+Trên toàn tập, B2 tăng điểm ở 3.887 câu, giảm ở 3.923 câu và giữ nguyên ở 12.608 câu so với B1. Hiệu trung bình dương rất nhỏ ở Bảng~\ref{tab:paired} do độ lớn của các thay đổi. Theo chủ đề, B2 cao hơn B1 ở giao thông (42,61\% so với 41,77\%) nhưng thấp hơn ở nhạc cụ (41,99\% so với 42,87\%). Các lát cắt chỉ có tính mô tả vì chưa hiệu chỉnh cho nhiều phép so sánh.
+
+KTC của B3 trừ B2 nằm dưới 0. Dù vậy, B3 giải mã theo lô 32 câu còn B2 xử lý từng câu. Ngay trong 324 câu có cùng văn bản bằng chứng, hai nhánh vẫn khác đáp án ở hai câu. Giới hạn này quan trọng khi diễn giải tác động của đồ thị, nhất là khi mức chênh lệch chỉ ba phần mười điểm.
+
+Một phép thử phụ với trọng số G1 cho thấy giới hạn của việc đếm số lần gặp đáp án. Mở rộng đồ thị tăng số câu có nguyên chuỗi đáp án trong tài liệu từ 490 lên 629, nhưng Token F1 của bộ sinh chỉ đạt 40,45\%. Phép thử này dùng trọng số cũ và được tách khỏi chín cấu hình trong Bảng~\ref{tab:full}. Một chuỗi trùng khớp có thể nằm trong ví dụ đối chiếu hoặc mô tả chủ thể khác.
+
+\subsection{Ảnh trùng và cách chấm}
+Trên 19.392 câu có ảnh khác byte với tập huấn luyện, G1 đạt 47,64\% và Flat đạt 41,39\% Token F1. B1, B2 và B3 lần lượt đạt 44,23\%, 44,24\% và 43,89\%. Trong 1.026 câu còn lại, ba mức tương ứng là 44,84\%, 45,23\% và 45,90\%. Thứ tự giữa B2 và B3 đảo chiều khi chỉ xét ảnh trùng. Kết quả trên ảnh trùng vì thế khó khái quát cho ảnh mới.
+
+Thứ hạng theo ROUGE-L cũng nhạy với cách tách từ. Chênh lệch ROUGE-L của V6-RAFT so với G1 đổi từ $+0{,}0003$ với A2 sang $-0{,}0003$ sau khi tách từ bằng Underthesea. BERTScore dùng mBERT tầng 9 cho B1, B2 và B3 lần lượt là 0,8193, 0,8192 và 0,8184. Các số này dùng bộ mã hóa khác E5, do đó không thể ghép hai dãy điểm vào cùng một bảng xếp hạng.

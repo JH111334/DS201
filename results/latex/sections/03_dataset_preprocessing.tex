@@ -1,0 +1,16 @@
+\section{Dữ liệu và cách đọc các chỉ số}
+\subsection{Ba nguồn, ba đơn vị đánh giá}
+Vi-WIT-M2KR được xây dựng từ phần tiếng Việt của Vista \cite{vista}. Mỗi bản ghi cung cấp một đoạn tham chiếu cho mỗi cặp ảnh và câu hỏi. Các truy vấn có chung bài viết hoặc mã băm ảnh được gom trước khi chia thành 10.000 câu huấn luyện, 1.000 câu kiểm định và 1.000 câu kiểm thử. Kho 50.000 đoạn dùng chung cho ba tập. Nếu đoạn tham chiếu ở hạng $r\le10$, truy vấn đóng góp 1 cho Recall@10 và $1/r$ cho MRR@10. Ngoài mười vị trí đầu, cả hai đóng góp bằng 0. Một đoạn khác cùng trả lời được câu hỏi vẫn có thể bị bỏ qua.
+
+Kho Wiki1421 cung cấp tư liệu cho giai đoạn hỏi đáp. Bộ tìm kiếm xếp hạng 34.977 đơn vị từ 1.421 bài Wikipedia tiếng Việt. Kho này khác tập ứng viên Vi-WIT. Vì vậy, Recall@10 trên Vi-WIT chỉ giúp lựa chọn bộ truy xuất để thử nghiệm tiếp. Nó không cho biết xác suất tìm được đáp án trong Wiki1421.
+
+VietCultureVQA \cite{vqa} có 135.645 câu\footnote{\href{https://github.com/JH111334/DS201/tree/main/results}{Cấu hình huấn luyện, bảng điểm và các phép so sánh ghép cặp.}} thuộc 12 chủ đề, gồm 94.884 câu huấn luyện, 20.343 câu kiểm định và 20.418 câu kiểm thử. Tập kiểm thử có 4.284 tệp ảnh, ứng với 4.263 nhóm theo mã băm. Trong đó, 212 tệp có nội dung byte trùng với tập huấn luyện, liên quan đến 1.026 câu. Nhóm giữ nguyên tập kiểm thử để đối chiếu chín cấu hình, đồng thời báo cáo riêng 19.392 câu còn lại. Phép lọc này vẫn có thể bỏ sót ảnh đã cắt hoặc nén lại.
+
+\subsection{Đo tên gọi và nội dung}
+Chỉ số chính là BERTScore F1 \cite{bert} nhân 100, dùng biểu diễn tầng 12 của multilingual-e5-small \cite{e5}, không dùng trọng số IDF hay hiệu chỉnh đường cơ sở. Ký hiệu E5 trong các bảng chỉ phép chấm này. Mức tương đồng cao giữa hai tên gọi gần nghĩa có thể che khuất lỗi nhận diện. Do đó, nhóm đọc E5 cùng hai chỉ số từ vựng. Exact Match (EM) đòi hỏi hai chuỗi token giống nhau. Token F1 cho điểm từng phần theo số lần mỗi token $u$ xuất hiện trong dự đoán $P$ và tham chiếu $T$,
+\[
+ F_1(P,T)=\frac{2\sum_u\min\{c_P(u),c_T(u)\}}{|P|+|T|}.
+\]
+Giao thức A2 chuẩn hóa Unicode NFC và kiểu chữ, giữ dấu tiếng Việt, bỏ dấu chấm, hỏi, cảm thán và ba chấm ở cuối, rồi tách theo khoảng trắng. Câu từ chối nhận 0 cho EM và Token F1. “Xe lam” so với “Xe bò” được 0,5 Token F1 vì cùng có từ “xe”, dù phương tiện được nhận diện sai. BLEU-4 và ROUGE-L bổ sung góc nhìn về trật tự từ.
+
+Mỗi câu có trọng số bằng nhau trong điểm trung bình. Khi ước lượng khoảng tin cậy (KTC) 95\% cho chênh lệch ghép cặp, nhóm lấy mẫu lại 10.000 lần theo cụm, giữ các câu cùng cụm trong một lượt rút. Vi-WIT có 829 cụm theo bài hoặc ảnh. Đối chứng B1--B3 dùng 4.263 cụm ảnh. Khoảng này mô tả biến thiên do tập câu hỏi, không bao gồm mọi biến thiên do huấn luyện lại.

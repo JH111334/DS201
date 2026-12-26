@@ -4,11 +4,37 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts.replay_final import FINAL, MODELS, _read_reference, _read_summary, replay, paired_counts
+from scripts.replay_final import (
+    FINAL, MODELS, _read_reference, _read_summary, exact_match_states, paired_counts, replay, verify_states,
+)
 
 
 class ReplayTest(unittest.TestCase):
     """Kiểm tra hợp đồng điểm số và đối chiếu dự đoán gốc."""
+
+    def test_all_match_states(self) -> None:
+        """Mỗi tổ hợp có đúng một câu, gồm cả trường hợp cả ba nhánh đều sai."""
+        with TemporaryDirectory() as temp:
+            path = Path(temp) / "states.csv"
+            rows = ["query_id,reference,B1,B2,B3"]
+            for i in range(8):
+                answers = ",".join("Đàn đáy" if x == "1" else "Đàn bầu" for x in f"{i:03b}")
+                rows.append(f"{i},Đàn đáy,{answers}")
+            path.write_text("\n".join(rows), encoding="utf-8-sig")
+            self.assertEqual(exact_match_states(path, 8), {f"{i:03b}": 1 for i in range(8)})
+            with self.assertRaises(ValueError):
+                exact_match_states(path, 9)
+            path.write_text("\n".join(rows + rows[1:2]), encoding="utf8")
+            with self.assertRaises(ValueError):
+                exact_match_states(path, 9)
+
+    def test_real_transition_counts(self) -> None:
+        """Đếm các lần sửa đúng rồi mất khớp, không suy từ hiệu trung bình."""
+        states = verify_states()
+        self.assertEqual(sum(states.values()), 20418)
+        self.assertEqual((states["011"], states["010"], states["001"]), (81, 113, 201))
+        self.assertEqual(states["011"] + states["010"], 194)
+        self.assertEqual(sum(states.values()) - states["000"], 1542)
 
     def test_paired_export(self) -> None:
         """Tính lại toàn bộ sáu hàng so sánh, gồm cả trường hợp hai nhánh cùng sai."""

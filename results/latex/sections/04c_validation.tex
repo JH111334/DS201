@@ -1,0 +1,100 @@
+\section{Chọn bằng chứng trên tập kiểm định}
+Một tên gọi cùng chủ đề có thể xuất hiện nhiều lần trong đoạn văn, trong khi dấu hiệu phân biệt hai đối tượng chỉ hiện diện ở ảnh. Hai thí nghiệm trên tập kiểm định khảo sát lần lượt lượng thông tin nên đưa vào và cách chọn đoạn khi có nhiều ứng viên. Các phép đo dùng bộ trọng số G1 trước khi huấn luyện tiếp. Chúng phục vụ lựa chọn thiết kế, tách biệt với đánh giá cuối trên 20.418 câu.
+
+\subsection{Ngân sách đoạn văn}
+Mẫu A96 gồm 96 câu thuộc 96 nhóm ảnh. Với cùng mẫu chỉ dẫn P0, số đoạn $K$ thuộc tập $\{0,1,2,4\}$. Khi $K=0$, đầu vào chỉ có ảnh và câu hỏi. Khi $K>0$, mô hình nhận thêm các đoạn xếp đầu. Hình~\ref{fig:budget} cho thấy bước giảm lớn nhất xuất hiện ngay khi thêm đoạn thứ nhất. Tăng từ một lên hai đoạn làm giảm thêm 1,56 điểm phần trăm. Bốn đoạn chỉ cao hơn hai đoạn 0,19 điểm.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=0.075cm,font=\footnotesize]
+\foreach \h in {0,15,30,45,60}{
+ \draw[black!18] (0,\h)--(7.25,\h);
+ \node[anchor=east] at (0,\h) {\h};}
+\foreach \x/\k/\y/\v/\c in {0.95/0/53.77/{53,77}/black!55,2.75/1/41.94/{41,94}/teal!80!black,4.55/2/40.38/{40,38}/teal!55!black,6.35/4/40.57/{40,57}/teal!55!black}{
+ \fill[\c] (\x-0.54,0) rectangle (\x+0.54,\y);
+ \node[above] at (\x,\y) {\v};
+ \node[below] at (\x,0) {$K=\k$};}
+\node[anchor=west] at (0,66) {Token F1 (\%)};
+\end{tikzpicture}
+\caption{Ảnh hưởng của số đoạn trên A96 với chỉ dẫn P0. Mức $K=1$ dẫn đầu trong ba cấu hình có tài liệu.}
+\label{fig:budget}
+\end{figure}
+
+Có hai quyết định khác nhau ở đây. Nếu mục tiêu duy nhất là tối đa hóa Token F1 trên A96 thì lựa chọn là $K=0$. Để khảo sát chất lượng xếp hạng, cần ít nhất một đoạn. Chọn $K=1$ vừa giữ mức điểm cao nhất trong các nhánh có truy xuất, vừa cho phép truy ngược một dự đoán tới đúng một đoạn. Đổi lại, câu hỏi cần tổng hợp thông tin từ nhiều nguồn sẽ chịu bất lợi. Kết quả trên A96 chưa xác định được ngân sách thích hợp cho loại câu này.
+
+\subsection{Giữ tập bài, thay cách chọn đoạn}
+Với mẫu chỉ dẫn P1, bốn cấu hình được chấm lại theo cùng quy tắc A2. Closed dùng ngữ cảnh rỗng. Các nhánh còn lại xuất phát từ danh sách H1 gồm tối đa 20 đơn vị thuộc tối đa 10 bài. Flat lấy đoạn đứng đầu. Entity đưa tín hiệu thực thể vào xếp hạng. Graph lần theo quan hệ để tìm đoạn trong các bài đã chọn. Một cạnh có thể dẫn đến phần nằm sâu hơn trong chính bài đã truy xuất.
+
+\begin{table}[!ht]
+\caption{Bằng chứng và đáp án trên A96 với P1. Độ dài là số token trung bình của phần tài liệu. EM và Token F1 tính theo phần trăm.}
+\label{tab:a96}
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+Nhánh & Độ dài & EM & Token F1\\
+\midrule
+Closed & 0,0 & 14,58 & 54,25\\
+Flat & 161,8 & 6,25 & 41,71\\
+Entity & 182,3 & 3,13 & 39,45\\
+Graph & 209,1 & 6,25 & 40,86\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+So với Flat, Entity thay đoạn ở 64 câu và Graph thay ở 92 câu. Trong 96 truy vấn, Graph đi qua cạnh hợp lệ ở 95 câu, quay về Entity ở câu còn lại. Có tới 74 câu nhận đoạn ngoài 20 đơn vị ban đầu. Như vậy, đồ thị đã mở rộng đáng kể miền tìm kiếm bên trong bài. Lợi ích đối với đáp án lại hạn chế hơn. So với Flat, Graph làm 27 câu tăng Token F1, 29 câu giảm và 40 câu giữ nguyên điểm. Hai lần chuyển sang khớp hoàn toàn bị bù trừ bởi hai lần mất khớp.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[x=0.155cm,y=.74cm,font=\footnotesize]
+\foreach \x in {-20,-10,0,10}{
+ \draw[black!18] (\x,0.5)--(\x,6.48);
+ \node[below] at (\x,0.5) {$\x$};}
+\draw[densely dashed] (0,0.5)--(0,6.48);
+\foreach \y/\t/\lo/\midv/\hi/\ink in {
+6/{Flat $-$ Closed}/-18.44/-12.54/-7.00/black,
+5/{Entity $-$ Flat}/-7.59/-2.26/3.01/black,
+4/{Graph $-$ Flat}/-5.42/-0.85/3.59/black,
+3/{Graph $-$ Entity}/-3.94/1.41/6.83/black,
+2/{Guard $-$ Graph}/-1.20/5.62/12.57/teal!75!black,
+1/{Guard $-$ Entity}/0.44/2.89/6.23/teal!75!black}{
+ \node[anchor=east,text=\ink] at (-20,\y) {\t};
+ \draw[\ink,thick,|-|] (\lo,\y)--(\hi,\y);
+ \fill[\ink] (\midv,\y) circle (2.2pt);}
+\draw[black!30] (-20,2.5)--(13,2.5);
+\end{tikzpicture}
+\caption{Hiệu Token F1 theo cặp, tính bằng điểm phần trăm. Bốn dòng trên thuộc A96, hai dòng dưới thuộc B64. Đoạn ngang biểu diễn khoảng tin cậy 95\% từ 10.000 lần lấy mẫu lại theo nhóm ảnh.}
+\label{fig:devci}
+\end{figure}
+
+Hình~\ref{fig:devci} cho thấy khoảng tin cậy của Flat trừ Closed trên A96 nằm trọn dưới 0, từ $-18{,}44$ đến $-7{,}00$ điểm. Các khoảng của ba phép so sánh giữa các cách chọn đoạn đều chứa 0. Vì Graph đưa vào trung bình nhiều hơn Flat khoảng 47 token theo Bảng~\ref{tab:a96}, giữ nguyên $K$ vẫn để độ dài và nội dung cùng thay đổi. Riêng chênh lệch giữa hai hàng Closed ở P0 và P1 cũng cho thấy cần giữ chỉ dẫn cố định trong một cặp.
+
+\subsection{Sai ở ranh giới giữa hai khái niệm}
+Trong một câu nhận diện món ăn, cả Closed lẫn Flat trả lời đúng “Cháo lòng”. Entity chọn bài “Xúp vi cá mập” và dự đoán theo tên bài. Graph trở về đúng miền nguyên liệu trong bài “Lòng lợn”, nhưng đoạn được chọn mô tả dồi. Đáp án theo đó chuyển thành “Dồi”. Hai lỗi có cùng điểm EM bằng 0 nhưng cần hai cách khắc phục khác nhau. Lỗi đầu xuất hiện từ khâu xác định bài phù hợp. Lỗi sau đòi hỏi phân biệt tên món ăn với thành phần của món ngay trong một bài có liên quan.
+
+Khi kiểm tra bằng chứng cho câu này, tiêu chí phù hợp là đoạn có phân biệt được món trong ảnh với các món cùng nguyên liệu hay không. Đếm thực thể chung sẽ ưu tiên cả những đoạn chỉ mô tả thành phần. Trên 46 câu được quy tắc nhận dạng xếp vào nhóm định danh, Closed đạt 63,00\% Token F1 còn Graph đạt 40,20\%. Nhãn nhóm do quy tắc gán, nên con số này chỉ mô tả một lát cắt của A96.
+
+\subsection{Kiểm tra điều kiện mở rộng trên B64}
+B64 gồm 64 câu thuộc 64 nhóm ảnh. Thí nghiệm giữ G1, P1 và giải mã tham lam ở FP16. Ngoài bốn nhánh trước, Guard giới hạn việc đi theo đồ thị. Guard giữ đoạn Entity trừ khi một thực thể ở đầu mút quan hệ của Graph có căn cứ mạnh hơn trong cùng bài và cùng phiên bản. Khớp bí danh được ưu tiên trước thứ hạng. Khi hai phía ngang nhau, đoạn cũ được giữ lại.
+
+Trong 64 câu, 44 câu thiếu thực thể làm điểm tựa cho Graph trong phạm vi xét, 12 câu đã có điểm tựa ít nhất ngang bằng ở đoạn cũ và một câu không còn đủ chỗ cho đoạn mới. Chỉ 7 câu dùng đoạn của Graph. So với Entity, sáu câu tăng Token F1, một câu bằng điểm. Do 57 câu còn lại không thay đoạn, hiệu trung bình trên cả mẫu phụ thuộc vào rất ít quyết định.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Đối chứng trên B64. Cột khớp đếm số câu có EM bằng 1 trên cùng mẫu 64 câu.}
+\label{tab:b64}
+\begin{tabular}{lrrr}
+\toprule
+Nhánh & Khớp & EM (\%) & Token F1 (\%)\\
+\midrule
+Closed & 8 & 12,50 & 47,59\\
+Flat & 7 & 10,94 & 45,69\\
+Entity & 7 & 10,94 & 41,20\\
+Graph & 5 & 7,81 & 38,47\\
+Guard & 8 & 12,50 & 44,08\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Guard phục hồi bốn lần khớp và đánh mất một lần so với Graph. Hai cấu hình Guard và Closed cùng khớp 8 câu, trong khi điểm F1 của Guard thấp hơn 3,51 điểm. So với Graph, hiệu F1 của Guard tính trước khi làm tròn là $+5{,}62$ điểm với khoảng tin cậy $[-1{,}20;12{,}57]$. So với Entity, hiệu là $+2{,}89$ điểm, khoảng $[0{,}44;6{,}23]$. Mức tăng so với Entity trên B64 chưa đủ để chọn Guard thay cho Closed hoặc Flat.
+
+Khoảng cách giữa Flat và Closed thu hẹp từ 12,54 điểm ở A96 xuống 1,90 điểm ở B64. Hai mẫu khác thành phần câu hỏi, nên lấy hiệu hai khoảng cách này làm mức tiến bộ của hệ thống sẽ sai đơn vị so sánh. Kết quả nhất quán hơn giữa hai mẫu là G1 đạt điểm cao nhất khi thiếu tài liệu. Quan sát đó dẫn tới câu hỏi ở phần tiếp theo. Nếu mô hình được học với cả đoạn hữu ích lẫn đoạn gây nhiễu, bao nhiêu lần sửa đúng sẽ được giữ lại khi đánh giá trên toàn tập?

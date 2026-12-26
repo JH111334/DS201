@@ -1,0 +1,6 @@
+\section{Tổng quan các hướng tiếp cận}
+Một tên riêng trong câu hỏi là dấu hiệu mạnh cho bộ xếp hạng từ vựng BM25 \cite{robertson2009bm25}. Khi câu hỏi chỉ chứa đại từ chỉ định, bộ truy xuất phải dựa nhiều hơn vào ảnh để nhận diện đối tượng. Jina-CLIP v2 mã hóa ảnh và chữ độc lập vào cùng không gian \cite{koukounas2024jinaclipv2}. BLIP-2 cho phép truy vấn học được đọc thông tin từ từng vùng ảnh qua Q-Former \cite{li2023blip2}. Đối chiếu hai hướng này giúp khảo sát nơi diễn ra tương tác giữa câu hỏi và đặc trưng thị giác.
+
+Ở phía sinh đáp án, CulturalPangea kế thừa Pangea và quá trình học tri thức văn hóa đa ngữ \cite{yue2024pangea,nyandwi2025cultural}. Qwen2.5-VL-3B cung cấp một đối chứng khác về quy mô và kiến trúc \cite{bai2025qwen25vl}. Cả hai đều được tinh chỉnh bằng LoRA \cite{hu2022lora}. Hai chế độ tinh chỉnh khác nhau ở thông tin đầu vào. Một chế độ chỉ dùng ảnh và câu hỏi, chế độ còn lại bổ sung các đoạn truy xuất.
+
+Truy xuất tăng cường sinh (RAG) cho phép thay đổi thông tin cung cấp lúc suy luận \cite{lewis2020rag}. Trong miền văn hóa Việt Nam, VietMEAgent còn dùng phát hiện thực thể và chương trình suy luận để giải thích câu trả lời \cite{nguyen2025vietmeagent}. Nghiên cứu này tập trung vào đáp án ngắn. Điểm khớp với một câu tham chiếu chưa phản ánh độ tin cậy của lời giải thích hoặc mức độ chính xác của trích dẫn.

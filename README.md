@@ -2,7 +2,7 @@
 
 **Deep Learning trong Khoa học Dữ liệu** · Hoàng Nguyễn Minh Khang, Huỳnh Lâm Bảo Khang, Phạm Ngọc Minh
 
-[Chạy nhanh](#quick-start) · [Notebook](notebooks/README.md) · [Kết quả](results/README.md) · [Báo cáo PDF](results/report.pdf) · [Mã nguồn](SourceCode/baseline/flat_hybrid_search.py)
+[Chạy nhanh](#quick-start) · [Notebook](notebooks/README.md) · [Kết quả](results/README.md) · [Báo cáo PDF](results/report.pdf) · [LaTeX](results/latex/main.tex) · [Cấu hình](results/config/README.md) · [Mã nguồn](SourceCode/README.md)
 
 <a id="topic"></a>
 
@@ -84,6 +84,8 @@ V6-RAFT khớp chính xác thêm 14 câu so với G1. Tuy vậy, [chênh lệch 
 
 **B1 thắng nhiều câu hơn nhưng B2 có điểm trung bình cao hơn.** Trong [đối chiếu từng câu](results/vqa/paired_counts.csv), Token F1 của B1 cao hơn ở 3.923 câu, bằng nhau ở 12.608 câu và thấp hơn ở 3.887 câu. Tính cả độ lớn chênh lệch, B2 nhỉnh hơn 0,033 điểm phần trăm. [Chấm lại trên CPU](notebooks/05_a2_replay.ipynb)
 
+Khi B1 trả lời sai, B2 khớp đáp án ở 194 câu. B3 giữ được 81 trong số đó, đồng thời trả lời đúng 201 câu mà cả hai nhánh kia đều sai. [Bảng tám trạng thái](results/vqa/em_states.csv) tách các trường hợp này theo Exact Match.
+
 ## Hạn chế và đánh đổi
 
 [1.026 câu có ảnh trùng byte với tập học](results/vqa/g1_vs_flat_unseen_breakdown.csv). Trên 19.392 câu còn lại, B2 đạt 44,24% còn B3 đạt 43,89%. B3 giải mã theo lô 32 thay vì từng câu, nên mức chênh chưa tách được ảnh hưởng của đồ thị. Chỉ 35/20.418 cặp Flat và V6 có cùng danh sách mã đoạn theo đúng thứ tự. So sánh này thay đổi cả bộ truy xuất và bộ sinh.
@@ -95,6 +97,8 @@ V6-RAFT khớp chính xác thêm 14 câu so với G1. Tuy vậy, [chênh lệch 
 ## Tài liệu và mã nguồn
 
 [Pipeline](Documents/Pipelines/DS201-PIPELINE.pdf) · [Kiến trúc](Documents/ARCHITECTURE.md) · [Dữ liệu](data/DATA-CARD.md) · [Thiết kế thực nghiệm](Documents/EXPERIMENTS.md) · [Quyết định](Documents/DECISIONS.md) · [Tiến độ](Documents/PROGRESS.md) · [Cộng tác](Documents/COLLABORATION.md) · [Nguồn và giấy phép](Documents/THIRD_PARTY_NOTICES.md)
+
+[Tài liệu tham khảo](Reference/README.md) · [Hồ sơ kiểm tra](Receipts/README.md) · [Hướng dẫn đóng góp](.github/CONTRIBUTING.md)
 
 <a id="team"></a>
 

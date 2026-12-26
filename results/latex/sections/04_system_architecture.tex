@@ -1,0 +1,63 @@
+\section{Phương pháp truy xuất và hỏi đáp}
+\subsection{Xây dựng kho bằng chứng}
+Một bức ảnh minh họa có thể xuất hiện dưới nhiều tiêu đề. Nếu gán tất cả chú thích cho cùng một nút ảnh, quan hệ chỉ đúng trong một bài có thể lan sang bài khác. Nhóm lưu một mã cho nội dung ảnh và một mã riêng cho mỗi lần xuất hiện, gắn với bài viết, phiên bản và mục nguồn.
+
+Ở nhánh văn bản, 13.728 mục của Wiki1421 được giữ để tra cứu ngữ cảnh. Sau khi lọc các mục phụ, hệ thống chia nội dung theo đoạn và câu tiếng Việt, ưu tiên giữ trọn đoạn tối đa 350 từ và không nối qua ranh giới mục. Từ 15.006 đoạn dùng để dựng đồ thị, Qwen2.5-14B trích thực thể và quan hệ. Các đoạn dựng đồ thị và 34.977 đơn vị của chỉ mục tìm kiếm phục vụ hai bước riêng.
+
+Ở nhánh thị giác, GroundingDINO \cite{dino} phát hiện 12.357 vùng trong kho 4.369 ảnh, trong đó 4.367 ảnh dùng được. Qwen2.5-VL đề xuất quan hệ giữa các vùng. Vị trí tương đối giúp loại những cặp không hợp lý trước khi nối với văn bản. Trong bài “Quan họ”, chẳng hạn, hai vùng trang phục cùng hiện diện bên hai người. Hai liên kết chéo có độ giao trên hợp (IoU) bằng 0. Ghép đúng người và áo cho IoU lần lượt 0,805 và 0,789. Liên kết được giữ kèm đoạn nguồn để người đọc có thể kiểm tra tên trang phục. Trong 11.440 liên kết vùng ảnh với văn bản, 7.631 liên kết đã qua xác minh, 3.809 liên kết còn lại chỉ gợi ý hướng tìm kiếm.
+
+\subsection{Giai đoạn 1, xếp hạng đoạn}
+Jina-CLIP v2 kết hợp hai vector đơn vị 1.024 chiều, lấy trọng số ảnh 0,7 và trọng số câu hỏi 0,3 cho truy vấn thông thường rồi chuẩn hóa lại. Hệ số ảnh được chọn trên tập kiểm định trong ba giá trị 0,3, 0,5 và 0,7. Nhánh này giữ nguyên trọng số mô hình.
+
+Vi-QM dùng đặc trưng EVA-ViT-g cố định. Q-Former 12 tầng đọc đặc trưng vùng bằng 32 truy vấn học được. Trung bình 32 đầu ra đi qua phép chiếu về 256 chiều. Vi-QM Q2 bổ sung bộ chuyển đổi câu hỏi có kết nối dư vào cấu hình cơ sở Vi-QM Q1. Vi-QM Q3 đưa thêm biểu diễn PhoBERT-v2 qua cổng sigmoid \cite{nguyen2020phobert}. Nhánh Vintern Q4 đóng băng InternViT-300M, học LoRA trên Qwen2-0.5B và chiếu về 512 chiều \cite{doan2024vintern}. Mã Vi-QM Q1 ở đây chỉ bộ truy xuất. Trong bảng hỏi đáp, Q1 là Qwen sau tinh chỉnh.
+
+Với truy vấn $u_i$, đoạn $v_j$, tập dương $P_i$ và tập ứng viên hợp lệ $A_i$, mất mát theo chiều truy vấn đến đoạn là
+\[
+ \ell_i=-\log\frac{\sum_{j\in P_i}\exp(u_i^\top v_j/\tau)}
+ {\sum_{j\in A_i}\exp(u_i^\top v_j/\tau)},\qquad \tau=0{,}07.
+\]
+FTS5 tìm tối đa một đoạn khó từ bài khác có từ khóa trùng. Nhóm lấy thêm đoạn ngẫu nhiên để có hai mẫu âm, bỏ qua đoạn cùng bài chưa gán dương. Tập ứng viên hình thành trong từng lô hai truy vấn. Tích lũy gradient qua tám lô đưa 16 truy vấn vào một lần cập nhật nhưng không mở rộng mẫu số của $\ell_i$. Mỗi lượt có 625 bước AdamW với BF16, tốc độ học $10^{-5}$ cho Vi-QM và $2\times10^{-5}$ cho Vintern. Mỗi cấu hình chạy với ba hạt giống 17, 42 và 73.
+
+\subsection{Giai đoạn 2, chọn bằng chứng}
+Hệ thống kết hợp các danh sách theo hạng $r_j(d)$ của đoạn $d$ trong danh sách $L_j$,
+\[
+ S(d)=\sum_{j:d\in L_j}\frac{w_j}{60+r_j(d)}.
+\]
+Phép hợp nhất thứ hạng nghịch đảo (RRF) cho phép dùng chung tín hiệu từ hai không gian có số chiều khác nhau. V6-RAFT lấy tối đa 50 đoạn mỗi nhánh, với trọng số 0,55 cho Vi-QM Q3 và 0,45 cho Jina. Sau khi hợp nhất, hệ thống giữ 20 ứng viên, chọn tối đa bốn đoạn cho bộ sinh.
+
+B1--B3 dùng một phép hợp nhất khác. Jina có trọng số 1. Trọng số BM25 là 0,15 với câu hỏi chung và 0,85 với câu hỏi nêu thực thể. Từ 20 ứng viên, điểm đoạn cao nhất của mỗi bài quyết định danh sách tối đa mười bài. B1 dùng xếp hạng lai, B2 xếp lại theo thực thể. B3 mở rộng thêm một bước từ các nút phù hợp trong đồ thị cục bộ, lần ngược về đoạn nguồn và loại đoạn trùng. Tín hiệu ảnh ở mức thực thể và quan hệ có trọng số tương ứng 0,7 và 0,3. Giới hạn 15 nút, 10 quan hệ và bốn đoạn trong 1.024 token buộc hệ thống phải lựa chọn. Mỗi đoạn mới có thể đẩy một đoạn hữu ích ra khỏi ngữ cảnh.
+
+\subsection{Một đoạn có thể vượt hạng đầu như thế nào?}
+Gọi $r$ là hạng của đoạn sau hợp nhất, $r_1,r_2$ là hai hạng tốt nhất trong các thực thể khớp với đoạn ở đúng bài và phiên bản. Với $J$ là tập các hạng thực sự tìm thấy, điểm dùng để xếp lại theo thực thể là
+\[
+ S=\frac{61}{60+r}+
+ \frac{0{,}5}{1{,}5}\sum_{j\in J}w_j\frac{21}{20+r_j},
+ \quad (w_1,w_2)=(1,0{,}5).
+\]
+Khi không tìm thấy thực thể, tổng bằng 0. Giới hạn hai số hạng giữ cho một đoạn dài liệt kê nhiều tên không tích lũy điểm vô hạn. Khi bằng điểm, hệ thống ưu tiên thứ hạng ban đầu.
+
+Xét một trường hợp tính trực tiếp từ công thức. Đoạn hạng nhất không có thực thể khớp nhận đúng 1 điểm. Đoạn hạng mười có một thực thể đứng đầu nhận $61/70+1/3\approx 1{,}205$. Một tín hiệu định danh đủ sức đảo thứ tự của cả hai đoạn. Cơ chế này hữu ích khi ảnh giúp nhận ra tên riêng bị lược trong câu hỏi, nhưng cũng khuếch đại sai số khi một bí danh trỏ nhầm đối tượng. Với bí danh mơ hồ, ngưỡng cosine là 0,35 và khoảng cách tối thiểu tới ứng viên kế tiếp là 0,03.
+
+Ở B3, các cạnh kề thực thể được xét sau khi loại những đoạn bị chặn. Gọi $q_r$ là vector truy vấn quan hệ, $v_e$ là vector cạnh và $r_d$ là thứ hạng bài. Cạnh có cosine âm bị loại. Các cạnh còn lại được xếp theo
+\[
+ S_e=\cos(q_r,v_e)+0{,}05/r_d.
+\]
+Lợi thế của bài hạng nhất so với bài hạng mười chỉ là 0,045. Một cạnh ở bài thứ mười có độ tương đồng cao hơn quá mức này có thể vượt lên. Vì vậy, giới hạn phạm vi bài và lựa chọn quan hệ là hai quyết định riêng.
+
+\subsection{Khả năng truy nguyên của đoạn được chọn}
+Trong 36.425 quan hệ văn bản, 32.104 quan hệ có căn cứ ở bước trích xuất. Việc đưa câu trích trở lại chỉ mục đòi hỏi thêm một điều kiện. Sau chuẩn hóa, câu trích phải nằm trọn trong một đơn vị truy xuất thuộc đúng mục và phiên bản. Có 19.428 quan hệ khớp duy nhất theo điều kiện này, tương đương 60,5\%. Có 12.603 quan hệ không tìm thấy chuỗi khớp ở cùng phiên bản. Còn 73 trường hợp nằm ngoài hai nhóm thống kê trên.
+
+Một câu trích có thể đi qua biên giữa hai đơn vị tìm kiếm. Trong trường hợp đó, thất bại khi dò chuỗi chưa bác bỏ nội dung quan hệ. Chiều ngược lại cũng quan trọng. Trong 4.321 quan hệ chỉ được dùng để tìm đường, 2.306 quan hệ vẫn có chuỗi khớp duy nhất. Tìm được vị trí văn bản giúp kiểm tra xuất xứ, nhưng không tự nâng một gợi ý thành bằng chứng cho đáp án.
+
+\subsection{Ba cách học của bộ sinh}
+CulturalPangea-7B xử lý ảnh RGB ở nhiều độ phân giải với CLIP ViT-L/14-336. Bộ chiếu đưa đặc trưng ảnh về không gian token để bộ giải mã 28 tầng đọc cùng câu hỏi và tài liệu. Với trọng số nền $W_0$, LoRA học cập nhật $W=W_0+(\alpha/r)BA$ \cite{hu2022lora}. Chỉ các vị trí đáp án $Y$ tham gia mất mát
+\[
+ \mathcal L=-\frac{1}{|Y|}\sum_{t\in Y}\log p_\theta(y_t\mid y_{<t},I,q,D).
+\]
+Token ảnh, câu nhắc, tài liệu và phần đệm đều được che khỏi nhãn. Tài liệu vẫn ảnh hưởng đến dự đoán qua cơ chế chú ý.
+
+\emph{Học từ ảnh và câu hỏi.} G0 và Q0 là CulturalPangea-7B và Qwen2.5-VL-3B gốc. G1 và Q1 gắn LoRA vào các phép chiếu Q, K, V, O với $r=16$, $\alpha=32$, dropout 0,05. Một lượt BF16 trên A100 đi qua 94.884 câu, lô hiệu dụng 16, tốc độ học $10^{-4}$, tổng cộng 5.931 cập nhật. G1+Flat dùng lại G1 và chỉ đưa thêm tài liệu lúc suy luận.
+
+\emph{Học cùng tài liệu từ đầu.} V6-RAFT vận dụng ý tưởng học với tài liệu truy xuất của RAFT \cite{raft} cho đầu vào có ảnh và mục tiêu sinh đáp án ngắn. Mô hình bắt đầu từ CulturalPangea gốc, học LoRA hạng 16 với $\alpha=32$ trong 5.931 bước BF16. Trong 94.884 mẫu, 90\% nhận tối đa bốn đoạn và 10\% ẩn tài liệu. Mục đích của phần ẩn là duy trì khả năng trả lời từ ảnh khi thiếu căn cứ bên ngoài.
+
+\emph{Tiếp tục từ G1.} Một lượt học bổ sung trên 2.017 mẫu từ 1.234 ảnh tạo bộ trọng số dùng chung cho B1--B3 sau 127 bước. Ba nhánh giữ cùng chỉ dẫn ưu tiên ảnh khi tài liệu sai chủ thể, cho phép từ chối khi thiếu căn cứ và giải mã tham lam FP16 tối đa 128 token mới. Lịch sử huấn luyện này khác V6-RAFT. So sánh hai nhánh chỉ có ý nghĩa ở cấp hệ thống.
